@@ -59,6 +59,12 @@ Set-Location Prototipo
 
 La evidencia v1.0 comprobada incluye PostgreSQL 17 mediante Testcontainers; Docker debe estar operativo para reproducir esa parte.
 
+`verify` además ejecuta las pruebas de arquitectura (ArchUnit) y exige al menos 85 % de cobertura de líneas (JaCoCo). El reporte queda en `Prototipo/target/site/jacoco/index.html`.
+
+### Integración continua
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre `mvnw verify` en GitHub Actions con cada push a `main` y en cada pull request. Si falla una prueba, una regla de arquitectura o el umbral de cobertura, el check queda en rojo. El reporte de JaCoCo se publica como artefacto de la ejecución.
+
 ## Estructura
 
 El repositorio separa el **código** (monolito web modular en capas, dentro de `Prototipo/`) de la **documentación** (`docs/`).
@@ -66,6 +72,7 @@ El repositorio separa el **código** (monolito web modular en capas, dentro de `
 ```
 .
 ├── README.md · LICENSE · .gitignore
+├── .github/workflows/ci.yml           integración continua: pruebas, arquitectura y cobertura
 ├── docs/                              documentación del proyecto (índice en docs/README.md)
 │   ├── informes/                      informe final v1.0, documento técnico parcial y resumen de entrega
 │   ├── tecnica/                       contratos y concurrencia, análisis de dependencias
@@ -86,10 +93,10 @@ El repositorio separa el **código** (monolito web modular en capas, dentro de `
         │   ├── model/                 records de dominio y de vista
         │   └── exception/             excepciones de dominio
         ├── main/resources/            perfiles, schema.sql, data.sql, templates/, static/
-        └── test/java/pe/uni/seccioncritica/   pruebas espejo por capa (controller, service, model)
+        └── test/java/pe/uni/seccioncritica/   pruebas espejo por capa (controller, service, model) y arquitectura/
 ```
 
-Flujo de dependencias entre capas: `controller → service → repository → model`, con `exception` y `model` como paquetes compartidos.
+Flujo de dependencias entre capas: `controller → service → repository → model`, con `exception` y `model` como paquetes compartidos. `ArquitecturaTest` comprueba esta dirección en cada build.
 
 ## Documentación técnica
 
