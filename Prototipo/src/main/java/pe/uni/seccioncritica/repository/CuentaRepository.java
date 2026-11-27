@@ -1,6 +1,7 @@
 package pe.uni.seccioncritica.repository;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -92,5 +93,10 @@ public class CuentaRepository {
     /** Cuenta sin contraseña: el estudiante la crea con el enlace de activación. */
     public void crearPendiente(long estudianteId, String correo) {
         db.sql("INSERT INTO cuenta (estudiante_id, correo) VALUES (?, ?)").params(estudianteId, correo).update();
+    }
+
+    /** Todas las cuentas de estudiante, para la lista de acceso rápido del modo demostración. */
+    public List<Cuenta> listar() {
+        return db.sql(SELECCION + "ORDER BY e.codigo").query(Cuenta.class).list();
     }
 }

@@ -17,7 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.exception.ClaveInvalidaException;
 import pe.uni.seccioncritica.exception.EnlaceInvalidoException;
 import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
+import java.util.List;
+import java.util.stream.Stream;
 import pe.uni.seccioncritica.model.Cuenta;
+import pe.uni.seccioncritica.model.CuentaDemo;
+import pe.uni.seccioncritica.repository.AdministradorRepository;
 import pe.uni.seccioncritica.repository.CuentaRepository;
 
 /** Activación, recuperación y cambio de contraseña. Los enlaces son de un solo uso. */
@@ -27,13 +31,16 @@ public class CuentaService {
     private static final SecureRandom AZAR = new SecureRandom();
 
     private final CuentaRepository cuentas;
+    private final AdministradorRepository administradores;
     private final PasswordEncoder codificador;
     private final Notificador notificador;
     private final String urlPublica;
 
-    public CuentaService(CuentaRepository cuentas, PasswordEncoder codificador, Notificador notificador,
+    public CuentaService(CuentaRepository cuentas, AdministradorRepository administradores,
+                         PasswordEncoder codificador, Notificador notificador,
                          @Value("${seccioncritica.url-publica}") String urlPublica) {
         this.cuentas = cuentas;
+        this.administradores = administradores;
         this.codificador = codificador;
         this.notificador = notificador;
         this.urlPublica = urlPublica;
@@ -69,6 +76,14 @@ public class CuentaService {
         cuentas.cambiarClave(estudianteId, codificador.encode(clave));
         cuentas.anularRecuperaciones(estudianteId);
         if (cuenta.activa()) notificador.avisarCambioDeClave(cuenta);
+    }
+
+    /** Solo para el modo demostración: estudiantes y administradores con su estado. */
+    public List<CuentaDemo> cuentasDemo() {
+        return Stream.concat(
+                cuentas.listar().stream().map(c -> new CuentaDemo(c.codigo(), c.nombre(), false, c.activa())),
+                administradores.listar().stream().map(a -> new CuentaDemo(a.usuario(), a.nombre(), true, true)))
+                .toList();
     }
 
     public Cuenta cuenta(long estudianteId) {

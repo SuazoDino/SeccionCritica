@@ -12,7 +12,6 @@ import pe.uni.seccioncritica.exception.ClaveInvalidaException;
 import pe.uni.seccioncritica.exception.EnlaceInvalidoException;
 import pe.uni.seccioncritica.seguridad.UsuarioSesion;
 import pe.uni.seccioncritica.service.CuentaService;
-import pe.uni.seccioncritica.service.MatriculaService;
 
 /**
  * Inicio de sesión, activación de cuenta (primer acceso) y recuperación de contraseña.
@@ -22,20 +21,18 @@ import pe.uni.seccioncritica.service.MatriculaService;
 @Controller
 public class AccesoController {
     private final CuentaService cuentas;
-    private final MatriculaService matricula;
     private final boolean demo;
 
-    public AccesoController(CuentaService cuentas, MatriculaService matricula,
+    public AccesoController(CuentaService cuentas,
                             @Value("${seccioncritica.demo}") boolean demo) {
         this.cuentas = cuentas;
-        this.matricula = matricula;
         this.demo = demo;
     }
 
     @GetMapping("/login")
     public String login(@AuthenticationPrincipal UsuarioSesion usuario, Model model) {
         if (usuario != null) return "redirect:/oferta";
-        if (demo) model.addAttribute("cuentasDemo", matricula.estudiantes());
+        if (demo) model.addAttribute("cuentasDemo", cuentas.cuentasDemo());
         return "login";
     }
 

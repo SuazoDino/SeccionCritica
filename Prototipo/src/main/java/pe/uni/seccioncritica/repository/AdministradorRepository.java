@@ -1,5 +1,6 @@
 package pe.uni.seccioncritica.repository;
 
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -41,5 +42,11 @@ public class AdministradorRepository {
                 UPDATE administrador SET intentos_fallidos = 0, bloqueada_hasta = NULL
                 WHERE LOWER(usuario) = LOWER(?) AND (intentos_fallidos > 0 OR bloqueada_hasta IS NOT NULL)""")
                 .param(usuario).update();
+    }
+
+    public List<Administrador> listar() {
+        return db.sql("""
+                SELECT id, usuario, nombre, clave_hash, FALSE AS bloqueada FROM administrador ORDER BY usuario""")
+                .query(Administrador.class).list();
     }
 }

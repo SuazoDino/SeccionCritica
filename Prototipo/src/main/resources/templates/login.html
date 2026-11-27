@@ -7,9 +7,9 @@
 
     <section class="acceso-panel">
         <div class="acceso-tarjeta">
-            <p class="eyebrow">PORTAL DEL ESTUDIANTE</p>
+            <p class="eyebrow">PORTAL ACADÉMICO</p>
             <h2>Iniciar sesión</h2>
-            <p class="acceso-intro">Ingresa con tu código de estudiante y tu contraseña.</p>
+            <p class="acceso-intro">Los estudiantes ingresan con su código. La coordinación académica, con su usuario.</p>
 
             <div class="alerta error" role="alert" th:if="${param.error}">Código o contraseña incorrectos.</div>
             <div class="alerta error" role="alert" th:if="${param.bloqueada}">
@@ -24,8 +24,8 @@
             <div class="alerta exito" role="status" th:if="${param.restablecida}">Tu contraseña se guardó. Ya puedes ingresar.</div>
 
             <form class="formulario" method="post" th:action="@{/login}">
-                <label for="codigo">Código de estudiante</label>
-                <input id="codigo" name="codigo" autocomplete="username" autocapitalize="characters"
+                <label for="codigo">Código de estudiante o usuario</label>
+                <input id="codigo" name="codigo" autocomplete="username" autocapitalize="none"
                        spellcheck="false" placeholder="Ej. 20230001A" required autofocus>
 
                 <div class="etiqueta-fila">
@@ -41,17 +41,46 @@
                 <label class="casilla"><input type="checkbox" name="recordarme"> Mantener la sesión iniciada</label>
                 <button type="submit">Ingresar</button>
             </form>
-            <p class="acceso-intro">¿Primera vez en el portal? <a th:href="@{/activar}">Activa tu cuenta</a></p>
 
-            <div class="nota" th:if="${cuentasDemo}">
-                <strong>Cuentas de demostración</strong>
-                <p>Contraseña: <code>Matricula2026</code>. <code>20230006F</code> está sin activar, para probar el primer acceso. Panel de administración: <code>admin</code>.</p>
-                <ul>
-                    <li th:each="e : ${cuentasDemo}">
-                        <code th:text="${e.codigo}"></code> <span th:text="${e.nombre}"></span>
-                    </li>
-                </ul>
-            </div>
+            <p class="primer-acceso">¿Primera vez en el portal? <a th:href="@{/activar}">Activa tu cuenta</a></p>
+
+            <section class="demo" th:if="${cuentasDemo}" aria-labelledby="demo-titulo">
+                <div class="demo-cabecera">
+                    <h3 id="demo-titulo">Cuentas de demostración</h3>
+                    <span>Contraseña: <code>Matricula2026</code></span>
+                </div>
+                <p class="demo-ayuda">Toca una cuenta para completar el formulario.</p>
+
+                <p class="demo-grupo">Estudiantes</p>
+                <div class="demo-lista">
+                    <button type="button" class="demo-cuenta" th:each="c : ${cuentasDemo}" th:if="${!c.administrador and c.activa}"
+                            th:attr="data-usuario=${c.usuario}" data-clave="Matricula2026">
+                        <span class="avatar" th:text="${c.inicial()}"></span>
+                        <span class="demo-datos"><strong th:text="${c.nombre}"></strong><code th:text="${c.usuario}"></code></span>
+                    </button>
+                </div>
+
+                <p class="demo-grupo">Coordinación académica</p>
+                <div class="demo-lista">
+                    <button type="button" class="demo-cuenta admin" th:each="c : ${cuentasDemo}" th:if="${c.administrador}"
+                            th:attr="data-usuario=${c.usuario}" data-clave="Matricula2026">
+                        <span class="avatar">⚙</span>
+                        <span class="demo-datos"><strong>Panel de administración</strong><code th:text="${c.usuario}"></code></span>
+                    </button>
+                </div>
+
+                <th:block th:if="${#lists.size(cuentasDemo.?[!administrador and !activa]) > 0}">
+                    <p class="demo-grupo">Sin activar · prueba el primer acceso</p>
+                    <div class="demo-lista">
+                        <a class="demo-cuenta pendiente" th:each="c : ${cuentasDemo}" th:if="${!c.administrador and !c.activa}"
+                           th:href="@{/activar}">
+                            <span class="avatar" th:text="${c.inicial()}"></span>
+                            <span class="demo-datos"><strong th:text="${c.nombre}"></strong><code th:text="${c.usuario}"></code></span>
+                            <span class="demo-accion">Activar →</span>
+                        </a>
+                    </div>
+                </th:block>
+            </section>
         </div>
     </section>
 </main>

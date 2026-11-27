@@ -33,3 +33,13 @@ document.querySelectorAll('form.formulario').forEach(form => {
 window.addEventListener('pageshow', event => {
   if (event.persisted) window.location.reload();
 });
+
+// Modo demostración: un clic en una cuenta completa el formulario y deja el foco en "Ingresar".
+document.querySelectorAll('button.demo-cuenta').forEach(boton => {
+  boton.addEventListener('click', () => {
+    document.getElementById('codigo').value = boton.dataset.usuario;
+    document.getElementById('clave').value = boton.dataset.clave;
+    document.querySelectorAll('.demo-cuenta').forEach(b => b.classList.toggle('elegida', b === boton));
+    document.querySelector('form.formulario button[type="submit"]').focus();
+  });
+});
