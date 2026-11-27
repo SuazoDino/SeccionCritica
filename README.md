@@ -36,7 +36,11 @@ Set-Location Prototipo
 .\mvnw.cmd spring-boot:run
 ```
 
-Abre http://localhost:8080 e inicia sesión con una cuenta de prueba (por ejemplo `20230001A` / `Matricula2026`; la pantalla de acceso las lista). Esa contraseña solo existe en el modo demo: fuera de él, cada estudiante activa su cuenta con un enlace a su correo. Usa H2 en memoria; no requiere base de datos instalada.
+Abre http://localhost:8080 e inicia sesión con una cuenta de prueba (por ejemplo `20230001A` / `Matricula2026`; la pantalla de acceso las lista). Esa contraseña solo existe en el modo demo: fuera de él, cada estudiante activa su cuenta con un enlace a su correo. El panel de administración se abre con `admin` / `Matricula2026`.
+
+Funciones: matrícula con control de cupos concurrente, lista de espera con asignación automática, historial de movimientos, constancia de matrícula en PDF, "Mi cuenta" y un panel de administración (ocupación de cupos, cursos, secciones y alumnos). El detalle está en [`Prototipo/README.md`](Prototipo/README.md#funciones-del-portal).
+
+La demo usa H2 en memoria; no requiere base de datos instalada.
 
 Con PostgreSQL (requiere Docker):
 

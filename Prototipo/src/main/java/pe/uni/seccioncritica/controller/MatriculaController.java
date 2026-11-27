@@ -3,6 +3,11 @@ package pe.uni.seccioncritica.controller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.TransientDataAccessException;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -10,8 +15,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pe.uni.seccioncritica.exception.DatosInvalidosException;
 import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
+import pe.uni.seccioncritica.seguridad.SeguridadConfig;
 import pe.uni.seccioncritica.seguridad.UsuarioSesion;
+import pe.uni.seccioncritica.service.ConstanciaService;
 import pe.uni.seccioncritica.service.MatriculaService;
 
 @Controller
@@ -19,11 +27,17 @@ public class MatriculaController {
     private static final Logger log = LoggerFactory.getLogger(MatriculaController.class);
 
     private final MatriculaService service;
+    private final ConstanciaService constancias;
 
-    public MatriculaController(MatriculaService service) { this.service = service; }
+    public MatriculaController(MatriculaService service, ConstanciaService constancias) {
+        this.service = service;
+        this.constancias = constancias;
+    }
 
     @GetMapping("/")
-    public String inicio() { return "redirect:/oferta"; }
+    public String inicio(Authentication autenticacion) {
+        return SeguridadConfig.esAdministrador(autenticacion) ? "redirect:/admin" : "redirect:/oferta";
+    }
 
     @GetMapping("/oferta")
     public String oferta(@AuthenticationPrincipal UsuarioSesion usuario, Model model) {
@@ -40,6 +54,49 @@ public class MatriculaController {
         model.addAttribute("agenda", service.agenda(estudiante));
         model.addAttribute("inscripciones", service.inscripciones(estudiante));
         return "panel";
+    }
+
+    @GetMapping("/historial")
+    public String historial(@AuthenticationPrincipal UsuarioSesion usuario, Model model) {
+        long estudiante = usuario.estudianteId();
+        cargarPanel(estudiante, model, "historial");
+        model.addAttribute("movimientos", service.historial(estudiante));
+        return "panel";
+    }
+
+    @GetMapping("/constancia")
+    public Object constancia(@AuthenticationPrincipal UsuarioSesion usuario, RedirectAttributes flash) {
+        try {
+            var pdf = constancias.generar(usuario.estudianteId());
+            var nombre = "constancia-matricula-" + usuario.getUsername() + ".pdf";
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nombre).build().toString())
+                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .body(pdf);
+        } catch (DatosInvalidosException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/matriculas";
+        }
+    }
+
+    @PostMapping("/espera")
+    public String unirseEspera(@AuthenticationPrincipal UsuarioSesion usuario, @RequestParam long seccion,
+                               RedirectAttributes flash) {
+        long estudiante = usuario.estudianteId();
+        ejecutar(() -> service.unirseEspera(estudiante, seccion), "unirse a la espera", estudiante, seccion,
+                "Te anotamos en la lista de espera. Si se libera una vacante y cumples las reglas, se te matricula automáticamente.",
+                flash);
+        return "redirect:/oferta";
+    }
+
+    @PostMapping("/espera/salir")
+    public String salirEspera(@AuthenticationPrincipal UsuarioSesion usuario, @RequestParam long seccion,
+                              RedirectAttributes flash) {
+        long estudiante = usuario.estudianteId();
+        ejecutar(() -> service.salirEspera(estudiante, seccion), "salir de la espera", estudiante, seccion,
+                "Saliste de la lista de espera.", flash);
+        return "redirect:/oferta";
     }
 
     @PostMapping("/matricular")

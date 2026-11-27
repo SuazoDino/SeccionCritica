@@ -73,13 +73,15 @@
     overflow-x: auto;
 }
 
-.secciones {
+.secciones,
+.tabla {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
 }
 
-.secciones th {
+.secciones th,
+.tabla th {
     background: #f6f8f3;
     font-size: 10px;
     letter-spacing: 1px;
@@ -88,7 +90,8 @@
     padding: 13px 22px;
 }
 
-.secciones td {
+.secciones td,
+.tabla td {
     padding: 18px 22px;
     border-top: 1px solid #edf0e9;
     font-size: 12px;
@@ -382,4 +385,237 @@ dialog button {
     .secciones tr {
         padding: 14px;
     }
+}
+
+/* Lista de espera en la oferta */
+.en-espera {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    color: #63746b;
+}
+
+.estado-espera {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #7a5a12;
+}
+
+.estado-espera span {
+    background: #f6eed6;
+    border-radius: 20px;
+    padding: 6px 10px;
+}
+
+button.enlace {
+    background: none;
+    color: var(--verde);
+    padding: 4px;
+    text-decoration: underline;
+}
+
+button.enlace:hover {
+    background: none;
+    color: var(--tinta);
+}
+
+.boton.constancia {
+    margin-bottom: 25px;
+}
+
+/* Historial */
+.historial td:first-child {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.movimiento {
+    font-weight: 600;
+}
+
+.movimiento.retiro,
+.movimiento.descartada {
+    color: #92402c;
+}
+
+.movimiento.asignada {
+    color: var(--verde);
+}
+
+.detalle {
+    display: block;
+    margin-top: 4px;
+    color: #63746b;
+}
+
+/* Panel de administración */
+.indicadores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin: 28px 0 8px;
+}
+
+.indicadores div {
+    background: white;
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+    padding: 18px 20px;
+}
+
+.indicadores small {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: #63746b;
+}
+
+.indicadores strong {
+    display: block;
+    font: 800 32px Manrope, system-ui, sans-serif;
+    margin-top: 6px;
+}
+
+.tarjeta-tabla {
+    background: white;
+    border: 1px solid var(--linea);
+    border-radius: 16px;
+    margin-top: 16px;
+}
+
+.celda-ocupacion {
+    min-width: 170px;
+}
+
+.celda-ocupacion progress {
+    margin: 8px 0;
+}
+
+.dos-columnas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 12px;
+}
+
+.tarjeta-formulario {
+    background: white;
+    border: 1px solid var(--linea);
+    border-radius: 16px;
+    padding: 24px;
+    align-content: start;
+}
+
+.tarjeta-formulario.ancho {
+    margin-bottom: 12px;
+}
+
+.tarjeta-formulario h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.tarjeta-formulario select,
+.tarjeta-formulario input,
+.fila-formulario input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--linea);
+    border-radius: 8px;
+    font: inherit;
+    background: white;
+}
+
+.tarjeta-formulario button {
+    margin-top: 12px;
+    justify-self: start;
+}
+
+.campos-fila {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.campos-fila.tres {
+    grid-template-columns: 1.3fr 1fr 1fr;
+}
+
+.campos-fila.cuatro {
+    grid-template-columns: 1fr 1.4fr 1.4fr .8fr;
+}
+
+.campos-fila label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.tarjeta-formulario fieldset {
+    border: 1px solid var(--linea);
+    border-radius: 10px;
+    padding: 12px 14px 14px;
+    margin: 10px 0 0;
+}
+
+.tarjeta-formulario legend {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 6px;
+}
+
+.fila-formulario {
+    grid-template-columns: max-content 140px max-content;
+    align-items: center;
+    gap: 12px;
+    max-width: 640px;
+}
+
+.fila-formulario label {
+    margin: 0;
+}
+
+.fila-formulario small {
+    grid-column: 1 / -1;
+    color: #63746b;
+}
+
+.lista-personas {
+    background: white;
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+    padding: 14px 14px 14px 38px;
+    margin-top: 16px;
+    line-height: 2;
+    font-size: 14px;
+}
+
+.lista-personas:empty {
+    display: none;
+}
+
+.vacio-corto {
+    color: #63746b;
+    font-size: 14px;
+}
+
+@media (max-width: 900px) {
+    .dos-columnas,
+    .campos-fila.cuatro {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .campos-fila,
+    .campos-fila.tres,
+    .fila-formulario {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.tabla th,
+.tabla td {
+    white-space: nowrap;
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import pe.uni.seccioncritica.model.AlumnoResumen;
 import pe.uni.seccioncritica.model.Estudiante;
 
 @Repository
@@ -28,5 +29,30 @@ public class EstudianteRepository {
     public boolean aprobo(long estudianteId, long cursoId) {
         return db.sql("SELECT COUNT(*) FROM aprobado WHERE estudiante_id = ? AND curso_id = ?")
                 .params(estudianteId, cursoId).query(Integer.class).single() > 0;
+    }
+
+    public boolean existeCodigo(String codigo) {
+        return db.sql("SELECT COUNT(*) FROM estudiante WHERE UPPER(codigo) = UPPER(?)").param(codigo)
+                .query(Integer.class).single() > 0;
+    }
+
+    public long crear(String codigo, String nombre, int maxCreditos) {
+        long id = db.sql("SELECT nextval('seq_estudiante')").query(Long.class).single();
+        db.sql("INSERT INTO estudiante (id, nombre, codigo, max_creditos) VALUES (?, ?, ?, ?)")
+                .params(id, nombre, codigo, maxCreditos).update();
+        return id;
+    }
+
+    public List<AlumnoResumen> resumenes() {
+        return db.sql("""
+                SELECT e.id, e.codigo, e.nombre, e.max_creditos, c.correo,
+                       CASE WHEN c.clave_hash IS NULL THEN FALSE ELSE TRUE END AS activa,
+                       COALESCE((SELECT SUM(cu.creditos) FROM matricula m
+                                 JOIN seccion s ON s.id = m.seccion_id
+                                 JOIN curso cu ON cu.id = s.curso_id
+                                 WHERE m.estudiante_id = e.id), 0) AS creditos
+                FROM estudiante e LEFT JOIN cuenta c ON c.estudiante_id = e.id
+                ORDER BY e.codigo""")
+                .query(AlumnoResumen.class).list();
     }
 }

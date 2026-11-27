@@ -83,4 +83,14 @@ public class CuentaRepository {
         return db.sql("SELECT estudiante_id FROM recuperacion WHERE token_hash = ?")
                 .param(tokenHash).query(Long.class).optional();
     }
+
+    public boolean existeCorreo(String correo) {
+        return db.sql("SELECT COUNT(*) FROM cuenta WHERE LOWER(correo) = LOWER(?)").param(correo)
+                .query(Integer.class).single() > 0;
+    }
+
+    /** Cuenta sin contraseña: el estudiante la crea con el enlace de activación. */
+    public void crearPendiente(long estudianteId, String correo) {
+        db.sql("INSERT INTO cuenta (estudiante_id, correo) VALUES (?, ?)").params(estudianteId, correo).update();
+    }
 }

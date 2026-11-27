@@ -14,11 +14,14 @@ import pe.uni.seccioncritica.model.CursoOferta;
 import pe.uni.seccioncritica.model.Estudiante;
 import pe.uni.seccioncritica.model.EventoAgenda;
 import pe.uni.seccioncritica.model.Inscripcion;
+import pe.uni.seccioncritica.model.Movimiento;
 import pe.uni.seccioncritica.model.Seccion;
 import pe.uni.seccioncritica.model.SeccionOferta;
 import pe.uni.seccioncritica.model.Sesion;
 import pe.uni.seccioncritica.repository.CursoRepository;
+import pe.uni.seccioncritica.repository.EsperaRepository;
 import pe.uni.seccioncritica.repository.EstudianteRepository;
+import pe.uni.seccioncritica.repository.HistorialRepository;
 import pe.uni.seccioncritica.repository.MatriculaRepository;
 import pe.uni.seccioncritica.repository.SeccionRepository;
 
@@ -29,16 +32,21 @@ public class MatriculaService {
     private final CursoRepository cursos;
     private final SeccionRepository secciones;
     private final MatriculaRepository matriculas;
+    private final EsperaRepository esperas;
+    private final HistorialRepository historial;
     private final MatriculaCommandService comandos;
     private final VerificacionAcademicaService verificacion;
 
     public MatriculaService(EstudianteRepository estudiantes, CursoRepository cursos,
                             SeccionRepository secciones, MatriculaRepository matriculas,
+                            EsperaRepository esperas, HistorialRepository historial,
                             MatriculaCommandService comandos, VerificacionAcademicaService verificacion) {
         this.estudiantes = estudiantes;
         this.cursos = cursos;
         this.secciones = secciones;
         this.matriculas = matriculas;
+        this.esperas = esperas;
+        this.historial = historial;
         this.comandos = comandos;
         this.verificacion = verificacion;
     }
@@ -57,15 +65,19 @@ public class MatriculaService {
         var sesionesPorSeccion = secciones.sesiones(seccionesPorCurso.values().stream()
                         .flatMap(List::stream).map(Seccion::id).toList())
                 .stream().collect(groupingBy(Sesion::seccionId));
+        var enEspera = esperas.cantidades();
+        var posiciones = esperas.posiciones(estudianteId);
         return habilitados.stream().filter(c -> seccionesPorCurso.containsKey(c.id()))
                 .map(c -> new CursoOferta(c, seccionesPorCurso.get(c.id()).stream()
-                        .map(s -> new SeccionOferta(s, sesionesPorSeccion.getOrDefault(s.id(), List.of())))
+                        .map(s -> new SeccionOferta(s, sesionesPorSeccion.getOrDefault(s.id(), List.of()),
+                                enEspera.getOrDefault(s.id(), 0), posiciones.get(s.id())))
                         .toList())).toList();
     }
 
     public List<Inscripcion> inscripciones(long estudianteId) { return matriculas.inscripciones(estudianteId); }
     public List<EventoAgenda> agenda(long estudianteId) { return matriculas.agenda(estudianteId); }
     public int creditos(long estudianteId) { return matriculas.creditos(estudianteId); }
+    public List<Movimiento> historial(long estudianteId) { return historial.deEstudiante(estudianteId); }
 
     /** Pre: identificadores positivos. Se valida antes de consultar al servicio externo. */
     public void matricular(long estudianteId, long seccionId) {
@@ -85,14 +97,38 @@ public class MatriculaService {
     public void retirar(long estudianteId, long seccionId) {
         requerirId("el estudiante", estudianteId);
         requerirId("la sección", seccionId);
+        List<Long> asignados;
         try {
-            comandos.retirar(estudianteId, seccionId);
+            asignados = comandos.retirar(estudianteId, seccionId);
         } catch (MatriculaRechazadaException e) {
             log.warn("evento=retiro_rechazado estudianteId={} seccionId={} regla={} motivo={}",
                     estudianteId, seccionId, e.getClass().getSimpleName(), e.getMessage());
             throw e;
         }
-        log.info("evento=retiro_confirmado estudianteId={} seccionId={}", estudianteId, seccionId);
+        log.info("evento=retiro_confirmado estudianteId={} seccionId={} asignadosDesdeEspera={}",
+                estudianteId, seccionId, asignados);
+    }
+
+    /** La verificación académica externa se hace al entrar a la fila: la asignación posterior es automática. */
+    public void unirseEspera(long estudianteId, long seccionId) {
+        requerirId("el estudiante", estudianteId);
+        requerirId("la sección", seccionId);
+        try {
+            verificacion.verificar(estudianteId);
+            comandos.unirseEspera(estudianteId, seccionId);
+        } catch (MatriculaRechazadaException e) {
+            log.warn("evento=espera_rechazada estudianteId={} seccionId={} motivo={}",
+                    estudianteId, seccionId, e.getMessage());
+            throw e;
+        }
+        log.info("evento=espera_registrada estudianteId={} seccionId={}", estudianteId, seccionId);
+    }
+
+    public void salirEspera(long estudianteId, long seccionId) {
+        requerirId("el estudiante", estudianteId);
+        requerirId("la sección", seccionId);
+        comandos.salirEspera(estudianteId, seccionId);
+        log.info("evento=espera_abandonada estudianteId={} seccionId={}", estudianteId, seccionId);
     }
 
     /** Un identificador no positivo nunca existe en la base: se rechaza sin abrir transacción. */

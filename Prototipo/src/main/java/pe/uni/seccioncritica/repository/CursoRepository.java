@@ -26,4 +26,20 @@ public class CursoRepository {
                 ORDER BY c.codigo""")
                 .param("e", estudianteId).query(Curso.class).list();
     }
+
+    public List<Curso> listar() {
+        return db.sql("SELECT * FROM curso ORDER BY codigo").query(Curso.class).list();
+    }
+
+    public boolean existeCodigo(String codigo) {
+        return db.sql("SELECT COUNT(*) FROM curso WHERE UPPER(codigo) = UPPER(?)").param(codigo)
+                .query(Integer.class).single() > 0;
+    }
+
+    public long crear(String codigo, String nombre, int creditos, Long prerrequisito) {
+        long id = db.sql("SELECT nextval('seq_curso')").query(Long.class).single();
+        db.sql("INSERT INTO curso (id, codigo, nombre, creditos, prerrequisito) VALUES (?, ?, ?, ?, ?)")
+                .params(id, codigo, nombre, creditos, prerrequisito).update();
+        return id;
+    }
 }

@@ -28,6 +28,7 @@ class PaginasTest {
     @BeforeEach
     void reiniciar() {
         db.update("DELETE FROM matricula");
+        db.update("DELETE FROM lista_espera");
         db.update("UPDATE seccion SET cupo_disponible = cupo_maximo");
     }
 
@@ -62,7 +63,7 @@ class PaginasTest {
                 .andExpect(redirectedUrl("/oferta"))
                 .andExpect(flash().attribute("error", containsString("no tiene vacantes")));
         mvc.perform(get("/oferta").with(sesion(2)))
-                .andExpect(content().string(containsString("Sin vacantes")));
+                .andExpect(content().string(containsString("Unirme a la lista de espera")));
 
         mvc.perform(post("/retirar").with(sesion(1)).with(csrf()).param("seccion", "4"))
                 .andExpect(redirectedUrl("/matriculas"))

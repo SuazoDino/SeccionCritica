@@ -3,6 +3,7 @@ package pe.uni.seccioncritica.repository;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import pe.uni.seccioncritica.model.Estudiante;
 import pe.uni.seccioncritica.model.EventoAgenda;
 import pe.uni.seccioncritica.model.Inscripcion;
 
@@ -61,5 +62,16 @@ public class MatriculaRepository {
     public boolean eliminar(long estudianteId, long seccionId) {
         return db.sql("DELETE FROM matricula WHERE estudiante_id = ? AND seccion_id = ?")
                 .params(estudianteId, seccionId).update() > 0;
+    }
+
+    public List<Estudiante> matriculadosEn(long seccionId) {
+        return db.sql("""
+                SELECT e.* FROM matricula m JOIN estudiante e ON e.id = m.estudiante_id
+                WHERE m.seccion_id = ? ORDER BY e.nombre""")
+                .param(seccionId).query(Estudiante.class).list();
+    }
+
+    public int total() {
+        return db.sql("SELECT COUNT(*) FROM matricula").query(Integer.class).single();
     }
 }

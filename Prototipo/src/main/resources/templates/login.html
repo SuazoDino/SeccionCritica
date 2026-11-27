@@ -45,7 +45,7 @@
 
             <div class="nota" th:if="${cuentasDemo}">
                 <strong>Cuentas de demostración</strong>
-                <p>Contraseña: <code>Matricula2026</code>. <code>20230006F</code> está sin activar, para probar el primer acceso.</p>
+                <p>Contraseña: <code>Matricula2026</code>. <code>20230006F</code> está sin activar, para probar el primer acceso. Panel de administración: <code>admin</code>.</p>
                 <ul>
                     <li th:each="e : ${cuentasDemo}">
                         <code th:text="${e.codigo}"></code> <span th:text="${e.nombre}"></span>

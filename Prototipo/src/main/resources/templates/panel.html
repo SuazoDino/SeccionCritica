@@ -17,6 +17,7 @@
         <nav aria-label="Principal">
             <a th:classappend="${vista == 'oferta'} ? 'activo'" th:href="@{/oferta}">Oferta de cursos ↗</a>
             <a th:classappend="${vista == 'matriculas'} ? 'activo'" th:href="@{/matriculas}">Mis matrículas</a>
+            <a th:classappend="${vista == 'historial'} ? 'activo'" th:href="@{/historial}">Historial</a>
             <a th:href="@{/cuenta}">Mi cuenta</a>
         </nav>
         <div class="carga">
@@ -29,8 +30,8 @@
 
     <main class="contenido">
         <p class="eyebrow">TU RUTA ACADÉMICA / 2026-II</p>
-        <h1 th:text="${vista == 'oferta'} ? 'Elige tu siguiente reto.' : 'Así se ve tu semana.'"></h1>
-        <p class="intro" th:text="${vista == 'oferta'} ? 'Despliega un curso y encuentra tu sección.' : 'Tus clases de teoría y práctica, organizadas en un solo lugar.'"></p>
+        <h1 th:text="${vista == 'oferta'} ? 'Elige tu siguiente reto.' : (${vista == 'historial'} ? 'Todo lo que hiciste, en orden.' : 'Así se ve tu semana.')"></h1>
+        <p class="intro" th:text="${vista == 'oferta'} ? 'Despliega un curso y encuentra tu sección.' : (${vista == 'historial'} ? 'Matrículas, retiros y movimientos de tus listas de espera, del más reciente al más antiguo.' : 'Tus clases de teoría y práctica, organizadas en un solo lugar.')"></p>
 
         <div class="alerta exito" role="status" th:if="${exito}" th:text="${exito}"></div>
         <dialog th:if="${error}" id="error-matricula" aria-labelledby="error-titulo" aria-describedby="error-mensaje">
@@ -81,14 +82,25 @@
                                 </td>
                                 <td>
                                     <span class="vacantes" th:classappend="${s.agotada} ? 'agotado'" th:text="${s.cupoDisponible} + ' / ' + ${s.cupoMaximo}"></span>
+                                    <small class="en-espera" th:if="${o.enEspera > 0}" th:text="${o.enEspera} + ' en espera'"></small>
                                 </td>
                                 <td>
-                                    <form method="post" th:action="@{/matricular}">
+                                    <form method="post" th:action="@{/matricular}" th:unless="${s.agotada}">
                                         <input type="hidden" name="seccion" th:value="${s.id}">
-                                        <button th:disabled="${s.agotada}"
-                                                th:aria-label="'Matricularme en ' + ${c.curso.nombre} + ', sección ' + ${s.nombre}"
-                                                th:text="${s.agotada} ? 'Sin vacantes' : 'Matricularme ↗'"></button>
+                                        <button th:aria-label="'Matricularme en ' + ${c.curso.nombre} + ', sección ' + ${s.nombre}">Matricularme ↗</button>
                                     </form>
+                                    <form method="post" th:action="@{/espera}" th:if="${s.agotada and !o.esperando}">
+                                        <input type="hidden" name="seccion" th:value="${s.id}">
+                                        <button class="secundario"
+                                                th:aria-label="'Unirme a la lista de espera de ' + ${c.curso.nombre} + ', sección ' + ${s.nombre}">Unirme a la lista de espera</button>
+                                    </form>
+                                    <div class="estado-espera" th:if="${o.esperando}">
+                                        <span th:text="'En espera · puesto ' + ${o.posicionEspera}"></span>
+                                        <form method="post" th:action="@{/espera/salir}" data-confirmar="¿Salir de la lista de espera? Perderás tu puesto.">
+                                            <input type="hidden" name="seccion" th:value="${s.id}">
+                                            <button class="enlace">Salir</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                             </tbody>
@@ -105,6 +117,7 @@
                 <span class="badge" th:text="${#lists.size(inscripciones)} + ' cursos · ' + ${creditos} + ' créditos'"></span>
             </div>
             <p class="actualizacion">● Teoría · ◌ Práctica. Solo los cruces entre prácticas bloquean la matrícula.</p>
+            <a class="boton constancia" th:href="@{/constancia}" th:unless="${#lists.isEmpty(inscripciones)}">Descargar constancia (PDF) ↓</a>
 
             <label class="selector-dia">Ver día
                 <select id="dia-agenda">
@@ -160,6 +173,35 @@
                     <button class="secundario">Retirarme</button>
                 </form>
             </article>
+        </section>
+
+        <!-- Historial -->
+        <section th:if="${vista == 'historial'}">
+            <div class="encabezado">
+                <h2>Historial de matrícula</h2>
+                <span class="badge" th:text="${#lists.size(movimientos)} + ' movimientos'"></span>
+            </div>
+            <div class="vacio" th:if="${#lists.isEmpty(movimientos)}">
+                <h3>Aún no hay movimientos.</h3>
+                <p>Cuando te matricules o te retires de un curso, quedará registrado aquí.</p>
+            </div>
+            <div class="tabla-scroll tarjeta-tabla" th:unless="${#lists.isEmpty(movimientos)}">
+                <table class="tabla historial">
+                    <caption class="sr-only">Historial de matrícula</caption>
+                    <thead><tr><th>Fecha</th><th>Movimiento</th><th>Curso</th><th>Sección</th></tr></thead>
+                    <tbody>
+                    <tr th:each="m : ${movimientos}">
+                        <td th:text="${m.fechaTexto()}"></td>
+                        <td>
+                            <span class="movimiento" th:classappend="${#strings.toLowerCase(m.accion)}" th:text="${m.etiqueta()}"></span>
+                            <small class="detalle" th:if="${m.detalle}" th:text="${m.detalle}"></small>
+                        </td>
+                        <td><small th:text="${m.codigo}"></small> <span th:text="${m.curso}"></span></td>
+                        <td th:text="${m.seccion}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
     </main>
 </div>

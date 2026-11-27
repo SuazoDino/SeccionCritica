@@ -2,6 +2,7 @@ package pe.uni.seccioncritica.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -29,6 +30,8 @@ abstract class ReglasMatriculaTestBase {
     @BeforeEach
     void reiniciar() {
         db.update("DELETE FROM matricula");
+        db.update("DELETE FROM lista_espera");
+        db.update("DELETE FROM historial");
         db.update("UPDATE seccion SET cupo_disponible = cupo_maximo");
         insertarEstudiantesDeCarrera();
     }
@@ -188,6 +191,68 @@ abstract class ReglasMatriculaTestBase {
                 }
             }).toList();
         }
+    }
+
+    @Test
+    void laVacanteLiberadaPasaAlPrimeroDeLaListaDeEspera() {
+        service.matricular(1, 4);                       // Construcción de software A: cupo 1
+        assertThrows(MatriculaRechazadaException.class, () -> service.unirseEspera(2, 5)); // tiene vacantes
+        service.unirseEspera(3, 4);
+        service.unirseEspera(4, 4);
+        assertThrows(MatriculaRechazadaException.class, () -> service.unirseEspera(3, 4)); // ya espera
+
+        service.retirar(1, 4);
+        assertEquals(0, cupos(4), "la vacante liberada se asignó en el mismo retiro");
+        assertEquals(5, service.creditos(3));
+        assertEquals(1, enEspera(4), "el segundo sigue esperando");
+        assertEquals(List.of("ASIGNADA", "ESPERA"), acciones(3));
+
+        service.salirEspera(4, 4);
+        assertEquals(0, enEspera(4));
+        assertThrows(MatriculaRechazadaException.class, () -> service.salirEspera(4, 4));
+    }
+
+    @Test
+    void quienYaNoCumpleLasReglasSaleDeLaFilaYLaVacantePasaAlSiguiente() {
+        service.matricular(1, 4);
+        service.unirseEspera(2, 4);                    // Luis: 8 créditos máximo, el curso tiene 5
+        service.unirseEspera(3, 4);
+        service.matricular(2, 1);                      // Luis suma 4: ahora 4 + 5 excede su máximo
+        service.retirar(1, 4);
+
+        assertEquals(4, service.creditos(2), "Luis no recibió la vacante");
+        assertEquals(5, service.creditos(3), "María, la siguiente, sí");
+        assertEquals("DESCARTADA", acciones(2).get(0));
+        assertEquals(0, enEspera(4));
+    }
+
+    @Test
+    void entrarALaFilaExigeLasReglasQueNoDependenDelCupo() {
+        db.update("UPDATE seccion SET cupo_disponible = 0 WHERE id = 2");
+        assertThrows(PrerrequisitoNoCumplidoException.class, () -> service.unirseEspera(2, 2));
+        service.matricular(2, 1);
+        db.update("UPDATE seccion SET cupo_disponible = 0 WHERE id = 3");
+        assertThrows(CruceDeHorarioException.class, () -> service.unirseEspera(2, 3));
+        assertEquals(0, enEspera(2) + enEspera(3));
+    }
+
+    @Test
+    void matricularseEnOtraSeccionSacaDeLaFilaDelCurso() {
+        service.matricular(1, 4);
+        db.update("UPDATE seccion SET cupo_disponible = 0 WHERE id = 6");   // Programación I B llena
+        service.unirseEspera(2, 6);
+        service.matricular(2, 1);                                           // toma la sección A
+        assertEquals(0, enEspera(6));
+        assertEquals(List.of("MATRICULA", "ESPERA"), acciones(2));
+    }
+
+    private int enEspera(long seccion) {
+        return db.queryForObject("SELECT COUNT(*) FROM lista_espera WHERE seccion_id = ?", Integer.class, seccion);
+    }
+
+    /** Acciones del historial del estudiante, de la más reciente a la más antigua. */
+    private List<String> acciones(long estudiante) {
+        return service.historial(estudiante).stream().map(m -> m.accion()).toList();
     }
 
     private void insertarEstudiantesDeCarrera() {

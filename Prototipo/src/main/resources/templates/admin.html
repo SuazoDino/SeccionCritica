@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Administración', true)}"></head>
+<body>
+<header>
+    <a class="marca" th:href="@{/admin}">SC<span>Sección Crítica</span></a>
+    <form class="salir" method="post" th:action="@{/logout}">
+        <button class="secundario">Cerrar sesión</button>
+    </form>
+</header>
+
+<div class="layout">
+    <aside>
+        <p class="eyebrow">ADMINISTRACIÓN</p>
+        <h2>Coordinación académica</h2>
+        <small>Período 2026-II</small>
+        <nav aria-label="Administración">
+            <a th:classappend="${vista == 'ocupacion' or vista == 'seccion'} ? 'activo'" th:href="@{/admin}">Ocupación de cupos</a>
+            <a th:classappend="${vista == 'oferta'} ? 'activo'" th:href="@{/admin/oferta}">Cursos y secciones</a>
+            <a th:classappend="${vista == 'alumnos'} ? 'activo'" th:href="@{/admin/alumnos}">Alumnos</a>
+        </nav>
+    </aside>
+
+    <main class="contenido">
+        <div class="alerta exito" role="status" th:if="${exito}" th:text="${exito}"></div>
+        <div class="alerta error" role="alert" th:if="${error}" th:text="${error}"></div>
+
+        <!-- Ocupación -->
+        <section th:if="${vista == 'ocupacion'}">
+            <p class="eyebrow">PANEL / OCUPACIÓN</p>
+            <h1>Así va la matrícula.</h1>
+            <div class="indicadores">
+                <div><small>ALUMNOS</small><strong th:text="${resumen.estudiantes}"></strong></div>
+                <div><small>MATRÍCULAS</small><strong th:text="${resumen.matriculas}"></strong></div>
+                <div><small>SECCIONES LLENAS</small><strong th:text="${resumen.seccionesLlenas}"></strong></div>
+                <div><small>EN LISTA DE ESPERA</small><strong th:text="${resumen.enEspera}"></strong></div>
+            </div>
+            <div class="encabezado"><h2>Secciones</h2>
+                <span class="badge" th:text="${#lists.size(ocupacion)} + ' secciones'"></span></div>
+            <div class="tabla-scroll tarjeta-tabla">
+                <table class="tabla">
+                    <caption class="sr-only">Ocupación de cupos por sección</caption>
+                    <thead><tr><th>Curso</th><th>Sección</th><th>Ocupación</th><th>En espera</th><th></th></tr></thead>
+                    <tbody>
+                    <tr th:each="o : ${ocupacion}">
+                        <td><small class="codigo" th:text="${o.codigo}"></small><br><strong th:text="${o.curso}"></strong></td>
+                        <td><span class="letra-seccion" th:text="${o.seccion}"></span></td>
+                        <td class="celda-ocupacion">
+                            <span th:text="${o.ocupados()} + ' / ' + ${o.cupoMaximo}"></span>
+                            <progress th:value="${o.ocupados()}" th:max="${o.cupoMaximo}"
+                                      th:aria-label="'Ocupación de ' + ${o.curso} + ' ' + ${o.seccion}"></progress>
+                            <span class="vacantes agotado" th:if="${o.llena()}">Llena</span>
+                        </td>
+                        <td th:text="${o.enEspera}"></td>
+                        <td><a class="boton secundario" th:href="@{/admin/secciones/{id}(id=${o.seccionId})}">Ver detalle</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Detalle de sección -->
+        <section th:if="${vista == 'seccion'}">
+            <a class="volver" th:href="@{/admin}">← Volver a la ocupación</a>
+            <p class="eyebrow" th:text="${seccion.codigo} + ' / SECCIÓN ' + ${seccion.seccion}"></p>
+            <h1 th:text="${seccion.curso}"></h1>
+            <p class="intro">
+                <span th:each="h, st : ${sesiones}" th:text="${h.tipo.etiqueta} + ': ' + ${h.horario} + (${st.last} ? '' : ' · ')"></span>
+            </p>
+            <div class="indicadores">
+                <div><small>OCUPADAS</small><strong th:text="${seccion.ocupados()} + ' / ' + ${seccion.cupoMaximo}"></strong></div>
+                <div><small>VACANTES LIBRES</small><strong th:text="${seccion.cupoDisponible}"></strong></div>
+                <div><small>EN ESPERA</small><strong th:text="${seccion.enEspera}"></strong></div>
+            </div>
+
+            <form class="formulario fila-formulario" method="post" th:action="@{/admin/secciones/{id}/cupo(id=${seccion.seccionId})}">
+                <label for="cupo">Cupo máximo</label>
+                <input id="cupo" name="cupo" type="number" min="1" max="500" th:value="${seccion.cupoMaximo}" required>
+                <button type="submit">Actualizar cupo</button>
+                <small>Si lo aumentas, las vacantes nuevas pasan automáticamente a la lista de espera. No puede quedar por debajo de los matriculados.</small>
+            </form>
+
+            <div class="dos-columnas">
+                <div>
+                    <div class="encabezado"><h2>Matriculados</h2>
+                        <span class="badge" th:text="${#lists.size(matriculados)}"></span></div>
+                    <p class="vacio-corto" th:if="${#lists.isEmpty(matriculados)}">Nadie se ha matriculado todavía.</p>
+                    <ul class="lista-personas">
+                        <li th:each="e : ${matriculados}"><code th:text="${e.codigo}"></code> <span th:text="${e.nombre}"></span></li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="encabezado"><h2>Lista de espera</h2>
+                        <span class="badge" th:text="${#lists.size(espera)}"></span></div>
+                    <p class="vacio-corto" th:if="${#lists.isEmpty(espera)}">No hay estudiantes esperando.</p>
+                    <ol class="lista-personas">
+                        <li th:each="e : ${espera}"><code th:text="${e.codigo}"></code> <span th:text="${e.nombre}"></span></li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cursos y secciones -->
+        <section th:if="${vista == 'oferta'}">
+            <p class="eyebrow">PANEL / OFERTA ACADÉMICA</p>
+            <h1>Cursos y secciones.</h1>
+            <p class="intro">Lo que crees aquí aparece de inmediato en la oferta de los alumnos habilitados.</p>
+
+            <div class="dos-columnas">
+                <form class="formulario tarjeta-formulario" method="post" th:action="@{/admin/cursos}">
+                    <h2>Nuevo curso</h2>
+                    <label for="curso-codigo">Código</label>
+                    <input id="curso-codigo" name="codigo" maxlength="20" placeholder="Ej. SW401" required>
+                    <label for="curso-nombre">Nombre</label>
+                    <input id="curso-nombre" name="nombre" maxlength="120" required>
+                    <label for="curso-creditos">Créditos</label>
+                    <input id="curso-creditos" name="creditos" type="number" min="1" max="10" required>
+                    <label for="curso-prerrequisito">Prerrequisito (opcional)</label>
+                    <select id="curso-prerrequisito" name="prerrequisito">
+                        <option value="">Sin prerrequisito</option>
+                        <option th:each="c : ${cursos}" th:value="${c.id}" th:text="${c.codigo} + ' · ' + ${c.nombre}"></option>
+                    </select>
+                    <button type="submit">Crear curso</button>
+                </form>
+
+                <form class="formulario tarjeta-formulario" method="post" th:action="@{/admin/secciones}">
+                    <h2>Nueva sección</h2>
+                    <label for="sec-curso">Curso</label>
+                    <select id="sec-curso" name="cursoId" required>
+                        <option th:each="c : ${cursos}" th:value="${c.id}" th:text="${c.codigo} + ' · ' + ${c.nombre}"></option>
+                    </select>
+                    <div class="campos-fila">
+                        <div><label for="sec-nombre">Sección</label>
+                            <input id="sec-nombre" name="nombre" maxlength="30" placeholder="Ej. C" required></div>
+                        <div><label for="sec-cupo">Cupo</label>
+                            <input id="sec-cupo" name="cupo" type="number" min="1" max="500" required></div>
+                    </div>
+                    <fieldset>
+                        <legend>Teoría</legend>
+                        <div class="campos-fila tres">
+                            <select name="teoriaDia" aria-label="Día de la teoría" required>
+                                <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}"
+                                        th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
+                            </select>
+                            <input name="teoriaInicio" type="time" min="07:00" max="22:00" aria-label="Inicio de la teoría" required>
+                            <input name="teoriaFin" type="time" min="07:00" max="22:00" aria-label="Fin de la teoría" required>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Práctica (opcional)</legend>
+                        <div class="campos-fila tres">
+                            <select name="practicaDia" aria-label="Día de la práctica">
+                                <option value="">Sin práctica</option>
+                                <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}"
+                                        th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
+                            </select>
+                            <input name="practicaInicio" type="time" min="07:00" max="22:00" aria-label="Inicio de la práctica">
+                            <input name="practicaFin" type="time" min="07:00" max="22:00" aria-label="Fin de la práctica">
+                        </div>
+                    </fieldset>
+                    <button type="submit">Crear sección</button>
+                </form>
+            </div>
+
+            <div class="encabezado"><h2>Cursos registrados</h2>
+                <span class="badge" th:text="${#lists.size(cursos)} + ' cursos'"></span></div>
+            <div class="tabla-scroll tarjeta-tabla">
+                <table class="tabla">
+                    <caption class="sr-only">Cursos registrados</caption>
+                    <thead><tr><th>Código</th><th>Curso</th><th>Créditos</th></tr></thead>
+                    <tbody>
+                    <tr th:each="c : ${cursos}">
+                        <td><code th:text="${c.codigo}"></code></td>
+                        <td th:text="${c.nombre}"></td>
+                        <td th:text="${c.creditos}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Alumnos -->
+        <section th:if="${vista == 'alumnos'}">
+            <p class="eyebrow">PANEL / ALUMNOS</p>
+            <h1>Alumnos.</h1>
+            <p class="intro">Al registrar un alumno su cuenta queda sin contraseña. La crea él mismo desde "Activa tu cuenta", con un enlace que llega a su correo.</p>
+
+            <form class="formulario tarjeta-formulario ancho" method="post" th:action="@{/admin/alumnos}">
+                <h2>Registrar alumno</h2>
+                <div class="campos-fila cuatro">
+                    <div><label for="al-codigo">Código</label>
+                        <input id="al-codigo" name="codigo" maxlength="20" placeholder="Ej. 20240010K" required></div>
+                    <div><label for="al-nombre">Nombre completo</label>
+                        <input id="al-nombre" name="nombre" maxlength="120" required></div>
+                    <div><label for="al-correo">Correo institucional</label>
+                        <input id="al-correo" name="correo" type="email" maxlength="120" required></div>
+                    <div><label for="al-creditos">Máx. créditos</label>
+                        <input id="al-creditos" name="maxCreditos" type="number" min="1" max="30" value="20" required></div>
+                </div>
+                <button type="submit">Registrar alumno</button>
+            </form>
+
+            <div class="encabezado"><h2>Alumnos registrados</h2>
+                <span class="badge" th:text="${#lists.size(alumnos)} + ' alumnos'"></span></div>
+            <div class="tabla-scroll tarjeta-tabla">
+                <table class="tabla">
+                    <caption class="sr-only">Alumnos registrados</caption>
+                    <thead><tr><th>Código</th><th>Nombre</th><th>Correo</th><th>Créditos</th><th>Cuenta</th></tr></thead>
+                    <tbody>
+                    <tr th:each="a : ${alumnos}">
+                        <td><code th:text="${a.codigo}"></code></td>
+                        <td th:text="${a.nombre}"></td>
+                        <td th:text="${a.correo ?: '—'}"></td>
+                        <td th:text="${a.creditos} + ' / ' + ${a.maxCreditos}"></td>
+                        <td><span class="vacantes" th:classappend="${a.activa} ? '' : 'agotado'"
+                                  th:text="${a.activa} ? 'Activa' : 'Sin activar'"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

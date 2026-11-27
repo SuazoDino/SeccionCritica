@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import pe.uni.seccioncritica.model.OcupacionSeccion;
 import pe.uni.seccioncritica.model.Seccion;
 import pe.uni.seccioncritica.model.Sesion;
+import pe.uni.seccioncritica.model.TipoSesion;
 
 @Repository
 public class SeccionRepository {
@@ -41,5 +43,44 @@ public class SeccionRepository {
         int filas = db.sql("UPDATE seccion SET cupo_disponible = cupo_disponible + ? WHERE id = ?").params(delta, id).update();
         if (filas != 1)
             throw new IllegalStateException("Se esperaba ajustar el cupo de una sección y se afectaron " + filas);
+    }
+
+    /** Lectura sin bloqueo, para validar antes de abrir una operación más costosa. */
+    public Optional<Seccion> buscar(long id) {
+        return db.sql("SELECT * FROM seccion WHERE id = ?").param(id).query(Seccion.class).optional();
+    }
+
+    public List<OcupacionSeccion> ocupacion() {
+        return db.sql("""
+                SELECT s.id AS seccion_id, c.codigo, c.nombre AS curso, s.nombre AS seccion,
+                       s.cupo_maximo, s.cupo_disponible,
+                       (SELECT COUNT(*) FROM lista_espera e WHERE e.seccion_id = s.id) AS en_espera
+                FROM seccion s JOIN curso c ON c.id = s.curso_id
+                ORDER BY c.codigo, s.nombre""")
+                .query(OcupacionSeccion.class).list();
+    }
+
+    public long crear(long cursoId, String nombre, int cupo) {
+        long id = db.sql("SELECT nextval('seq_seccion')").query(Long.class).single();
+        db.sql("INSERT INTO seccion (id, curso_id, nombre, cupo_maximo, cupo_disponible) VALUES (?, ?, ?, ?, ?)")
+                .params(id, cursoId, nombre, cupo, cupo).update();
+        return id;
+    }
+
+    public void crearSesion(long seccionId, TipoSesion tipo, int dia, int inicio, int fin) {
+        long id = db.sql("SELECT nextval('seq_sesion')").query(Long.class).single();
+        db.sql("INSERT INTO sesion (id, seccion_id, tipo, dia, inicio, fin) VALUES (?, ?, ?, ?, ?, ?)")
+                .params(id, seccionId, tipo.name(), dia, inicio, fin).update();
+    }
+
+    public boolean existeNombre(long cursoId, String nombre) {
+        return db.sql("SELECT COUNT(*) FROM seccion WHERE curso_id = ? AND UPPER(nombre) = UPPER(?)")
+                .params(cursoId, nombre).query(Integer.class).single() > 0;
+    }
+
+    /** Cambia el cupo máximo conservando las vacantes ya ocupadas. La sección debe estar bloqueada. */
+    public void cambiarCupoMaximo(long id, int cupoMaximo) {
+        db.sql("UPDATE seccion SET cupo_disponible = cupo_disponible + (? - cupo_maximo), cupo_maximo = ? WHERE id = ?")
+                .params(cupoMaximo, cupoMaximo, id).update();
     }
 }

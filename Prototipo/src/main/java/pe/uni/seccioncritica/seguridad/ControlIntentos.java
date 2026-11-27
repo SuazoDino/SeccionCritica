@@ -7,6 +7,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.stereotype.Component;
+import pe.uni.seccioncritica.repository.AdministradorRepository;
 import pe.uni.seccioncritica.repository.CuentaRepository;
 
 /**
@@ -18,13 +19,15 @@ public class ControlIntentos {
     private static final Logger log = LoggerFactory.getLogger(ControlIntentos.class);
 
     private final CuentaRepository cuentas;
+    private final AdministradorRepository administradores;
     private final int intentosMaximos;
     private final int minutosBloqueo;
 
-    public ControlIntentos(CuentaRepository cuentas,
+    public ControlIntentos(CuentaRepository cuentas, AdministradorRepository administradores,
                            @Value("${seccioncritica.acceso.intentos-maximos}") int intentosMaximos,
                            @Value("${seccioncritica.acceso.minutos-bloqueo}") int minutosBloqueo) {
         this.cuentas = cuentas;
+        this.administradores = administradores;
         this.intentosMaximos = intentosMaximos;
         this.minutosBloqueo = minutosBloqueo;
     }
@@ -33,11 +36,15 @@ public class ControlIntentos {
     public void fallo(AuthenticationFailureBadCredentialsEvent evento) {
         var codigo = evento.getAuthentication().getName().strip();
         log.warn("evento=inicio_sesion_fallido codigo={}", codigo);
+        // Solo una de las dos tablas tiene ese usuario; en la otra la sentencia no modifica nada.
         cuentas.registrarFallo(codigo, intentosMaximos, minutosBloqueo);
+        administradores.registrarFallo(codigo, intentosMaximos, minutosBloqueo);
     }
 
     @EventListener
     public void exito(AuthenticationSuccessEvent evento) {
-        cuentas.registrarAccesoCorrecto(evento.getAuthentication().getName());
+        var usuario = evento.getAuthentication().getName();
+        cuentas.registrarAccesoCorrecto(usuario);
+        administradores.registrarAccesoCorrecto(usuario);
     }
 }

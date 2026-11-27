@@ -19,6 +19,7 @@ Abre http://localhost:8080. El perfil predeterminado `demo` usa H2 en memoria co
 | `20230002B` | Luis Ramos | `Matricula2026` |
 | `20230003C` | María Flores | `Matricula2026` |
 | `20230006F` | Carla Ríos | sin activar: prueba el primer acceso con "Activa tu cuenta" |
+| `admin` | Coordinación académica (administrador) | `Matricula2026` |
 
 La contraseña `Matricula2026` solo existe en el perfil `demo` (`data-demo.sql`). Con cualquier otro perfil las cuentas empiezan **sin activar** y cada estudiante crea su contraseña con el enlace que recibe en su correo.
 
@@ -34,6 +35,8 @@ docker compose up -d db
 ```
 
 Así las cuentas quedan sin activar, como en producción: pide el enlace en "Activa tu cuenta" y cópialo del registro de la aplicación (línea `Correo de activación para …`). Para usar PostgreSQL con las cuentas y la contraseña de demostración, activa los dos perfiles en este orden: `"-Dspring-boot.run.profiles=demo,postgres"`.
+
+En la nube, el primer administrador se crea al arrancar con `ADMIN_USUARIO` y `ADMIN_CLAVE` (mínimo 12 caracteres). Solo se crea si no existe, así que las variables pueden quedarse configuradas.
 
 También se admiten `DB_URL`, `DB_USER`, `PORT`, `URL_PUBLICA` (base de los enlaces de activación y recuperación) y `RECORDARME_CLAVE` (firma de la cookie "Mantener la sesión iniciada"; fíjala en la nube para que sobreviva reinicios y sirva en todas las instancias). El esquema se crea si no existe, y los datos iniciales se insertan por identificador sin reponer cupos consumidos. El volumen de Docker conserva la información. `schema.sql` elimina las columnas de horario que versiones anteriores guardaban en `seccion`; para cambios futuros conviene incorporar una herramienta de migraciones (Flyway).
 
@@ -77,10 +80,30 @@ Para generar el árbol y ejecutar la auditoría bajo demanda:
 
 - `service/MatriculaServiceH2Test` y `service/MatriculaServicePostgresTest` ejecutan las mismas pruebas (`ReglasMatriculaTestBase`): matrícula y retiro, retiro repetido, cada regla académica, identificadores inexistentes y carreras con hilos coordinados para último cupo, horarios y créditos por estudiante. Usan transacciones reales; las carreras no comparten una transacción. La clase de PostgreSQL usa Testcontainers y requiere Docker para reproducirse.
 - `controller/AccesoTest` cubre el inicio de sesión (correcto, incorrecto, código en minúsculas), el cierre de sesión, que un POST sin token CSRF no se procese, la redirección al login sin sesión y la recuperación de contraseña completa: validaciones de la clave nueva, enlace de un solo uso, enlace vencido o inventado y anulación del enlace anterior al pedir uno nuevo. También la activación de una cuenta nueva, el bloqueo tras 5 fallos (incluso con la clave correcta, sin afectar otras cuentas, y su fin al vencer o al recuperar la contraseña) y "Mi cuenta": datos con el correo oculto y cambio de contraseña con la actual.
+- `service/ReglasMatriculaTestBase` (H2 y PostgreSQL) también cubre la lista de espera: asignación al primero al liberarse la vacante, descarte de quien ya no cumple las reglas con paso al siguiente, reglas exigidas al entrar a la fila y salida automática al matricularse en otra sección del curso.
+- `controller/FuncionesTest` recorre por HTTP la lista de espera, el historial, la constancia PDF (rechazo sin matrículas, tipo `application/pdf` y nombre del archivo), la separación de roles y el panel de administración: ocupación, detalle, cambio de cupo que atiende la fila, creación de cursos, secciones y alumnos con sus validaciones.
 - `controller/PaginasTest` recorre la demo por HTTP con una sesión iniciada y comprueba que los enlaces mal formados (sección no numérica o faltante, estudiante inexistente, método incorrecto, ruta desconocida) muestran una página amable con el código adecuado y nunca un error 500.
 - `arquitectura/ArquitecturaTest` (ArchUnit) falla si una clase se salta una capa: los controladores no usan repositorios ni JDBC, el modelo no depende de Spring ni de otras capas, las excepciones solo conocen el modelo y no hay ciclos entre paquetes.
 - JaCoCo mide la cobertura durante `verify` y la build falla si la cobertura de líneas baja de 85 % (propiedad `cobertura.minima` del `pom.xml`). Reporte: `target/site/jacoco/index.html`.
 - `service/VerificacionAcademicaServiceTest` y `controller/ServicioExternoCaidoTest` cubren reintento, timeout, circuit breaker y el 503 de punta a punta; `model/SeccionTest` cubre el invariante de cupos.
+
+## Funciones del portal
+
+**Estudiante**
+- **Oferta y matrícula** con control de cupos concurrente (ver contratos en `docs/tecnica`).
+- **Lista de espera:** si una sección está llena aparece "Unirme a la lista de espera". Al entrar se validan ya las reglas que no dependen del cupo (prerrequisito, créditos, horario) y la verificación académica externa. Cuando alguien se retira, o el administrador aumenta el cupo, la vacante pasa **en la misma transacción** al primero de la fila que siga cumpliendo las reglas. Si alguien ya no las cumple (por ejemplo, ahora excedería sus créditos), sale de la fila con el motivo en su historial y la vacante pasa al siguiente. La oferta muestra cuántos esperan y el puesto del estudiante. Matricularse en otra sección del curso lo saca de la fila.
+- **Historial** (`/historial`): matrículas, retiros y movimientos de la lista de espera con fecha y hora de Lima. Se escribe en la misma transacción que el cambio, así que nunca registra algo que se revirtió.
+- **Constancia de matrícula en PDF** (`/constancia`): cursos, secciones, horarios, créditos y fecha de emisión. Se genera con OpenPDF desde una lectura consistente de la base; solo se ofrece si hay al menos una matrícula.
+- **Mi cuenta:** datos y cambio de contraseña.
+
+**Administrador** (`/admin`, rol `ADMIN`; un estudiante recibe 403 y viceversa)
+- **Ocupación de cupos:** indicadores (alumnos, matrículas, secciones llenas, personas en espera) y ocupación por sección. El detalle de sección lista matriculados y la fila de espera en orden, y permite cambiar el cupo máximo (nunca por debajo de los matriculados; si aumenta, atiende la lista de espera).
+- **Cursos y secciones:** crear cursos (con prerrequisito opcional) y secciones con su horario de teoría y práctica. Aparecen al instante en la oferta.
+- **Alumnos:** registrar alumnos con código, nombre, correo y máximo de créditos. La cuenta queda sin activar y el alumno crea su contraseña desde "Activa tu cuenta". El listado muestra créditos y estado de la cuenta.
+
+Los identificadores de lo que crea el administrador salen de secuencias (`seq_*`, desde 1000) para no chocar con los datos iniciales.
+
+**Concurrencia de la lista de espera.** La asignación bloquea la sección y luego a cada candidato, el orden inverso al de una matrícula (estudiante → sección). Si ese mismo candidato opera sobre esa sección justo en ese instante, la base detecta el interbloqueo y revierte una de las dos transacciones; el usuario ve "intenta nuevamente" y no se pierde ni duplica ninguna vacante.
 
 ## Robustez
 
@@ -109,14 +132,14 @@ Para generar el árbol y ejecutar la auditoría bajo demanda:
 
 | Paquete / carpeta | Contenido |
 |---|---|
-| `controller/` | `AccesoController` (login, activación y recuperación), `CuentaController` ("Mi cuenta"), `MatriculaController` (páginas y formularios) y `ManejadorErrores` (`@ControllerAdvice`) |
-| `seguridad/` | `SeguridadConfig` (Spring Security), `DetalleUsuarios`, `UsuarioSesion` y `ControlIntentos` (bloqueo por intentos fallidos) |
-| `service/` | `MatriculaService` (reglas académicas y transacciones) y `CuentaService` (activación, recuperación y cambio de contraseña) |
-| `repository/` | Una clase por agregado con el SQL (`EstudianteRepository`, `CuentaRepository`, `CursoRepository`, `SeccionRepository`, `MatriculaRepository`) |
+| `controller/` | `AccesoController` (login, activación y recuperación), `CuentaController` ("Mi cuenta"), `AdminController` (panel de administración), `MatriculaController` (oferta, matrícula, lista de espera, historial y constancia) y `ManejadorErrores` (`@ControllerAdvice`) |
+| `seguridad/` | `SeguridadConfig` (Spring Security), `DetalleUsuarios`, `UsuarioSesion`, `AdministradorSesion`, `ControlIntentos` (bloqueo por intentos fallidos) y `AdministradorInicial` |
+| `service/` | `MatriculaService` (reglas académicas, transacciones y lista de espera), `AdminService`, `ConstanciaService` (PDF) y `CuentaService` (activación, recuperación y cambio de contraseña) |
+| `repository/` | Una clase por agregado con el SQL (`EstudianteRepository`, `CuentaRepository`, `AdministradorRepository`, `CursoRepository`, `SeccionRepository`, `MatriculaRepository`, `EsperaRepository`, `HistorialRepository`) |
 | `model/` | Records de dominio y de vista (`Estudiante`, `Curso`, `Seccion`, `Sesion`, `CursoOferta`, `EventoAgenda`, …) |
 | `exception/` | `SeccionCriticaException` y sus subclases |
 | `resources/` | Perfiles, `schema.sql`, `data.sql`, `data-demo.sql` (contraseñas de demostración), plantillas (`templates/`) y estilos (`static/`) |
 
 ## Pendientes
 
-Migraciones versionadas, envío real de correos, historial con estados, reglas intercambiables (`ReglaMatricula`) y métricas de carga. La verificación académica externa ya cuenta con timeout, reintentos y circuit breaker en v1.0. La licencia Apache 2.0 está en [`LICENSE`](../LICENSE).
+Migraciones versionadas, envío real de correos, reglas intercambiables (`ReglaMatricula`) y métricas de carga. La verificación académica externa ya cuenta con timeout, reintentos y circuit breaker en v1.0. La licencia Apache 2.0 está en [`LICENSE`](../LICENSE).

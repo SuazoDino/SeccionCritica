@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
 import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
+import pe.uni.seccioncritica.exception.SeccionCriticaException;
 import pe.uni.seccioncritica.exception.ServicioExternoNoDisponibleException;
 
 /** Ninguna excepción llega al usuario como traza: todas terminan en la página error.html con un mensaje claro. */
@@ -28,6 +29,13 @@ public class ManejadorErrores {
     public ModelAndView servicioExternoNoDisponible(ServicioExternoNoDisponibleException e) {
         log.warn("evento=servicio_externo_no_disponible motivo={}", e.getMessage());
         return pagina(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
+    /** Cualquier otra regla de dominio que no atendió el controlador: su mensaje ya es apto para el usuario. */
+    @ExceptionHandler(SeccionCriticaException.class)
+    public ModelAndView reglaDeDominio(SeccionCriticaException e) {
+        log.warn("evento=solicitud_rechazada regla={} motivo={}", e.getClass().getSimpleName(), e.getMessage());
+        return pagina(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

@@ -28,6 +28,16 @@ El comando terminó con `BUILD SUCCESS`. El archivo en `target/` es generado y n
 | `testcontainers-junit-jupiter` | Ciclo de vida JUnit | test |
 | `testcontainers-postgresql` | Contenedor PostgreSQL 17 | test |
 
+### Agregadas después de v1.0
+
+| Coordenada | Uso | Alcance | Licencia |
+|---|---|---|---|
+| `com.github.librepdf:openpdf` 3.0.5 | Constancia de matrícula en PDF | compile | LGPL 2.1 / MPL 2.0 (doble licencia). Sus dependencias (BouncyCastle, ICU4J, FOP) son opcionales y no se incluyen. |
+| `com.tngtech.archunit:archunit` 1.4.1 | Pruebas de arquitectura por capas | test | Apache 2.0 |
+| `org.jacoco:jacoco-maven-plugin` 0.8.13 | Cobertura y umbral mínimo en `verify` | plugin | EPL 2.0 |
+
+OpenPDF se usa sin modificar y enlazado como biblioteca, lo que la LGPL/MPL permite en un proyecto Apache 2.0.
+
 ## Transitivas observadas
 
 El árbol real incluye Spring Framework 7.0.8, Tomcat 11.0.22, HikariCP 7.0.2, Thymeleaf 3.1.5, Logback 1.5.34, SLF4J 2.0.18, Jackson 3.1.4, Micrometer 1.17.0, JUnit 6.0.3, Mockito 5.23.0, AssertJ 3.27.7, Awaitility 4.3.0, Testcontainers 2.0.5, Docker Java 3.7.1, H2 2.4.240 y PostgreSQL JDBC 42.7.11.

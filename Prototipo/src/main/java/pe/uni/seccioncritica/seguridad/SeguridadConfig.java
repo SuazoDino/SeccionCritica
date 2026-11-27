@@ -1,5 +1,7 @@
 package pe.uni.seccioncritica.seguridad;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -8,10 +10,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 @Configuration
@@ -23,12 +27,14 @@ public class SeguridadConfig {
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/login", "/recuperar", "/activar", "/restablecer", "/error",
                                 "/*.css", "/*.js", "/actuator/health/**").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/").authenticated()
+                        .anyRequest().hasRole("ESTUDIANTE"))
                 .formLogin(f -> f
                         .loginPage("/login")
                         .usernameParameter("codigo")
                         .passwordParameter("clave")
-                        .defaultSuccessUrl("/oferta")
+                        .successHandler(manejadorExito())
                         .failureHandler(manejadorFallos()))
                 .rememberMe(r -> r
                         .key(claveRecordarme.isBlank() ? UUID.randomUUID().toString() : claveRecordarme)
@@ -39,6 +45,22 @@ public class SeguridadConfig {
                 // El enlace de recuperación lleva el token en la URL: no debe filtrarse a otros sitios.
                 .headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicy.SAME_ORIGIN)));
         return http.build();
+    }
+
+    /** Vuelve a la página que se pidió antes del login; si no hubo, a la portada de su rol. */
+    private static SavedRequestAwareAuthenticationSuccessHandler manejadorExito() {
+        return new SavedRequestAwareAuthenticationSuccessHandler() {
+            @Override
+            protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response,
+                                                Authentication autenticacion) {
+                return esAdministrador(autenticacion) ? "/admin" : "/oferta";
+            }
+        };
+    }
+
+    public static boolean esAdministrador(Authentication autenticacion) {
+        return autenticacion != null && autenticacion.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 
     /** Cuenta sin activar y cuenta bloqueada reciben su propio mensaje; lo demás, el genérico. */
