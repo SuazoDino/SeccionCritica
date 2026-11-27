@@ -50,8 +50,11 @@ class AccesoTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Iniciar sesión")))
                 .andExpect(content().string(containsString("¿Olvidaste tu contraseña?")))
-                .andExpect(content().string(containsString("20230001A")))
+                .andExpect(content().string(containsString("Código de estudiante o usuario")))
+                .andExpect(content().string(not(containsString("Matricula2026"))))
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
+        // Con sesión iniciada, /login lleva a la portada del rol.
+        mvc.perform(get("/login").with(PaginasTest.sesion(1))).andExpect(redirectedUrl("/"));
     }
 
     @Test

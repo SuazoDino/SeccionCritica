@@ -11,7 +11,7 @@ Set-Location C:\SeccionCritica\Prototipo
 .\mvnw.cmd spring-boot:run
 ```
 
-Abre http://localhost:8080. El perfil predeterminado `demo` usa H2 en memoria con compatibilidad PostgreSQL. Los datos se reinician al detener la aplicación. La aplicación abre directamente en el inicio de sesión; las cuentas de prueba aparecen en la misma pantalla:
+Abre http://localhost:8080. El perfil predeterminado `demo` usa H2 en memoria con compatibilidad PostgreSQL. Los datos se reinician al detener la aplicación. La aplicación abre directamente en el inicio de sesión. Cuentas de prueba (la pantalla no las muestra, como en un portal real):
 
 | Código | Estudiante | Contraseña |
 |---|---|---|

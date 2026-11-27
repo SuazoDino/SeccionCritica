@@ -496,13 +496,9 @@ button:disabled {
     border-color: #ffffff40;
 }
 
-/* En el panel verde el logo va sobre una placa blanca para no perder contraste. */
+/* En el panel verde se usa la versión blanca del logo. */
 .acceso-marca .marca .logo {
-    height: 64px;
-    padding: 7px 10px;
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 6px 18px #0b2a2233;
+    height: 56px;
 }
 
 .acceso-marca .eyebrow {
@@ -764,123 +760,3 @@ header .salir button {
     font-weight: 700;
 }
 
-.demo {
-    margin-top: 28px;
-    background: white;
-    border: 1px solid var(--linea);
-    border-radius: 16px;
-    padding: 18px;
-}
-
-.demo-cabecera {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.demo-cabecera h3 {
-    margin: 0;
-    font-size: 15px;
-}
-
-.demo-cabecera span {
-    font-size: 12px;
-    color: #5b6d64;
-}
-
-.demo code {
-    font-size: 12px;
-    background: var(--suave);
-    border-radius: 6px;
-    padding: 2px 6px;
-}
-
-.demo-ayuda {
-    margin: 4px 0 4px;
-    font-size: 12px;
-    color: #63746b;
-}
-
-.demo-grupo {
-    margin: 14px 0 6px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: #63746b;
-}
-
-.demo-lista {
-    display: grid;
-    gap: 6px;
-}
-
-.demo-cuenta {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid var(--linea);
-    border-radius: 10px;
-    background: #fbfcf9;
-    color: var(--tinta);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-button.demo-cuenta:hover,
-a.demo-cuenta:hover {
-    background: var(--suave);
-}
-
-.demo-cuenta.elegida {
-    border-color: var(--verde);
-    background: #eef5ec;
-    box-shadow: 0 0 0 1px var(--verde);
-}
-
-.avatar {
-    display: grid;
-    place-items: center;
-    flex: 0 0 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #dfeadb;
-    color: var(--verde);
-    font-weight: 800;
-    font-size: 14px;
-}
-
-.demo-cuenta.admin .avatar {
-    background: var(--tinta);
-    color: white;
-}
-
-.demo-cuenta.pendiente .avatar {
-    background: #f6eed6;
-    color: #7a5a12;
-}
-
-.demo-datos {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 10px;
-    font-size: 13px;
-}
-
-.demo-datos strong {
-    font-weight: 600;
-}
-
-.demo-accion {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--verde);
-}
