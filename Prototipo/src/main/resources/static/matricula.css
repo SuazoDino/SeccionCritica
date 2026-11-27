@@ -619,3 +619,328 @@ button.enlace:hover {
 .tabla td {
     white-space: nowrap;
 }
+
+/* ---------- Oferta: resumen, búsqueda y estado por sección ---------- */
+.resumen-oferta {
+    display: grid;
+    grid-template-columns: 1.4fr repeat(3, 1fr);
+    gap: 14px;
+    margin: 28px 0 8px;
+}
+
+.tile {
+    background: white;
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    font-size: 12px;
+    color: #63746b;
+}
+
+.tile small {
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.tile p {
+    margin: 2px 0;
+    color: var(--tinta);
+}
+
+.tile strong {
+    font: 800 32px Manrope, system-ui, sans-serif;
+}
+
+.tile p span {
+    font-size: 14px;
+    color: #63746b;
+    margin-left: 6px;
+}
+
+.tile a {
+    color: var(--verde);
+    font-weight: 600;
+}
+
+.tile progress {
+    margin: 4px 0 6px;
+}
+
+.tile-creditos {
+    background: #e9eee1;
+    border-color: transparent;
+}
+
+.tile-espera {
+    background: #fbf5e4;
+    border-color: #efe2bb;
+}
+
+.oferta .encabezado {
+    margin-top: 30px;
+}
+
+.actualizar {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--verde);
+}
+
+.barra-oferta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0 10px;
+}
+
+.buscador {
+    flex: 1 1 260px;
+}
+
+.buscador input {
+    width: 100%;
+    padding: 12px 14px 12px 40px;
+    border: 1px solid var(--linea);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2363746b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") no-repeat 14px center;
+}
+
+.buscador input:focus {
+    outline: 2px solid var(--verde);
+    outline-offset: 1px;
+}
+
+.filtros {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+button.filtro {
+    background: white;
+    color: var(--tinta);
+    border: 1px solid var(--linea);
+    border-radius: 20px;
+    padding: 9px 14px;
+    font-weight: 500;
+}
+
+button.filtro span {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--suave);
+    font-size: 11px;
+}
+
+button.filtro:hover {
+    background: var(--suave);
+}
+
+button.filtro.activo {
+    background: var(--tinta);
+    border-color: var(--tinta);
+    color: white;
+}
+
+button.filtro.activo span {
+    background: #ffffff26;
+}
+
+.sin-resultados {
+    padding: 28px;
+    text-align: center;
+    color: #63746b;
+    background: white;
+    border: 1px dashed var(--linea);
+    border-radius: 14px;
+}
+
+.curso-fila .curso-icono {
+    background: color-mix(in srgb, var(--color) 12%, white);
+    color: var(--color);
+    font: 800 14px Manrope, system-ui, sans-serif;
+    letter-spacing: .5px;
+}
+
+.curso-fila[open] .flecha {
+    transform: rotate(180deg);
+}
+
+.flecha {
+    transition: transform .15s;
+}
+
+.estado-curso {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+.estado-curso.matriculado {
+    background: #e4efd9;
+    color: #2d561d;
+}
+
+.estado-curso.espera {
+    background: #f6eed6;
+    color: #7a5a12;
+}
+
+.estado-curso.disponible {
+    background: #eaf0fb;
+    color: #2f5592;
+}
+
+.estado-curso.no-disponible {
+    background: #f0f1ee;
+    color: #6f7a72;
+}
+
+.medidor {
+    display: grid;
+    gap: 6px;
+    min-width: 130px;
+    max-width: 170px;
+}
+
+.medidor-texto {
+    font-weight: 600;
+    color: #3c631c;
+}
+
+.medidor-barra {
+    height: 6px;
+    border-radius: 6px;
+    background: #edf0e9;
+    overflow: hidden;
+}
+
+.medidor-barra span {
+    display: block;
+    height: 100%;
+    background: #6f9a4c;
+    border-radius: 6px;
+}
+
+.medidor.pocas .medidor-texto {
+    color: #9a5b14;
+}
+
+.medidor.pocas .medidor-barra span {
+    background: #d08a2c;
+}
+
+.medidor.lleno .medidor-texto {
+    color: #92402c;
+}
+
+.medidor.lleno .medidor-barra span {
+    background: #c25a40;
+}
+
+.aviso-vacantes {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9a5b14;
+}
+
+.medidor .en-espera {
+    margin-top: 0;
+}
+
+.fila-mia td {
+    background: #f4f9ef;
+}
+
+.fila-bloqueada .letra-seccion,
+.fila-bloqueada .sesion-linea,
+.fila-bloqueada .medidor {
+    opacity: .55;
+}
+
+.tu-seccion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+    color: #2d561d;
+}
+
+.tu-seccion a {
+    font-weight: 600;
+    color: var(--verde);
+    text-decoration: underline;
+}
+
+.motivo {
+    margin: 0;
+    max-width: 260px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #63746b;
+}
+
+.motivo strong {
+    display: block;
+    color: #92402c;
+}
+
+@media (max-width: 1150px) {
+    .resumen-oferta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .resumen-oferta {
+        gap: 10px;
+    }
+    .tile {
+        padding: 14px;
+    }
+    .tile strong {
+        font-size: 26px;
+    }
+    .curso-fila summary {
+        flex-wrap: wrap;
+    }
+    .curso-fila .nombre-curso {
+        flex: 1 1 calc(100% - 100px);
+    }
+    .curso-fila .flecha {
+        order: 3;
+    }
+    .estado-curso {
+        order: 5;
+        margin-left: 42px;
+    }
+    .curso-fila .datos-curso {
+        order: 6;
+        max-width: none;
+    }
+    .medidor {
+        max-width: none;
+    }
+    .motivo {
+        max-width: none;
+    }
+}
+
+/* En móvil, el motivo de una sección bloqueada ocupa su propia fila bajo las vacantes. */
+@media (max-width: 900px) {
+    .secciones tr.fila-bloqueada,
+    .secciones tr.fila-mia {
+        grid-template-areas: "letra sesiones sesiones" "vacantes vacantes vacantes" "accion accion accion";
+    }
+}

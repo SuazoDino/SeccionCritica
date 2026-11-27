@@ -60,3 +60,35 @@ if (daySelect) {
   mobile.addEventListener('change', showDay);
   showDay();
 }
+
+// Búsqueda y filtros de la oferta, sin recargar la página.
+const buscador = document.getElementById('buscar-curso');
+if (buscador) {
+  const normalizar = texto => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const cursos = [...document.querySelectorAll('.curso-fila')];
+  const botones = [...document.querySelectorAll('.filtro')];
+  const sinResultados = document.querySelector('.sin-resultados');
+  let filtro = 'todos';
+
+  function aplicar() {
+    const consulta = normalizar(buscador.value.trim());
+    let visibles = 0;
+    for (const curso of cursos) {
+      const coincide = (filtro === 'todos' || curso.dataset.filtro === filtro)
+        && normalizar(curso.dataset.busqueda).includes(consulta);
+      curso.hidden = !coincide;
+      if (coincide) visibles++;
+    }
+    sinResultados.hidden = visibles > 0;
+  }
+
+  botones.forEach(boton => boton.addEventListener('click', () => {
+    filtro = boton.dataset.filtro;
+    botones.forEach(b => {
+      b.classList.toggle('activo', b === boton);
+      b.setAttribute('aria-pressed', String(b === boton));
+    });
+    aplicar();
+  }));
+  buscador.addEventListener('input', aplicar);
+}

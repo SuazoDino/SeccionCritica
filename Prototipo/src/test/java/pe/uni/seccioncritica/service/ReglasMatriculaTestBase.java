@@ -20,6 +20,7 @@ import pe.uni.seccioncritica.exception.CupoNoDisponibleException;
 import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
 import pe.uni.seccioncritica.exception.PrerrequisitoNoCumplidoException;
 import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
+import pe.uni.seccioncritica.model.EstadoSeccion;
 
 /**
  * Reglas y carreras de matrícula. Se ejecutan con transacciones reales: las pruebas no envuelven
@@ -292,6 +293,33 @@ abstract class ReglasMatriculaTestBase {
         assertEquals(0, cupos(4));
         assertEquals(5, service.creditos(3));
         assertEquals(0, service.atenderListasDeEspera(), "el barrido es idempotente");
+    }
+
+    @Test
+    void laOfertaAnticipaPorQueNoPuedesMatricularte() {
+        service.matricular(2, 1);                       // Luis: Programación I A, 4 de 8 créditos
+        db.update("UPDATE seccion SET cupo_disponible = 0 WHERE id = 5");
+        var estados = new java.util.HashMap<Long, EstadoSeccion>();
+        var motivos = new java.util.HashMap<Long, String>();
+        service.oferta(2).forEach(c -> c.secciones().forEach(o -> {
+            estados.put(o.seccion().id(), o.estado());
+            motivos.put(o.seccion().id(), o.motivo());
+        }));
+        assertEquals(EstadoSeccion.MATRICULADO, estados.get(1L));
+        assertEquals(EstadoSeccion.OTRA_SECCION, estados.get(6L));
+        assertEquals(EstadoSeccion.CRUCE, estados.get(3L));
+        assertTrue(motivos.get(3L).contains("Programación I"));
+        assertEquals(EstadoSeccion.EXCEDE_CREDITOS, estados.get(4L));
+        assertEquals("Necesitas 5 créditos y te quedan 4.", motivos.get(4L));
+        assertEquals(EstadoSeccion.LLENA, estados.get(5L));
+        assertEquals(EstadoSeccion.DISPONIBLE, estados.get(8L));
+
+        // Lo que la oferta anticipa coincide con lo que la matrícula rechaza.
+        assertThrows(CruceDeHorarioException.class, () -> service.matricular(2, 3));
+        assertThrows(CreditosExcedidosException.class, () -> service.matricular(2, 4));
+        service.unirseEspera(2, 5);
+        assertEquals(EstadoSeccion.EN_ESPERA, service.oferta(2).stream().flatMap(c -> c.secciones().stream())
+                .filter(o -> o.seccion().id() == 5).findFirst().orElseThrow().estado());
     }
 
     private int enEspera(long seccion) {

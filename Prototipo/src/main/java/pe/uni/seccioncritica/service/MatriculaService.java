@@ -1,8 +1,12 @@
 package pe.uni.seccioncritica.service;
 
 import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.toSet;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -12,6 +16,7 @@ import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
 import pe.uni.seccioncritica.model.Curso;
 import pe.uni.seccioncritica.model.CursoOferta;
 import pe.uni.seccioncritica.model.Estudiante;
+import pe.uni.seccioncritica.model.EstadoSeccion;
 import pe.uni.seccioncritica.model.EventoAgenda;
 import pe.uni.seccioncritica.model.Inscripcion;
 import pe.uni.seccioncritica.model.Movimiento;
@@ -57,8 +62,13 @@ public class MatriculaService {
         return estudiantes.buscar(id).orElseThrow(() -> new RecursoNoEncontradoException("el estudiante", id));
     }
 
+    /**
+     * Oferta del estudiante con el estado de cada sección ya evaluado: el estudiante ve antes de hacer clic
+     * si puede matricularse y, si no, por qué. La matrícula vuelve a validar todo al confirmar.
+     */
     @Transactional(readOnly = true)
     public List<CursoOferta> oferta(long estudianteId) {
+        var estudiante = estudiante(estudianteId);
         var habilitados = cursos.habilitadosPara(estudianteId);
         var seccionesPorCurso = secciones.deCursos(habilitados.stream().map(Curso::id).toList())
                 .stream().collect(groupingBy(Seccion::cursoId));
@@ -67,11 +77,49 @@ public class MatriculaService {
                 .stream().collect(groupingBy(Sesion::seccionId));
         var enEspera = esperas.cantidades();
         var posiciones = esperas.posiciones(estudianteId);
+        var inscritas = matriculas.inscripciones(estudianteId);
+        var contexto = new ContextoOferta(estudiante.maxCreditos() - matriculas.creditos(estudianteId),
+                inscritas.stream().map(Inscripcion::seccionId).collect(toSet()),
+                inscritas.stream().collect(toMap(Inscripcion::codigo, Inscripcion::seccion)),
+                matriculas.agenda(estudianteId));
         return habilitados.stream().filter(c -> seccionesPorCurso.containsKey(c.id()))
                 .map(c -> new CursoOferta(c, seccionesPorCurso.get(c.id()).stream()
-                        .map(s -> new SeccionOferta(s, sesionesPorSeccion.getOrDefault(s.id(), List.of()),
-                                enEspera.getOrDefault(s.id(), 0), posiciones.get(s.id())))
+                        .map(s -> evaluar(c, s, sesionesPorSeccion.getOrDefault(s.id(), List.of()),
+                                enEspera.getOrDefault(s.id(), 0), posiciones.get(s.id()), contexto))
                         .toList())).toList();
+    }
+
+    /** Lo que el estado de cada sección necesita saber del estudiante. */
+    private record ContextoOferta(int creditosLibres, Set<Long> seccionesInscritas,
+                                  Map<String, String> seccionPorCurso, List<EventoAgenda> agenda) {
+    }
+
+    /** Mismo orden que las reglas de la matrícula: el primer impedimento es el que se muestra. */
+    private static SeccionOferta evaluar(Curso curso, Seccion seccion, List<Sesion> sesiones, int enEspera,
+                                         Integer posicion, ContextoOferta ctx) {
+        EstadoSeccion estado;
+        String motivo = null;
+        if (ctx.seccionesInscritas().contains(seccion.id())) {
+            estado = EstadoSeccion.MATRICULADO;
+        } else if (ctx.seccionPorCurso().containsKey(curso.codigo())) {
+            estado = EstadoSeccion.OTRA_SECCION;
+            motivo = "Ya estás en la sección " + ctx.seccionPorCurso().get(curso.codigo()) + ".";
+        } else if (posicion != null) {
+            estado = EstadoSeccion.EN_ESPERA;
+        } else if (curso.creditos() > ctx.creditosLibres()) {
+            estado = EstadoSeccion.EXCEDE_CREDITOS;
+            motivo = "Necesitas " + curso.creditos() + " créditos y te quedan " + Math.max(0, ctx.creditosLibres()) + ".";
+        } else {
+            var cruce = sesiones.stream().flatMap(n -> ctx.agenda().stream().filter(n::cruzaPracticaCon)).findFirst();
+            if (cruce.isPresent()) {
+                estado = EstadoSeccion.CRUCE;
+                motivo = "Su práctica cruza con la de " + cruce.get().curso() + " (" + cruce.get().horario() + ").";
+            } else {
+                boolean abierta = !seccion.agotada() && enEspera == 0;
+                estado = abierta ? EstadoSeccion.DISPONIBLE : EstadoSeccion.LLENA;
+            }
+        }
+        return new SeccionOferta(seccion, sesiones, enEspera, posicion, estado, motivo);
     }
 
     public List<Inscripcion> inscripciones(long estudianteId) { return matriculas.inscripciones(estudianteId); }

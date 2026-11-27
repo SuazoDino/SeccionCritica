@@ -63,7 +63,12 @@ class PaginasTest {
                 .andExpect(redirectedUrl("/oferta"))
                 .andExpect(flash().attribute("error", containsString("no tiene vacantes")));
         mvc.perform(get("/oferta").with(sesion(2)))
-                .andExpect(content().string(containsString("Unirme a la lista de espera")));
+                .andExpect(content().string(containsString("Unirme a la lista de espera")))
+                .andExpect(content().string(containsString("Hola, Luis.")))
+                .andExpect(content().string(containsString("Buscar por nombre o código")));
+        mvc.perform(get("/oferta").with(sesion(1)))
+                .andExpect(content().string(containsString("✓ Matriculado · Sección A")))
+                .andExpect(content().string(containsString("✓ Tu sección")));
 
         mvc.perform(post("/retirar").with(sesion(1)).with(csrf()).param("seccion", "4"))
                 .andExpect(redirectedUrl("/matriculas"))

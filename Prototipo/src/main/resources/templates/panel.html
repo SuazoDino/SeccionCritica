@@ -29,9 +29,45 @@
     </aside>
 
     <main class="contenido">
-        <p class="eyebrow">TU RUTA ACADÉMICA / 2026-II</p>
-        <h1 th:text="${vista == 'oferta'} ? 'Elige tu siguiente reto.' : (${vista == 'historial'} ? 'Todo lo que hiciste, en orden.' : 'Así se ve tu semana.')"></h1>
-        <p class="intro" th:text="${vista == 'oferta'} ? 'Despliega un curso y encuentra tu sección.' : (${vista == 'historial'} ? 'Matrículas, retiros y movimientos de tus listas de espera, del más reciente al más antiguo.' : 'Tus clases de teoría y práctica, organizadas en un solo lugar.')"></p>
+        <th:block th:unless="${vista == 'oferta'}">
+            <p class="eyebrow">TU RUTA ACADÉMICA / 2026-II</p>
+            <h1 th:text="${vista == 'historial'} ? 'Todo lo que hiciste, en orden.' : 'Así se ve tu semana.'"></h1>
+            <p class="intro" th:text="${vista == 'historial'} ? 'Matrículas, retiros y movimientos de tus listas de espera, del más reciente al más antiguo.' : 'Tus clases de teoría y práctica, organizadas en un solo lugar.'"></p>
+        </th:block>
+
+        <th:block th:if="${vista == 'oferta'}"
+                  th:with="libres=${estudiante.maxCreditos - creditos},
+                           matriculados=${#lists.size(cursos.?[matriculado()])},
+                           disponibles=${#lists.size(cursos.?[disponible()])},
+                           esperas=${#lists.size(cursos.?[enEspera()])}">
+            <p class="eyebrow">MATRÍCULA 2026-II · ABIERTA</p>
+            <h1 th:text="'Hola, ' + ${#strings.arraySplit(estudiante.nombre, ' ')[0]} + '.'">Hola.</h1>
+            <p class="intro">Cada sección te dice si puedes tomarla antes de que hagas clic: vacantes, cruces de horario y créditos.</p>
+
+            <div class="resumen-oferta">
+                <div class="tile tile-creditos">
+                    <small>CRÉDITOS</small>
+                    <p><strong th:text="${creditos}"></strong><span th:text="' de ' + ${estudiante.maxCreditos}"></span></p>
+                    <progress th:value="${creditos}" th:max="${estudiante.maxCreditos}" aria-label="Créditos matriculados"></progress>
+                    <span th:text="${libres > 0} ? ('Te quedan ' + ${libres} + ' créditos') : 'Llegaste a tu máximo'"></span>
+                </div>
+                <div class="tile">
+                    <small>CURSOS MATRICULADOS</small>
+                    <p><strong th:text="${matriculados}"></strong></p>
+                    <a th:href="@{/matriculas}" th:text="${matriculados > 0} ? 'Ver mi horario →' : 'Aún no tienes cursos'"></a>
+                </div>
+                <div class="tile">
+                    <small>DISPONIBLES PARA TI</small>
+                    <p><strong th:text="${disponibles}"></strong></p>
+                    <span th:text="${disponibles == 1} ? 'curso con vacante que encaja' : 'cursos con vacante que encajan'"></span>
+                </div>
+                <div class="tile" th:classappend="${esperas > 0} ? 'tile-espera'">
+                    <small>LISTAS DE ESPERA</small>
+                    <p><strong th:text="${esperas}"></strong></p>
+                    <span th:text="${esperas > 0} ? 'Te avisamos en tu historial' : 'No estás esperando'"></span>
+                </div>
+            </div>
+        </th:block>
 
         <div class="alerta exito" role="status" th:if="${exito}" th:text="${exito}"></div>
         <dialog th:if="${error}" id="error-matricula" aria-labelledby="error-titulo" aria-describedby="error-mensaje">
@@ -43,27 +79,52 @@
         </dialog>
 
         <!-- Oferta académica -->
-        <section th:if="${vista == 'oferta'}">
+        <section th:if="${vista == 'oferta'}" class="oferta">
             <div class="encabezado">
                 <h2>Oferta académica</h2>
-                <span class="badge" th:text="${#lists.size(cursos)} + ' cursos habilitados'"></span>
+                <a class="actualizar" th:href="@{/oferta}">↻ Actualizar vacantes</a>
             </div>
-            <p class="actualizacion">
-                Se ocultan los cursos aprobados y los que tienen prerrequisitos pendientes.
-                <a th:href="@{/oferta}">Actualizar cupos</a>
-            </p>
-            <div class="vacio" th:if="${#lists.isEmpty(cursos)}">No tienes cursos habilitados en este momento.</div>
+
+            <div class="vacio" th:if="${#lists.isEmpty(cursos)}">
+                <h3>No tienes cursos habilitados en este momento.</h3>
+                <p>Se ocultan los cursos que ya aprobaste y los que tienen prerrequisitos pendientes.</p>
+            </div>
+
+            <th:block th:unless="${#lists.isEmpty(cursos)}">
+            <div class="barra-oferta" role="search">
+                <label class="buscador">
+                    <span class="sr-only">Buscar curso</span>
+                    <input type="search" id="buscar-curso" placeholder="Buscar por nombre o código" autocomplete="off">
+                </label>
+                <div class="filtros" role="group" aria-label="Filtrar cursos">
+                    <button type="button" class="filtro activo" data-filtro="todos" aria-pressed="true">
+                        Todos <span th:text="${#lists.size(cursos)}"></span></button>
+                    <button type="button" class="filtro" data-filtro="disponible" aria-pressed="false">
+                        Disponibles <span th:text="${#lists.size(cursos.?[disponible()])}"></span></button>
+                    <button type="button" class="filtro" data-filtro="matriculado" aria-pressed="false">
+                        Matriculados <span th:text="${#lists.size(cursos.?[matriculado()])}"></span></button>
+                </div>
+            </div>
+            <p class="actualizacion">Solo ves los cursos habilitados para ti: se ocultan los aprobados y los que tienen prerrequisitos pendientes.</p>
+            <p class="sin-resultados" hidden>Ningún curso coincide con tu búsqueda.</p>
+            </th:block>
 
             <div class="listado">
-                <details class="curso-fila" th:each="c : ${cursos}" open>
+                <details class="curso-fila" th:each="c : ${cursos}" th:open="${!c.matriculado()}"
+                         th:attr="data-filtro=${c.filtro()},data-busqueda=${c.curso.codigo + ' ' + c.curso.nombre}">
                     <summary>
-                        <span class="curso-icono" aria-hidden="true">▤</span>
+                        <span class="curso-icono" aria-hidden="true" th:text="${#strings.substring(c.curso.codigo, 0, 2)}"
+                              th:style="'--color:var(--curso-' + ${c.curso.id} + ', var(--verde))'"></span>
                         <span class="nombre-curso">
                             <small th:text="${c.curso.codigo}"></small>
                             <strong th:text="${c.curso.nombre}"></strong>
                         </span>
-                        <span class="datos-curso" th:text="${c.curso.creditos} + ' créditos · ' + ${#lists.size(c.secciones)} + ' secciones'"></span>
-                        <span aria-hidden="true">⌄</span>
+                        <span class="estado-curso matriculado" th:if="${c.matriculado()}" th:text="'✓ Matriculado · Sección ' + ${c.seccionMatriculada()}"></span>
+                        <span class="estado-curso espera" th:if="${!c.matriculado() and c.enEspera()}">En lista de espera</span>
+                        <span class="estado-curso disponible" th:if="${!c.matriculado() and !c.enEspera() and c.disponible()}">Disponible</span>
+                        <span class="estado-curso no-disponible" th:if="${!c.matriculado() and !c.enEspera() and !c.disponible()}">Sin sección disponible</span>
+                        <span class="datos-curso" th:text="${c.curso.creditos} + ' créditos · ' + ${#lists.size(c.secciones)} + (${#lists.size(c.secciones) == 1} ? ' sección' : ' secciones')"></span>
+                        <span class="flecha" aria-hidden="true">⌄</span>
                     </summary>
                     <div class="tabla-scroll">
                         <table class="secciones">
@@ -72,7 +133,8 @@
                             <tr><th>Sección</th><th>Sesiones semanales</th><th>Vacantes</th><th>Acción</th></tr>
                             </thead>
                             <tbody>
-                            <tr th:each="o : ${c.secciones}" th:with="s=${o.seccion}">
+                            <tr th:each="o : ${c.secciones}" th:with="s=${o.seccion},e=${o.estado.name()}"
+                                th:classappend="${e == 'MATRICULADO'} ? 'fila-mia' : (${e == 'DISPONIBLE' or e == 'LLENA' or e == 'EN_ESPERA'} ? '' : 'fila-bloqueada')">
                                 <td><span class="letra-seccion" th:text="${s.nombre}"></span></td>
                                 <td>
                                     <div class="sesion-linea" th:each="h : ${o.sesiones}">
@@ -81,26 +143,39 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <span class="vacantes" th:classappend="${s.agotada} ? 'agotado'" th:text="${s.cupoDisponible} + ' / ' + ${s.cupoMaximo}"></span>
-                                    <small class="en-espera" th:if="${o.enEspera > 0}" th:text="${o.enEspera} + ' en espera'"></small>
+                                    <div class="medidor" th:classappend="${!o.abierta()} ? 'lleno' : (${o.pocasVacantes()} ? 'pocas' : '')">
+                                        <span class="medidor-texto"
+                                              th:text="${s.agotada} ? 'Llena' : (${o.abierta()} ? (${s.cupoDisponible} + ' de ' + ${s.cupoMaximo} + ' libres') : 'Reservadas para la fila')"></span>
+                                        <span class="medidor-barra" aria-hidden="true"><span th:style="'width:' + ${o.ocupacion()} + '%'"></span></span>
+                                        <small class="aviso-vacantes" th:if="${o.pocasVacantes()}">Últimas vacantes</small>
+                                        <small class="en-espera" th:if="${o.enEspera > 0}" th:text="${o.enEspera} + ' en espera'"></small>
+                                    </div>
                                 </td>
                                 <td>
-                                    <form method="post" th:action="@{/matricular}" th:if="${o.abierta()}">
+                                    <form method="post" th:action="@{/matricular}" th:if="${e == 'DISPONIBLE'}">
                                         <input type="hidden" name="seccion" th:value="${s.id}">
                                         <button th:aria-label="'Matricularme en ' + ${c.curso.nombre} + ', sección ' + ${s.nombre}">Matricularme ↗</button>
                                     </form>
-                                    <form method="post" th:action="@{/espera}" th:if="${!o.abierta() and !o.esperando}">
+                                    <form method="post" th:action="@{/espera}" th:if="${e == 'LLENA'}">
                                         <input type="hidden" name="seccion" th:value="${s.id}">
                                         <button class="secundario"
                                                 th:aria-label="'Unirme a la lista de espera de ' + ${c.curso.nombre} + ', sección ' + ${s.nombre}">Unirme a la lista de espera</button>
                                     </form>
-                                    <div class="estado-espera" th:if="${o.esperando}">
+                                    <div class="estado-espera" th:if="${e == 'EN_ESPERA'}">
                                         <span th:text="'En espera · puesto ' + ${o.posicionEspera}"></span>
                                         <form method="post" th:action="@{/espera/salir}" data-confirmar="¿Salir de la lista de espera? Perderás tu puesto.">
                                             <input type="hidden" name="seccion" th:value="${s.id}">
                                             <button class="enlace">Salir</button>
                                         </form>
                                     </div>
+                                    <div class="tu-seccion" th:if="${e == 'MATRICULADO'}">
+                                        <span>✓ Tu sección</span>
+                                        <a th:href="@{/matriculas}">Ver horario</a>
+                                    </div>
+                                    <p class="motivo" th:if="${o.motivo}">
+                                        <strong th:text="${e == 'CRUCE'} ? 'Cruce de horario' : (${e == 'EXCEDE_CREDITOS'} ? 'Excede tus créditos' : 'Ya matriculado')"></strong>
+                                        <span th:text="${o.motivo}"></span>
+                                    </p>
                                 </td>
                             </tr>
                             </tbody>
