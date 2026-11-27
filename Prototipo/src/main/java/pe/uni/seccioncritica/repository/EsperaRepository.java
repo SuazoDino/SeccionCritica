@@ -73,4 +73,9 @@ public class EsperaRepository {
                 WHERE e.seccion_id = ? ORDER BY e.id""")
                 .param(seccionId).query(Estudiante.class).list();
     }
+
+    public boolean hayEspera(long seccionId) {
+        return db.sql("SELECT COUNT(*) FROM lista_espera WHERE seccion_id = ?").param(seccionId)
+                .query(Integer.class).single() > 0;
+    }
 }

@@ -60,6 +60,8 @@ class MatriculaCommandService {
      *   <li><b>Invariantes:</b> {@code 0 <= cupo_disponible <= cupo_maximo}; créditos del estudiante
      *       {@code <= max_creditos}; sin cruces práctica–práctica. Se preservan porque estudiante y sección
      *       se bloquean en ese orden con {@code SELECT ... FOR UPDATE}.</li>
+     *   <li><b>Lista de espera:</b> si la sección tiene estudiantes esperando, sus vacantes son de ellos;
+     *       nadie se matricula directo saltándose la fila.</li>
      * </ul>
      */
     @Transactional(timeout = 10)
@@ -69,6 +71,9 @@ class MatriculaCommandService {
                 .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
         var curso = curso(seccion);
         verificarReglas(estudiante, seccion, curso);
+        if (esperas.hayEspera(seccionId))
+            throw new CupoNoDisponibleException(
+                    "Las vacantes de esta sección están reservadas para su lista de espera. Únete a la fila.");
         inscribir(estudianteId, seccion, curso, Accion.MATRICULA, null);
     }
 
@@ -104,7 +109,7 @@ class MatriculaCommandService {
         var seccion = secciones.buscar(seccionId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
         var curso = curso(seccion);
-        if (!seccion.agotada())
+        if (!seccion.agotada() && !esperas.hayEspera(seccionId))
             throw new MatriculaRechazadaException("La sección tiene vacantes: matricúlate directamente.");
         if (esperas.esperaEnCurso(estudianteId, curso.id()))
             throw new MatriculaRechazadaException("Ya estás en la lista de espera de este curso.");
@@ -140,13 +145,23 @@ class MatriculaCommandService {
         return asignarDesdeEspera(seccionId);
     }
 
+    /** Barrido periódico: asigna las vacantes que quedaron reservadas porque el candidato estaba ocupado. */
+    @Transactional(timeout = 10)
+    List<Long> atenderEspera(long seccionId) {
+        secciones.bloquear(seccionId).orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
+        return asignarDesdeEspera(seccionId);
+    }
+
     /**
      * Entrega las vacantes libres de la sección, en orden de llegada. Quien ya no cumple una regla (por
      * ejemplo, se matriculó en otro curso y ahora excede sus créditos) sale de la fila y el historial anota
-     * el motivo. La sección ya está bloqueada por quien llama; luego se bloquea a cada candidato. Ese orden
-     * (sección → estudiante) es el inverso del de {@link #matricular}: si el mismo candidato opera sobre esta
-     * sección en ese instante, la base detecta el interbloqueo, revierte una de las dos transacciones y el
-     * usuario recibe "intenta nuevamente".
+     * el motivo.
+     * <p>
+     * <b>Sin interbloqueos por diseño.</b> Todas las operaciones bloquean en el orden estudiante → sección.
+     * Aquí la sección ya está bloqueada, así que el candidato se bloquea con {@code SKIP LOCKED}: si en ese
+     * instante está ocupado en otra operación, no se le espera. La vacante queda reservada para la fila
+     * (nadie puede tomarla directo) y la asigna el barrido periódico. Como ninguna transacción espera en
+     * el orden inverso, no puede formarse un ciclo de esperas.
      */
     private List<Long> asignarDesdeEspera(long seccionId) {
         var asignados = new ArrayList<Long>();
@@ -156,7 +171,12 @@ class MatriculaCommandService {
             var siguiente = esperas.primero(seccionId);
             if (siguiente.isEmpty()) break;
             long candidato = siguiente.get();
-            var estudiante = bloquearEstudiante(candidato);
+            var libre = estudiantes.bloquearSiLibre(candidato);
+            if (libre.isEmpty()) {
+                log.info("evento=vacante_reservada_para_espera seccionId={} candidatoOcupado={}", seccionId, candidato);
+                break;
+            }
+            var estudiante = libre.get();
             esperas.quitar(candidato, seccionId);
             var curso = curso(seccion);
             try {

@@ -85,11 +85,11 @@
                                     <small class="en-espera" th:if="${o.enEspera > 0}" th:text="${o.enEspera} + ' en espera'"></small>
                                 </td>
                                 <td>
-                                    <form method="post" th:action="@{/matricular}" th:unless="${s.agotada}">
+                                    <form method="post" th:action="@{/matricular}" th:if="${o.abierta()}">
                                         <input type="hidden" name="seccion" th:value="${s.id}">
                                         <button th:aria-label="'Matricularme en ' + ${c.curso.nombre} + ', sección ' + ${s.nombre}">Matricularme ↗</button>
                                     </form>
-                                    <form method="post" th:action="@{/espera}" th:if="${s.agotada and !o.esperando}">
+                                    <form method="post" th:action="@{/espera}" th:if="${!o.abierta() and !o.esperando}">
                                         <input type="hidden" name="seccion" th:value="${s.id}">
                                         <button class="secundario"
                                                 th:aria-label="'Unirme a la lista de espera de ' + ${c.curso.nombre} + ', sección ' + ${s.nombre}">Unirme a la lista de espera</button>

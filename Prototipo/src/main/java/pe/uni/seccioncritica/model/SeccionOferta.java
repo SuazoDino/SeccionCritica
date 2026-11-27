@@ -11,4 +11,7 @@ public record SeccionOferta(Seccion seccion, List<Sesion> sesiones, int enEspera
     public SeccionOferta(Seccion seccion, List<Sesion> sesiones) { this(seccion, sesiones, 0, null); }
 
     public boolean esperando() { return posicionEspera != null; }
+
+    /** Se puede matricular directo: hay vacantes y nadie espera por ellas. */
+    public boolean abierta() { return !seccion.agotada() && enEspera == 0; }
 }

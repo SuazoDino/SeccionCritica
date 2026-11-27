@@ -55,4 +55,14 @@ public class EstudianteRepository {
                 ORDER BY e.codigo""")
                 .query(AlumnoResumen.class).list();
     }
+
+    /**
+     * Bloquea al estudiante solo si nadie más lo tiene bloqueado; si está ocupado devuelve vacío sin esperar.
+     * Lo usa la lista de espera, que ya tiene bloqueada la sección: esperar aquí invertiría el orden
+     * estudiante → sección y podría provocar un interbloqueo.
+     */
+    public Optional<Estudiante> bloquearSiLibre(long id) {
+        return db.sql("SELECT * FROM estudiante WHERE id = ? FOR UPDATE SKIP LOCKED")
+                .param(id).query(Estudiante.class).optional();
+    }
 }

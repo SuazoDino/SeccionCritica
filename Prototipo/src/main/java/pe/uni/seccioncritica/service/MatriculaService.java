@@ -124,6 +124,22 @@ public class MatriculaService {
         log.info("evento=espera_registrada estudianteId={} seccionId={}", estudianteId, seccionId);
     }
 
+    /**
+     * Asigna las vacantes que quedaron reservadas para alguna lista de espera. Es seguro ejecutarlo en varias
+     * instancias a la vez: cada sección se procesa con su fila bloqueada.
+     * @return cantidad de vacantes asignadas
+     */
+    public int atenderListasDeEspera() {
+        int asignadas = 0;
+        for (long seccionId : secciones.conVacantesReservadas()) {
+            var asignados = comandos.atenderEspera(seccionId);
+            asignadas += asignados.size();
+            if (!asignados.isEmpty())
+                log.info("evento=barrido_espera seccionId={} asignados={}", seccionId, asignados);
+        }
+        return asignadas;
+    }
+
     public void salirEspera(long estudianteId, long seccionId) {
         requerirId("el estudiante", estudianteId);
         requerirId("la sección", seccionId);

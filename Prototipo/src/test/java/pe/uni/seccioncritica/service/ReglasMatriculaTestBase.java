@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import pe.uni.seccioncritica.exception.CreditosExcedidosException;
 import pe.uni.seccioncritica.exception.CruceDeHorarioException;
 import pe.uni.seccioncritica.exception.CupoNoDisponibleException;
@@ -26,6 +28,7 @@ import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
 abstract class ReglasMatriculaTestBase {
     @Autowired MatriculaService service;
     @Autowired JdbcTemplate db;
+    @Autowired PlatformTransactionManager transacciones;
 
     @BeforeEach
     void reiniciar() {
@@ -244,6 +247,51 @@ abstract class ReglasMatriculaTestBase {
         service.matricular(2, 1);                                           // toma la sección A
         assertEquals(0, enEspera(6));
         assertEquals(List.of("MATRICULA", "ESPERA"), acciones(2));
+    }
+
+    /**
+     * El cruce que antes podía interbloquear: María (primera en la fila) está en medio de otra operación
+     * cuando Ana se retira. El retiro ya no espera a María: termina al instante, la vacante queda reservada
+     * para la fila (nadie puede saltársela) y el barrido se la asigna cuando María queda libre.
+     */
+    @Test
+    void elRetiroNoEsperaAlCandidatoOcupadoYNoHayInterbloqueo() throws Exception {
+        service.matricular(1, 4);
+        service.unirseEspera(3, 4);
+        var mariaBloqueada = new CountDownLatch(1);
+        var retiroTerminado = new CountDownLatch(1);
+
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            // Otra transacción de María: la bloquea, espera a que termine el retiro y luego usa la sección.
+            var operacionDeMaria = executor.submit(() -> new TransactionTemplate(transacciones).executeWithoutResult(t -> {
+                db.queryForList("SELECT id FROM estudiante WHERE id = 3 FOR UPDATE");
+                mariaBloqueada.countDown();
+                try {
+                    assertTrue(retiroTerminado.await(10, TimeUnit.SECONDS));
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                db.queryForList("SELECT id FROM seccion WHERE id = 4 FOR UPDATE");
+            }));
+            assertTrue(mariaBloqueada.await(10, TimeUnit.SECONDS));
+
+            // Antes, el retiro bloqueaba la sección y se quedaba esperando a María: ciclo de esperas.
+            assertTimeoutPreemptively(java.time.Duration.ofSeconds(3), () -> service.retirar(1, 4));
+            retiroTerminado.countDown();
+            operacionDeMaria.get(10, TimeUnit.SECONDS);
+        }
+
+        assertEquals(1, cupos(4), "la vacante quedó libre pero reservada para la fila");
+        assertEquals(1, enEspera(4));
+        var reservada = assertThrows(CupoNoDisponibleException.class, () -> service.matricular(4, 4));
+        assertTrue(reservada.getMessage().contains("reservadas para su lista de espera"));
+        assertFalse(service.oferta(4).stream().flatMap(c -> c.secciones().stream())
+                .filter(o -> o.seccion().id() == 4).findFirst().orElseThrow().abierta());
+
+        assertEquals(1, service.atenderListasDeEspera());
+        assertEquals(0, cupos(4));
+        assertEquals(5, service.creditos(3));
+        assertEquals(0, service.atenderListasDeEspera(), "el barrido es idempotente");
     }
 
     private int enEspera(long seccion) {

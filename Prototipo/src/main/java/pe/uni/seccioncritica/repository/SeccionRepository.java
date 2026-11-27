@@ -83,4 +83,14 @@ public class SeccionRepository {
         db.sql("UPDATE seccion SET cupo_disponible = cupo_disponible + (? - cupo_maximo), cupo_maximo = ? WHERE id = ?")
                 .params(cupoMaximo, cupoMaximo, id).update();
     }
+
+    /** Secciones con vacantes libres reservadas para su lista de espera, pendientes de asignar. */
+    public List<Long> conVacantesReservadas() {
+        return db.sql("""
+                SELECT s.id FROM seccion s
+                WHERE s.cupo_disponible > 0
+                  AND EXISTS (SELECT 1 FROM lista_espera e WHERE e.seccion_id = s.id)
+                ORDER BY s.id""")
+                .query(Long.class).list();
+    }
 }
