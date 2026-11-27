@@ -26,7 +26,7 @@ public class SeguridadConfig {
             throws Exception {
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/login", "/recuperar", "/activar", "/restablecer", "/error",
-                                "/*.css", "/*.js", "/actuator/health/**").permitAll()
+                                "/*.css", "/*.js", "/img/**", "/actuator/health/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/").authenticated()
                         .anyRequest().hasRole("ESTUDIANTE"))

@@ -41,6 +41,12 @@ header {
     letter-spacing: -1px;
 }
 
+.marca .logo {
+    display: block;
+    height: 48px;
+    width: auto;
+}
+
 .marca span {
     font-size: 18px;
     letter-spacing: -.5px;
@@ -488,6 +494,15 @@ button:disabled {
 
 .acceso-marca .marca span {
     border-color: #ffffff40;
+}
+
+/* En el panel verde el logo va sobre una placa blanca para no perder contraste. */
+.acceso-marca .marca .logo {
+    height: 64px;
+    padding: 7px 10px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 6px 18px #0b2a2233;
 }
 
 .acceso-marca .eyebrow {

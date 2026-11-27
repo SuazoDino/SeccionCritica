@@ -3,7 +3,7 @@
 <head th:replace="~{fragmentos :: head('Administración', true)}"></head>
 <body>
 <header>
-    <a class="marca" th:href="@{/admin}">SC<span>Sección Crítica</span></a>
+    <a class="marca" th:href="@{/admin}"><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"><span>Sección Crítica</span></a>
     <form class="salir" method="post" th:action="@{/logout}">
         <button class="secundario">Cerrar sesión</button>
     </form>

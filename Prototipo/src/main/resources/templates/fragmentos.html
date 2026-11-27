@@ -8,6 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&display=swap">
+    <link rel="icon" type="image/png" th:href="@{/img/favicon.png}">
+    <link rel="apple-touch-icon" th:href="@{/img/apple-touch-icon.png}">
     <link rel="stylesheet" th:href="@{/app.css}">
     <th:block th:if="${panel}">
         <link rel="stylesheet" th:href="@{/matricula.css}">
@@ -17,12 +19,12 @@
 </head>
 <body>
 <header th:fragment="marca">
-    <a class="marca" th:href="@{/}">SC<span>Sección Crítica</span></a>
+    <a class="marca" th:href="@{/}"><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"><span>Sección Crítica</span></a>
 </header>
 
 <!-- Panel de marca de las pantallas de acceso (login, recuperar y restablecer). -->
 <section th:fragment="marca-acceso" class="acceso-marca">
-    <a class="marca" th:href="@{/login}">SC<span>Sección Crítica</span></a>
+    <a class="marca" th:href="@{/login}"><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"><span>Sección Crítica</span></a>
     <div>
         <p class="eyebrow">MATRÍCULA 2026-II</p>
         <h1>Tu vacante,<br>sin sobrecupos.</h1>
