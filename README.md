@@ -36,7 +36,7 @@ Set-Location Prototipo
 .\mvnw.cmd spring-boot:run
 ```
 
-Abre http://localhost:8080 e inicia sesión con una cuenta de prueba (por ejemplo `20230001A` / `Matricula2026`; la pantalla de acceso lista las tres). Usa H2 en memoria; no requiere base de datos instalada.
+Abre http://localhost:8080 e inicia sesión con una cuenta de prueba (por ejemplo `20230001A` / `Matricula2026`; la pantalla de acceso las lista). Esa contraseña solo existe en el modo demo: fuera de él, cada estudiante activa su cuenta con un enlace a su correo. Usa H2 en memoria; no requiere base de datos instalada.
 
 Con PostgreSQL (requiere Docker):
 
@@ -87,7 +87,7 @@ El repositorio separa el **código** (monolito web modular en capas, dentro de `
         ├── main/java/pe/uni/seccioncritica/
         │   ├── Application.java
         │   ├── controller/            capa web: páginas, formularios y manejo global de errores
-        │   ├── seguridad/             Spring Security: login, sesión y usuario autenticado
+        │   ├── seguridad/             Spring Security: login, bloqueo por intentos, sesión y usuario autenticado
         │   ├── service/               reglas de matrícula, transacciones y verificación académica
         │   ├── repository/            acceso a datos con SQL explícito (JdbcClient)
         │   ├── model/                 records de dominio y de vista

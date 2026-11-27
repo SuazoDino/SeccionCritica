@@ -1,19 +1,27 @@
 package pe.uni.seccioncritica.seguridad;
 
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 @Configuration
 public class SeguridadConfig {
     @Bean
-    SecurityFilterChain cadenaSeguridad(HttpSecurity http) throws Exception {
+    SecurityFilterChain cadenaSeguridad(HttpSecurity http,
+                                        @Value("${seccioncritica.recordarme-clave}") String claveRecordarme)
+            throws Exception {
         http.authorizeHttpRequests(a -> a
-                        .requestMatchers("/login", "/recuperar", "/restablecer", "/error",
+                        .requestMatchers("/login", "/recuperar", "/activar", "/restablecer", "/error",
                                 "/*.css", "/*.js", "/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(f -> f
@@ -21,14 +29,26 @@ public class SeguridadConfig {
                         .usernameParameter("codigo")
                         .passwordParameter("clave")
                         .defaultSuccessUrl("/oferta")
-                        .failureUrl("/login?error"))
+                        .failureHandler(manejadorFallos()))
                 .rememberMe(r -> r
+                        .key(claveRecordarme.isBlank() ? UUID.randomUUID().toString() : claveRecordarme)
                         .rememberMeParameter("recordarme")
                         .tokenValiditySeconds(7 * 24 * 60 * 60))
-                .logout(l -> l.logoutSuccessUrl("/login?salida"))
+                .sessionManagement(s -> s.invalidSessionUrl("/login?expirada"))
+                .logout(l -> l.logoutSuccessUrl("/login?salida").deleteCookies("JSESSIONID"))
                 // El enlace de recuperación lleva el token en la URL: no debe filtrarse a otros sitios.
                 .headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicy.SAME_ORIGIN)));
         return http.build();
+    }
+
+    /** Cuenta sin activar y cuenta bloqueada reciben su propio mensaje; lo demás, el genérico. */
+    private static ExceptionMappingAuthenticationFailureHandler manejadorFallos() {
+        var manejador = new ExceptionMappingAuthenticationFailureHandler();
+        manejador.setDefaultFailureUrl("/login?error");
+        manejador.setExceptionMappings(Map.of(
+                DisabledException.class.getName(), "/login?pendiente",
+                LockedException.class.getName(), "/login?bloqueada"));
+        return manejador;
     }
 
     @Bean

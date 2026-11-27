@@ -6,8 +6,8 @@ import org.springframework.stereotype.Component;
 import pe.uni.seccioncritica.model.Cuenta;
 
 /**
- * El prototipo no tiene servidor de correo: el enlace queda en el registro de la aplicación.
- * Para enviarlo de verdad basta otra implementación de {@link Notificador} con spring-boot-starter-mail.
+ * El prototipo no tiene servidor de correo: los avisos quedan en el registro de la aplicación.
+ * Para enviarlos de verdad basta otra implementación de {@link Notificador} con spring-boot-starter-mail.
  */
 @Component
 public class NotificadorRegistro implements Notificador {
@@ -15,6 +15,12 @@ public class NotificadorRegistro implements Notificador {
 
     @Override
     public void enviarRecuperacion(Cuenta cuenta, String enlace) {
-        log.info("Correo de recuperación para {} <{}>: {}", cuenta.codigo(), cuenta.correoOculto(), enlace);
+        log.info("Correo de {} para {} <{}>: {}", cuenta.activa() ? "recuperación" : "activación",
+                cuenta.codigo(), cuenta.correoOculto(), enlace);
+    }
+
+    @Override
+    public void avisarCambioDeClave(Cuenta cuenta) {
+        log.info("Correo de aviso para {} <{}>: tu contraseña cambió", cuenta.codigo(), cuenta.correoOculto());
     }
 }

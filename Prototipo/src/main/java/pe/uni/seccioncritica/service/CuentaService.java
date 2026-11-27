@@ -16,9 +16,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.exception.ClaveInvalidaException;
 import pe.uni.seccioncritica.exception.EnlaceInvalidoException;
+import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
+import pe.uni.seccioncritica.model.Cuenta;
 import pe.uni.seccioncritica.repository.CuentaRepository;
 
-/** Recuperación de contraseña con enlaces de un solo uso. */
+/** Activación, recuperación y cambio de contraseña. Los enlaces son de un solo uso. */
 @Service
 public class CuentaService {
     public static final Duration VIGENCIA_ENLACE = Duration.ofMinutes(30);
@@ -63,8 +65,28 @@ public class CuentaService {
         validar(clave, confirmacion);
         if (token == null || token.isBlank()) throw new EnlaceInvalidoException();
         long estudianteId = cuentas.consumirRecuperacion(hash(token), ahora()).orElseThrow(EnlaceInvalidoException::new);
+        var cuenta = cuenta(estudianteId);
         cuentas.cambiarClave(estudianteId, codificador.encode(clave));
         cuentas.anularRecuperaciones(estudianteId);
+        if (cuenta.activa()) notificador.avisarCambioDeClave(cuenta);
+    }
+
+    public Cuenta cuenta(long estudianteId) {
+        return cuentas.buscar(estudianteId).orElseThrow(() -> new RecursoNoEncontradoException("la cuenta", estudianteId));
+    }
+
+    /** Cambio con la sesión iniciada: exige la contraseña actual para que una sesión abierta ajena no baste. */
+    @Transactional
+    public void cambiarClave(long estudianteId, String actual, String clave, String confirmacion) {
+        var cuenta = cuenta(estudianteId);
+        if (actual == null || !cuenta.activa() || !codificador.matches(actual, cuenta.claveHash()))
+            throw new ClaveInvalidaException("La contraseña actual no es correcta.");
+        validar(clave, confirmacion);
+        if (clave.equals(actual))
+            throw new ClaveInvalidaException("La contraseña nueva debe ser distinta de la actual.");
+        cuentas.cambiarClave(estudianteId, codificador.encode(clave));
+        cuentas.anularRecuperaciones(estudianteId);
+        notificador.avisarCambioDeClave(cuenta);
     }
 
     private static void validar(String clave, String confirmacion) {

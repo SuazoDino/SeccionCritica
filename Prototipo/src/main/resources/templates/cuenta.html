@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Mi cuenta', false)}"></head>
+<body>
+<main class="acceso">
+    <section th:replace="~{fragmentos :: marca-acceso}"></section>
+
+    <section class="acceso-panel">
+        <div class="acceso-tarjeta">
+            <a class="volver" th:href="@{/oferta}">← Volver a la matrícula</a>
+            <p class="eyebrow">MI CUENTA</p>
+            <h2 th:text="${cuenta.nombre}"></h2>
+            <dl class="datos-cuenta">
+                <dt>Código de estudiante</dt><dd th:text="${cuenta.codigo}"></dd>
+                <dt>Correo institucional</dt><dd th:text="${cuenta.correoOculto()}"></dd>
+            </dl>
+
+            <div class="alerta exito" role="status" th:if="${exito}" th:text="${exito}"></div>
+            <div class="alerta error" role="alert" th:if="${error}" th:text="${error}"></div>
+
+            <h3>Cambiar contraseña</h3>
+            <form class="formulario" method="post" th:action="@{/cuenta/clave}">
+                <label for="actual">Contraseña actual</label>
+                <div class="campo-clave">
+                    <input id="actual" name="actual" type="password" autocomplete="current-password" required>
+                    <button type="button" class="ver-clave" aria-controls="actual" aria-pressed="false">Mostrar</button>
+                </div>
+
+                <label for="clave">Nueva contraseña</label>
+                <div class="campo-clave">
+                    <input id="clave" name="clave" type="password" autocomplete="new-password"
+                           minlength="8" maxlength="72" aria-describedby="requisitos" required>
+                    <button type="button" class="ver-clave" aria-controls="clave" aria-pressed="false">Mostrar</button>
+                </div>
+                <small id="requisitos">Mínimo 8 caracteres, con letras y números.</small>
+                <p class="aviso-mayus" role="status" hidden>Bloq Mayús está activado.</p>
+
+                <label for="confirmacion">Repite la contraseña nueva</label>
+                <input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password"
+                       minlength="8" maxlength="72" required>
+                <button type="submit">Guardar contraseña</button>
+            </form>
+
+            <form class="salir-cuenta" method="post" th:action="@{/logout}">
+                <button class="secundario">Cerrar sesión</button>
+            </form>
+        </div>
+    </section>
+</main>
+</body>
+</html>

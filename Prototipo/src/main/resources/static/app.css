@@ -695,3 +695,41 @@ header .salir button {
         place-items: start center;
     }
 }
+
+/* Mi cuenta */
+.datos-cuenta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 16px;
+    margin: 16px 0 24px;
+    font-size: 14px;
+}
+
+.datos-cuenta dt {
+    color: #5b6d64;
+}
+
+.datos-cuenta dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.acceso-tarjeta h3 {
+    font-size: 18px;
+    margin: 28px 0 0;
+}
+
+.acceso-tarjeta h3 + .formulario {
+    margin-top: 8px;
+}
+
+.alerta a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.salir-cuenta {
+    margin-top: 28px;
+}

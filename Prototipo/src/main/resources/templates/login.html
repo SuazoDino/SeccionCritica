@@ -12,8 +12,16 @@
             <p class="acceso-intro">Ingresa con tu código de estudiante y tu contraseña.</p>
 
             <div class="alerta error" role="alert" th:if="${param.error}">Código o contraseña incorrectos.</div>
+            <div class="alerta error" role="alert" th:if="${param.bloqueada}">
+                Demasiados intentos fallidos. Por seguridad, tu cuenta quedó bloqueada 15 minutos.
+                Si olvidaste tu contraseña, <a th:href="@{/recuperar}">recupérala aquí</a>.
+            </div>
+            <div class="alerta error" role="alert" th:if="${param.pendiente}">
+                Tu cuenta aún no está activada. <a th:href="@{/activar}">Actívala con tu correo institucional</a>.
+            </div>
+            <div class="alerta error" role="alert" th:if="${param.expirada}">Tu sesión expiró por inactividad. Ingresa nuevamente.</div>
             <div class="alerta exito" role="status" th:if="${param.salida}">Cerraste sesión correctamente.</div>
-            <div class="alerta exito" role="status" th:if="${param.restablecida}">Tu contraseña se actualizó. Ya puedes ingresar.</div>
+            <div class="alerta exito" role="status" th:if="${param.restablecida}">Tu contraseña se guardó. Ya puedes ingresar.</div>
 
             <form class="formulario" method="post" th:action="@{/login}">
                 <label for="codigo">Código de estudiante</label>
@@ -33,10 +41,11 @@
                 <label class="casilla"><input type="checkbox" name="recordarme"> Mantener la sesión iniciada</label>
                 <button type="submit">Ingresar</button>
             </form>
+            <p class="acceso-intro">¿Primera vez en el portal? <a th:href="@{/activar}">Activa tu cuenta</a></p>
 
             <div class="nota" th:if="${cuentasDemo}">
                 <strong>Cuentas de demostración</strong>
-                <p>Contraseña para todas: <code>Matricula2026</code></p>
+                <p>Contraseña: <code>Matricula2026</code>. <code>20230006F</code> está sin activar, para probar el primer acceso.</p>
                 <ul>
                     <li th:each="e : ${cuentasDemo}">
                         <code th:text="${e.codigo}"></code> <span th:text="${e.nombre}"></span>

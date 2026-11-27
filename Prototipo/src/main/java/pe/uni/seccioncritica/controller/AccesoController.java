@@ -14,7 +14,11 @@ import pe.uni.seccioncritica.seguridad.UsuarioSesion;
 import pe.uni.seccioncritica.service.CuentaService;
 import pe.uni.seccioncritica.service.MatriculaService;
 
-/** Inicio de sesión y recuperación de contraseña. El POST de /login y /logout lo atiende Spring Security. */
+/**
+ * Inicio de sesión, activación de cuenta (primer acceso) y recuperación de contraseña.
+ * Activar y recuperar usan el mismo enlace de un solo uso; solo cambia el texto de la pantalla.
+ * El POST de /login y /logout lo atiende Spring Security.
+ */
 @Controller
 public class AccesoController {
     private final CuentaService cuentas;
@@ -36,19 +40,36 @@ public class AccesoController {
     }
 
     @GetMapping("/recuperar")
-    public String recuperar() { return "recuperar"; }
+    public String recuperar(Model model) { return pantallaEnlace("recuperar", model); }
+
+    @GetMapping("/activar")
+    public String activar(Model model) { return pantallaEnlace("activar", model); }
 
     @PostMapping("/recuperar")
-    public String solicitar(@RequestParam(defaultValue = "") String codigo, RedirectAttributes flash) {
+    public String solicitarRecuperacion(@RequestParam(defaultValue = "") String codigo, RedirectAttributes flash) {
+        return solicitarEnlace("recuperar", codigo, flash);
+    }
+
+    @PostMapping("/activar")
+    public String solicitarActivacion(@RequestParam(defaultValue = "") String codigo, RedirectAttributes flash) {
+        return solicitarEnlace("activar", codigo, flash);
+    }
+
+    private static String pantallaEnlace(String modo, Model model) {
+        model.addAttribute("modo", modo);
+        return "recuperar";
+    }
+
+    private String solicitarEnlace(String modo, String codigo, RedirectAttributes flash) {
         if (codigo.isBlank()) {
             flash.addFlashAttribute("error", "Ingresa tu código de estudiante.");
-            return "redirect:/recuperar";
+            return "redirect:/" + modo;
         }
         // Misma respuesta exista o no la cuenta: la página no confirma qué códigos están registrados.
         var enlace = cuentas.solicitarRecuperacion(codigo);
         flash.addFlashAttribute("enviado", true);
         if (demo) enlace.ifPresent(e -> flash.addFlashAttribute("enlaceDemo", e));
-        return "redirect:/recuperar";
+        return "redirect:/" + modo;
     }
 
     @GetMapping("/restablecer")

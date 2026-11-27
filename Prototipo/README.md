@@ -18,6 +18,9 @@ Abre http://localhost:8080. El perfil predeterminado `demo` usa H2 en memoria co
 | `20230001A` | Ana Torres | `Matricula2026` |
 | `20230002B` | Luis Ramos | `Matricula2026` |
 | `20230003C` | María Flores | `Matricula2026` |
+| `20230006F` | Carla Ríos | sin activar: prueba el primer acceso con "Activa tu cuenta" |
+
+La contraseña `Matricula2026` solo existe en el perfil `demo` (`data-demo.sql`). Con cualquier otro perfil las cuentas empiezan **sin activar** y cada estudiante crea su contraseña con el enlace que recibe en su correo.
 
 ## PostgreSQL
 
@@ -30,7 +33,9 @@ docker compose up -d db
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=postgres"
 ```
 
-También se admiten `DB_URL`, `DB_USER`, `PORT` y `URL_PUBLICA` (base de los enlaces de recuperación). El esquema se crea si no existe, y los datos iniciales se insertan por identificador sin reponer cupos consumidos. El volumen de Docker conserva la información. `schema.sql` elimina las columnas de horario que versiones anteriores guardaban en `seccion`; para cambios futuros conviene incorporar una herramienta de migraciones (Flyway).
+Así las cuentas quedan sin activar, como en producción: pide el enlace en "Activa tu cuenta" y cópialo del registro de la aplicación (línea `Correo de activación para …`). Para usar PostgreSQL con las cuentas y la contraseña de demostración, activa los dos perfiles en este orden: `"-Dspring-boot.run.profiles=demo,postgres"`.
+
+También se admiten `DB_URL`, `DB_USER`, `PORT`, `URL_PUBLICA` (base de los enlaces de activación y recuperación) y `RECORDARME_CLAVE` (firma de la cookie "Mantener la sesión iniciada"; fíjala en la nube para que sobreviva reinicios y sirva en todas las instancias). El esquema se crea si no existe, y los datos iniciales se insertan por identificador sin reponer cupos consumidos. El volumen de Docker conserva la información. `schema.sql` elimina las columnas de horario que versiones anteriores guardaban en `seccion`; para cambios futuros conviene incorporar una herramienta de migraciones (Flyway).
 
 ## Antes de una demostración en vivo
 
@@ -71,7 +76,7 @@ Para generar el árbol y ejecutar la auditoría bajo demanda:
 ```
 
 - `service/MatriculaServiceH2Test` y `service/MatriculaServicePostgresTest` ejecutan las mismas pruebas (`ReglasMatriculaTestBase`): matrícula y retiro, retiro repetido, cada regla académica, identificadores inexistentes y carreras con hilos coordinados para último cupo, horarios y créditos por estudiante. Usan transacciones reales; las carreras no comparten una transacción. La clase de PostgreSQL usa Testcontainers y requiere Docker para reproducirse.
-- `controller/AccesoTest` cubre el inicio de sesión (correcto, incorrecto, código en minúsculas), el cierre de sesión, el rechazo sin token CSRF, la redirección al login sin sesión y la recuperación de contraseña completa: validaciones de la clave nueva, enlace de un solo uso, enlace vencido o inventado y anulación del enlace anterior al pedir uno nuevo.
+- `controller/AccesoTest` cubre el inicio de sesión (correcto, incorrecto, código en minúsculas), el cierre de sesión, que un POST sin token CSRF no se procese, la redirección al login sin sesión y la recuperación de contraseña completa: validaciones de la clave nueva, enlace de un solo uso, enlace vencido o inventado y anulación del enlace anterior al pedir uno nuevo. También la activación de una cuenta nueva, el bloqueo tras 5 fallos (incluso con la clave correcta, sin afectar otras cuentas, y su fin al vencer o al recuperar la contraseña) y "Mi cuenta": datos con el correo oculto y cambio de contraseña con la actual.
 - `controller/PaginasTest` recorre la demo por HTTP con una sesión iniciada y comprueba que los enlaces mal formados (sección no numérica o faltante, estudiante inexistente, método incorrecto, ruta desconocida) muestran una página amable con el código adecuado y nunca un error 500.
 - `arquitectura/ArquitecturaTest` (ArchUnit) falla si una clase se salta una capa: los controladores no usan repositorios ni JDBC, el modelo no depende de Spring ni de otras capas, las excepciones solo conocen el modelo y no hay ciclos entre paquetes.
 - JaCoCo mide la cobertura durante `verify` y la build falla si la cobertura de líneas baja de 85 % (propiedad `cobertura.minima` del `pom.xml`). Reporte: `target/site/jacoco/index.html`.
@@ -93,7 +98,10 @@ Para generar el árbol y ejecutar la auditoría bajo demanda:
 - Cada sección tiene sesiones de teoría y práctica en la tabla `sesion`. Solo los cruces práctica–práctica bloquean la matrícula; los extremos contiguos no se consideran cruce. Se modela un solo período. No hay lista de espera ni integración externa.
 - Spring Security con formulario propio (`/login`). El usuario es el código de estudiante (sin distinguir mayúsculas) y la contraseña se guarda como hash BCrypt en la tabla `cuenta`. Todos los formularios llevan token CSRF.
 - El estudiante de cada operación sale de la sesión (`UsuarioSesion`), nunca de la URL: un estudiante no puede ver ni matricular a otro.
-- "Mantener la sesión iniciada" usa una cookie remember-me de 7 días. Cerrar sesión es un POST.
+- **Primer acceso:** una cuenta sin contraseña (`clave_hash` nulo) no puede iniciar sesión; el login avisa que falta activarla. En `/activar` el estudiante pide un enlace a su correo institucional y crea su contraseña. Es el mismo mecanismo de un solo uso que la recuperación.
+- **Bloqueo por intentos:** tras 5 contraseñas incorrectas seguidas la cuenta queda bloqueada 15 minutos, aunque luego se escriba la correcta. Un acceso correcto reinicia el contador y recuperar la contraseña levanta el bloqueo. El contador se actualiza en una sola sentencia SQL, así que funciona igual con varias instancias. Se configura con `seccioncritica.acceso.*`.
+- **Mi cuenta (`/cuenta`):** muestra código y correo oculto y permite cambiar la contraseña. Exige la contraseña actual (una sesión abierta ajena no basta) y que la nueva sea distinta. Cada cambio envía un aviso al correo.
+- La sesión vence a los 30 minutos sin actividad y el login lo explica. "Mantener la sesión iniciada" usa una cookie remember-me de 7 días firmada con `RECORDARME_CLAVE`; cambiar la contraseña la invalida. Cerrar sesión es un POST y borra la cookie de sesión.
 - Recuperación de contraseña: el enlace vence en 30 minutos, es de un solo uso y pedir otro anula el anterior. Solo se guarda el SHA-256 del token y el UPDATE condicional que lo consume evita que dos pestañas lo usen a la vez. La respuesta es la misma exista o no el código, para no revelar qué cuentas están registradas.
 - El prototipo no envía correos: `NotificadorRegistro` escribe el enlace en el registro de la aplicación y, en el perfil `demo`, la pantalla lo muestra. Para correo real basta otra implementación de `Notificador` con `spring-boot-starter-mail`.
 
@@ -101,14 +109,14 @@ Para generar el árbol y ejecutar la auditoría bajo demanda:
 
 | Paquete / carpeta | Contenido |
 |---|---|
-| `controller/` | `AccesoController` (login y recuperación), `MatriculaController` (páginas y formularios) y `ManejadorErrores` (`@ControllerAdvice`) |
-| `seguridad/` | `SeguridadConfig` (Spring Security), `DetalleUsuarios` y `UsuarioSesion` |
-| `service/` | `MatriculaService` (reglas académicas y transacciones) y `CuentaService` (recuperación de contraseña) |
+| `controller/` | `AccesoController` (login, activación y recuperación), `CuentaController` ("Mi cuenta"), `MatriculaController` (páginas y formularios) y `ManejadorErrores` (`@ControllerAdvice`) |
+| `seguridad/` | `SeguridadConfig` (Spring Security), `DetalleUsuarios`, `UsuarioSesion` y `ControlIntentos` (bloqueo por intentos fallidos) |
+| `service/` | `MatriculaService` (reglas académicas y transacciones) y `CuentaService` (activación, recuperación y cambio de contraseña) |
 | `repository/` | Una clase por agregado con el SQL (`EstudianteRepository`, `CuentaRepository`, `CursoRepository`, `SeccionRepository`, `MatriculaRepository`) |
 | `model/` | Records de dominio y de vista (`Estudiante`, `Curso`, `Seccion`, `Sesion`, `CursoOferta`, `EventoAgenda`, …) |
 | `exception/` | `SeccionCriticaException` y sus subclases |
-| `resources/` | Perfiles, `schema.sql`, `data.sql`, plantillas (`templates/`) y estilos (`static/`) |
+| `resources/` | Perfiles, `schema.sql`, `data.sql`, `data-demo.sql` (contraseñas de demostración), plantillas (`templates/`) y estilos (`static/`) |
 
 ## Pendientes
 
-Migraciones versionadas, envío real de correos y bloqueo por intentos fallidos de inicio de sesión, historial con estados, reglas intercambiables (`ReglaMatricula`) y métricas de carga. La verificación académica externa ya cuenta con timeout, reintentos y circuit breaker en v1.0. La licencia Apache 2.0 está en [`LICENSE`](../LICENSE).
+Migraciones versionadas, envío real de correos, historial con estados, reglas intercambiables (`ReglaMatricula`) y métricas de carga. La verificación académica externa ya cuenta con timeout, reintentos y circuit breaker en v1.0. La licencia Apache 2.0 está en [`LICENSE`](../LICENSE).

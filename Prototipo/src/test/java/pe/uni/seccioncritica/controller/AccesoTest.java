@@ -19,7 +19,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Inicio de sesión, protección de páginas y recuperación de contraseña de punta a punta. */
+/** Inicio de sesión, activación, bloqueo, cambio y recuperación de contraseña de punta a punta. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class AccesoTest {
@@ -32,7 +32,8 @@ class AccesoTest {
     @BeforeEach
     void reiniciar() {
         db.update("DELETE FROM recuperacion");
-        db.update("UPDATE cuenta SET clave_hash = ?", CLAVE_DEMO);
+        db.update("UPDATE cuenta SET clave_hash = ?, intentos_fallidos = 0, bloqueada_hasta = NULL", CLAVE_DEMO);
+        db.update("UPDATE cuenta SET clave_hash = NULL WHERE estudiante_id = 6");
     }
 
     @Test
@@ -83,10 +84,16 @@ class AccesoTest {
     }
 
     @Test
-    void sinTokenCsrfSeRechaza() throws Exception {
+    void sinTokenCsrfNoSeProcesa() throws Exception {
+        // Sin token (típicamente porque la sesión venció con el formulario abierto) no se procesa nada:
+        // se envía al login con el aviso de sesión expirada en lugar de una página 403.
         mvc.perform(post("/login").param("codigo", "20230001A").param("clave", "Matricula2026"))
-                .andExpect(status().isForbidden());
-        mvc.perform(post("/recuperar").param("codigo", "20230001A")).andExpect(status().isForbidden());
+                .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?expirada"));
+        mvc.perform(post("/recuperar").param("codigo", "20230001A")).andExpect(redirectedUrl("/login?expirada"));
+        org.junit.jupiter.api.Assertions.assertEquals(0,
+                db.queryForObject("SELECT COUNT(*) FROM recuperacion", Integer.class));
+        mvc.perform(get("/login").param("expirada", ""))
+                .andExpect(content().string(containsString("Tu sesión expiró")));
     }
 
     @Test
@@ -155,9 +162,95 @@ class AccesoTest {
                 .andExpect(content().string(containsString("El enlace ya no es válido")));
     }
 
-    private String solicitarEnlace(String codigo) throws Exception {
-        var flash = mvc.perform(post("/recuperar").with(csrf()).param("codigo", codigo))
-                .andExpect(redirectedUrl("/recuperar"))
+    @Test
+    void cuentaSinActivarSeActivaConElEnlace() throws Exception {
+        // Ni siquiera la contraseña de demostración sirve: la cuenta no tiene contraseña todavía.
+        mvc.perform(login("20230006F", "Matricula2026"))
+                .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?pendiente"));
+        mvc.perform(get("/login").param("pendiente", ""))
+                .andExpect(content().string(containsString("Tu cuenta aún no está activada")));
+        mvc.perform(get("/activar")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Activa tu cuenta")));
+
+        var enlace = solicitarEnlace("/activar", "20230006f");
+        mvc.perform(post("/restablecer").with(csrf()).param("token", token(enlace))
+                        .param("clave", "PrimeraClave7").param("confirmacion", "PrimeraClave7"))
+                .andExpect(redirectedUrl("/login?restablecida"));
+        mvc.perform(login("20230006F", "PrimeraClave7")).andExpect(authenticated());
+    }
+
+    @Test
+    void cincoFallosBloqueanLaCuentaAunConLaClaveCorrecta() throws Exception {
+        for (int i = 0; i < 4; i++)
+            mvc.perform(login("20230003C", "equivocada1")).andExpect(redirectedUrl("/login?error"));
+        // Un acierto antes del quinto fallo reinicia el contador.
+        mvc.perform(login("20230003C", "Matricula2026")).andExpect(authenticated());
+        for (int i = 0; i < 4; i++)
+            mvc.perform(login("20230003C", "equivocada1")).andExpect(redirectedUrl("/login?error"));
+        mvc.perform(login("20230003c", "equivocada1")).andExpect(redirectedUrl("/login?error"));
+
+        mvc.perform(login("20230003C", "Matricula2026"))
+                .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?bloqueada"));
+        mvc.perform(get("/login").param("bloqueada", ""))
+                .andExpect(content().string(containsString("Demasiados intentos fallidos")));
+        // Las otras cuentas no se ven afectadas.
+        mvc.perform(login("20230001A", "Matricula2026")).andExpect(authenticated());
+
+        // Pasado el bloqueo vuelve a entrar.
+        db.update("UPDATE cuenta SET bloqueada_hasta = CURRENT_TIMESTAMP - INTERVAL '1' MINUTE WHERE estudiante_id = 3");
+        mvc.perform(login("20230003C", "Matricula2026")).andExpect(authenticated());
+    }
+
+    @Test
+    void recuperarLaContrasenaLevantaElBloqueo() throws Exception {
+        for (int i = 0; i < 5; i++) mvc.perform(login("20230002B", "equivocada1"));
+        mvc.perform(login("20230002B", "Matricula2026")).andExpect(redirectedUrl("/login?bloqueada"));
+        var enlace = solicitarEnlace("/recuperar", "20230002B");
+        mvc.perform(post("/restablecer").with(csrf()).param("token", token(enlace))
+                .param("clave", "Desbloqueo9").param("confirmacion", "Desbloqueo9"));
+        mvc.perform(login("20230002B", "Desbloqueo9")).andExpect(authenticated());
+    }
+
+    @Test
+    void miCuentaMuestraLosDatosYCambiaLaContrasena() throws Exception {
+        mvc.perform(get("/cuenta")).andExpect(redirectedUrl("/login"));
+        var ana = PaginasTest.sesion(1);
+        mvc.perform(get("/cuenta").with(ana)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ana Torres")))
+                .andExpect(content().string(containsString("a***@uni.pe")))
+                .andExpect(content().string(not(containsString("ana.torres@uni.pe"))));
+
+        cambiar(ana, "otra-clave1", "NuevaClave1", "NuevaClave1", "La contraseña actual no es correcta.");
+        cambiar(ana, "Matricula2026", "NuevaClave1", "Distinta1", "Las contraseñas no coinciden.");
+        cambiar(ana, "Matricula2026", "Matricula2026", "Matricula2026", "debe ser distinta de la actual");
+        cambiar(ana, "Matricula2026", "NuevaClave1", "NuevaClave1", "Tu contraseña se actualizó.");
+
+        mvc.perform(login("20230001A", "Matricula2026")).andExpect(unauthenticated());
+        mvc.perform(login("20230001A", "NuevaClave1")).andExpect(authenticated());
+        mvc.perform(post("/cuenta/clave").with(ana).param("actual", "NuevaClave1")).andExpect(redirectedUrl("/login?expirada"));
+    }
+
+    private void cambiar(org.springframework.test.web.servlet.request.RequestPostProcessor sesion,
+                         String actual, String clave, String confirmacion, String mensaje) throws Exception {
+        var flash = mvc.perform(post("/cuenta/clave").with(sesion).with(csrf()).param("actual", actual)
+                        .param("clave", clave).param("confirmacion", confirmacion))
+                .andExpect(redirectedUrl("/cuenta")).andReturn().getFlashMap();
+        var texto = String.valueOf(flash.getOrDefault("exito", flash.get("error")));
+        org.junit.jupiter.api.Assertions.assertTrue(texto.contains(mensaje), texto);
+    }
+
+    private static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.FormLoginRequestBuilder
+            login(String codigo, String clave) {
+        return formLogin("/login").userParameter("codigo").passwordParam("clave").user(codigo).password(clave);
+    }
+
+    private static String token(String enlace) { return enlace.substring(enlace.indexOf("token=") + 6); }
+
+    private String solicitarEnlace(String codigo) throws Exception { return solicitarEnlace("/recuperar", codigo); }
+
+    private String solicitarEnlace(String ruta, String codigo) throws Exception {
+        var flash = mvc.perform(post(ruta).with(csrf()).param("codigo", codigo))
+                .andExpect(redirectedUrl(ruta))
                 .andExpect(flash().attribute("enviado", true))
                 .andReturn().getFlashMap();
         return (String) flash.get("enlaceDemo");

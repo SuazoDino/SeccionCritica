@@ -52,11 +52,19 @@ CREATE TABLE IF NOT EXISTS sesion (
 );
 
 -- Acceso: el estudiante inicia sesión con su código; la contraseña se guarda solo como hash BCrypt.
+-- clave_hash NULL = cuenta pendiente de activación: el estudiante crea su contraseña con un enlace a su correo.
 CREATE TABLE IF NOT EXISTS cuenta (
-    estudiante_id BIGINT PRIMARY KEY REFERENCES estudiante (id),
-    correo        VARCHAR(120) NOT NULL UNIQUE,
-    clave_hash    VARCHAR(100) NOT NULL
+    estudiante_id     BIGINT PRIMARY KEY REFERENCES estudiante (id),
+    correo            VARCHAR(120) NOT NULL UNIQUE,
+    clave_hash        VARCHAR(100),
+    intentos_fallidos INT          NOT NULL DEFAULT 0,
+    bloqueada_hasta   TIMESTAMP WITH TIME ZONE
 );
+
+-- Bases creadas con versiones anteriores: contraseña obligatoria y sin control de intentos.
+ALTER TABLE cuenta ALTER COLUMN clave_hash DROP NOT NULL;
+ALTER TABLE cuenta ADD COLUMN IF NOT EXISTS intentos_fallidos INT NOT NULL DEFAULT 0;
+ALTER TABLE cuenta ADD COLUMN IF NOT EXISTS bloqueada_hasta TIMESTAMP WITH TIME ZONE;
 
 -- Enlaces de recuperación de contraseña: se guarda el SHA-256 del token, nunca el token.
 CREATE TABLE IF NOT EXISTS recuperacion (

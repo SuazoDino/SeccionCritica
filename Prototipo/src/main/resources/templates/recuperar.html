@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragmentos :: head('Recuperar contraseña', false)}"></head>
+<head th:replace="~{fragmentos :: head(${modo == 'activar'} ? 'Activar cuenta' : 'Recuperar contraseña', false)}"></head>
 <body>
 <main class="acceso">
     <section th:replace="~{fragmentos :: marca-acceso}"></section>
@@ -8,31 +8,35 @@
     <section class="acceso-panel">
         <div class="acceso-tarjeta">
             <a class="volver" th:href="@{/login}">← Volver a iniciar sesión</a>
-            <p class="eyebrow">RECUPERAR ACCESO</p>
-            <h2>¿Olvidaste tu contraseña?</h2>
+            <th:block th:with="activar=${modo == 'activar'}">
+            <p class="eyebrow" th:text="${activar} ? 'PRIMER ACCESO' : 'RECUPERAR ACCESO'"></p>
+            <h2 th:text="${activar} ? 'Activa tu cuenta' : '¿Olvidaste tu contraseña?'"></h2>
 
             <th:block th:if="${enviado}">
                 <div class="alerta exito" role="status">
-                    Si el código está registrado, enviamos un enlace a tu correo institucional.
-                    El enlace vence en 30 minutos y solo puede usarse una vez.
+                    Si el código está registrado, enviamos un enlace a tu correo institucional
+                    para que crees tu contraseña. Vence en 30 minutos y solo puede usarse una vez.
                 </div>
                 <div class="nota" th:if="${enlaceDemo}">
                     <strong>Modo demostración</strong>
                     <p>No hay servidor de correo: este es el enlace que recibirías.</p>
-                    <a class="boton" th:href="${enlaceDemo}">Abrir enlace de recuperación ↗</a>
+                    <a class="boton" th:href="${enlaceDemo}">Abrir enlace ↗</a>
                 </div>
-                <p class="acceso-intro">¿No llegó? Revisa la carpeta de spam o <a th:href="@{/recuperar}">solicita otro enlace</a>.</p>
+                <p class="acceso-intro">¿No llegó? Revisa la carpeta de spam o <a th:href="@{/{m}(m=${modo})}">solicita otro enlace</a>.</p>
             </th:block>
 
             <th:block th:unless="${enviado}">
-                <p class="acceso-intro">Ingresa tu código de estudiante y te enviaremos un enlace para crear una contraseña nueva.</p>
+                <p class="acceso-intro" th:text="${activar}
+                        ? 'Ingresa tu código de estudiante. Te enviaremos a tu correo institucional un enlace para crear tu contraseña.'
+                        : 'Ingresa tu código de estudiante y te enviaremos un enlace para crear una contraseña nueva.'"></p>
                 <div class="alerta error" role="alert" th:if="${error}" th:text="${error}"></div>
-                <form class="formulario" method="post" th:action="@{/recuperar}">
+                <form class="formulario" method="post" th:action="@{/{m}(m=${modo})}">
                     <label for="codigo">Código de estudiante</label>
                     <input id="codigo" name="codigo" autocomplete="username" autocapitalize="characters"
                            spellcheck="false" placeholder="Ej. 20230001A" required autofocus>
                     <button type="submit">Enviar enlace</button>
                 </form>
+            </th:block>
             </th:block>
         </div>
     </section>

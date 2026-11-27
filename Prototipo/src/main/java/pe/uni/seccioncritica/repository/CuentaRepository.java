@@ -12,18 +12,49 @@ public class CuentaRepository {
 
     public CuentaRepository(JdbcClient db) { this.db = db; }
 
+    private static final String SELECCION = """
+            SELECT c.estudiante_id, e.codigo, e.nombre, c.correo, c.clave_hash,
+                   CASE WHEN c.bloqueada_hasta > CURRENT_TIMESTAMP THEN TRUE ELSE FALSE END AS bloqueada
+            FROM cuenta c
+            JOIN estudiante e ON e.id = c.estudiante_id
+            """;
+
     /** El código no distingue mayúsculas: 20230001a y 20230001A son la misma cuenta. */
     public Optional<Cuenta> buscarPorCodigo(String codigo) {
-        return db.sql("""
-                SELECT c.estudiante_id, e.codigo, e.nombre, c.correo, c.clave_hash
-                FROM cuenta c
-                JOIN estudiante e ON e.id = c.estudiante_id
-                WHERE UPPER(e.codigo) = UPPER(?)""")
-                .param(codigo).query(Cuenta.class).optional();
+        return db.sql(SELECCION + "WHERE UPPER(e.codigo) = UPPER(?)").param(codigo).query(Cuenta.class).optional();
     }
 
+    public Optional<Cuenta> buscar(long estudianteId) {
+        return db.sql(SELECCION + "WHERE c.estudiante_id = ?").param(estudianteId).query(Cuenta.class).optional();
+    }
+
+    /** Guarda la contraseña nueva y levanta cualquier bloqueo: quien la cambia demostró ser el titular. */
     public void cambiarClave(long estudianteId, String claveHash) {
-        db.sql("UPDATE cuenta SET clave_hash = ? WHERE estudiante_id = ?").params(claveHash, estudianteId).update();
+        db.sql("UPDATE cuenta SET clave_hash = ?, intentos_fallidos = 0, bloqueada_hasta = NULL WHERE estudiante_id = ?")
+                .params(claveHash, estudianteId).update();
+    }
+
+    /**
+     * Suma un intento fallido en una sola sentencia (sin carreras entre instancias). Al llegar al máximo
+     * bloquea la cuenta y reinicia el contador. Un código inexistente no modifica nada.
+     */
+    public void registrarFallo(String codigo, int intentosMaximos, int minutosBloqueo) {
+        db.sql("""
+                UPDATE cuenta SET
+                    bloqueada_hasta = CASE WHEN intentos_fallidos + 1 >= :maximo
+                        THEN CURRENT_TIMESTAMP + CAST(:minutos AS INTEGER) * INTERVAL '1' MINUTE ELSE bloqueada_hasta END,
+                    intentos_fallidos = CASE WHEN intentos_fallidos + 1 >= :maximo THEN 0 ELSE intentos_fallidos + 1 END
+                WHERE estudiante_id = (SELECT id FROM estudiante WHERE UPPER(codigo) = UPPER(:codigo))""")
+                .param("maximo", intentosMaximos).param("minutos", minutosBloqueo).param("codigo", codigo)
+                .update();
+    }
+
+    public void registrarAccesoCorrecto(String codigo) {
+        db.sql("""
+                UPDATE cuenta SET intentos_fallidos = 0, bloqueada_hasta = NULL
+                WHERE estudiante_id = (SELECT id FROM estudiante WHERE UPPER(codigo) = UPPER(?))
+                  AND (intentos_fallidos > 0 OR bloqueada_hasta IS NOT NULL)""")
+                .param(codigo).update();
     }
 
     public void registrarRecuperacion(String tokenHash, long estudianteId, OffsetDateTime expira) {

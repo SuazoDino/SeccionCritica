@@ -15,7 +15,7 @@ public class DetalleUsuarios implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String codigo) {
         return cuentas.buscarPorCodigo(codigo.strip())
-                .map(c -> new UsuarioSesion(c.estudianteId(), c.codigo(), c.claveHash()))
+                .map(c -> new UsuarioSesion(c.estudianteId(), c.codigo(), c.claveHash(), c.activa(), c.bloqueada()))
                 .orElseThrow(() -> new UsernameNotFoundException("Código no registrado"));
     }
 }
