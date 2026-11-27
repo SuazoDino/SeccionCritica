@@ -1,0 +1,35 @@
+# Documentación — Sección Crítica
+
+Toda la documentación del proyecto vive en esta carpeta. El código está en [`../Prototipo/`](../Prototipo/) y su guía de ejecución en [`../Prototipo/README.md`](../Prototipo/README.md).
+
+## [`informes/`](informes/)
+
+| Documento | Contenido |
+|---|---|
+| [`informe-final-v1.0.md`](informes/informe-final-v1.0.md) | Informe académico consolidado de la v1.0 y matriz de rúbrica |
+| [`documentacion-tecnica-parcial.md`](informes/documentacion-tecnica-parcial.md) | Documento técnico del examen parcial: problema, arquitectura, concurrencia, pruebas |
+| [`resumen-entrega-v1.0.md`](informes/resumen-entrega-v1.0.md) | Estado comprobado de la entrega v1.0 |
+
+## [`tecnica/`](tecnica/)
+
+| Documento | Contenido |
+|---|---|
+| [`contratos-matricula-y-concurrencia.md`](tecnica/contratos-matricula-y-concurrencia.md) | Contratos (pre/post/invariantes) y estrategia de concurrencia |
+| [`analisis-dependencias.md`](tecnica/analisis-dependencias.md) | Árbol Maven, licencias, Dependabot y auditoría OWASP |
+
+## [`exposicion/`](exposicion/)
+
+| Documento | Contenido |
+|---|---|
+| [`demostracion-v1.0.md`](exposicion/demostracion-v1.0.md) | Pasos de la demostración en vivo y comandos |
+| [`guion-exposicion.md`](exposicion/guion-exposicion.md) | Guion de la exposición del parcial |
+| [`guion-informe-final.md`](exposicion/guion-informe-final.md) | Guion de presentación del informe final |
+
+## [`evidencias/`](evidencias/)
+
+| Documento / carpeta | Contenido |
+|---|---|
+| [`evidencias-v1.0.md`](evidencias/evidencias-v1.0.md) | Índice comentado de las capturas de la v1.0 |
+| [`evidencia-pruebas-v1.0.md`](evidencias/evidencia-pruebas-v1.0.md) | Resultado comprobado de las 37 pruebas |
+| [`capturas-v1.0/`](evidencias/capturas-v1.0/) | Capturas numeradas (01–10) de la entrega v1.0 |
+| [`capturas-prototipo/`](evidencias/capturas-prototipo/) | Capturas del prototipo inicial |

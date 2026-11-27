@@ -18,9 +18,9 @@ La evidencia vigente corresponde a la ejecución real del 23 de octubre de 2026 
 
 Fallos: **0** · Errores: **0** · Omitidas: **0** · Resultado: **BUILD SUCCESS** · Duración: **10.5 segundos**.
 
-`MatriculaServicePostgresTest` ejecutó PostgreSQL 17 mediante Testcontainers. Las pruebas de reglas y concurrencia reutilizan [`ReglasMatriculaTestBase`](../Prototipo/src/test/java/pe/uni/seccioncritica/service/ReglasMatriculaTestBase.java), incluyendo el escenario de cinco competidores por la última vacante.
+`MatriculaServicePostgresTest` ejecutó PostgreSQL 17 mediante Testcontainers. Las pruebas de reglas y concurrencia reutilizan [`ReglasMatriculaTestBase`](../../Prototipo/src/test/java/pe/uni/seccioncritica/service/ReglasMatriculaTestBase.java), incluyendo el escenario de cinco competidores por la última vacante.
 
-Los XML y TXT de Surefire están en `Prototipo/target/surefire-reports/`. Son artefactos generados y no deben agregarse al repositorio. La guía para obtener capturas está en [guia-evidencias-v1.0.md](./Evidencias-v1.0.md).
+Los XML y TXT de Surefire están en `Prototipo/target/surefire-reports/`. Son artefactos generados y no deben agregarse al repositorio. La guía para obtener capturas está en [evidencias-v1.0.md](evidencias-v1.0.md).
 
 ## Auditoría OWASP
 

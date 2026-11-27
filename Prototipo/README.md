@@ -57,11 +57,11 @@ También se admiten `DB_URL`, `DB_USER`, `PORT` y `URL_PUBLICA` (base de los enl
 ```
 
 Para la verificación de entrega v1.0 ejecutar `.\mvnw.cmd clean verify`. El informe final,
-runtime, resiliencia, errores, evidencia y trazabilidad está en `../docs/informe-final-v1.0.md`.
+runtime, resiliencia, errores, evidencia y trazabilidad está en [`../docs/informes/informe-final-v1.0.md`](../docs/informes/informe-final-v1.0.md).
 
 La especificación de contratos, invariantes y evidencia de concurrencia está en
-`docs/contratos-matricula-y-concurrencia.md`. El análisis del árbol Maven,
-licencias y auditoría OWASP está en `docs/analisis-dependencias.md`.
+[`../docs/tecnica/contratos-matricula-y-concurrencia.md`](../docs/tecnica/contratos-matricula-y-concurrencia.md). El análisis del árbol Maven,
+licencias y auditoría OWASP está en [`../docs/tecnica/analisis-dependencias.md`](../docs/tecnica/analisis-dependencias.md).
 
 Para generar el árbol y ejecutar la auditoría bajo demanda:
 

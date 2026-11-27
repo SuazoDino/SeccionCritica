@@ -162,4 +162,4 @@ Lo que va entre comillas se dice; lo que va entre **[corchetes]** se hace en pan
 
 - Detener y volver a arrancar la app: los datos vuelven al estado inicial.
 - Si la interfaz se ve sin estilos: recarga forzada con `Ctrl + Shift + R`.
-- Respaldo: capturas en [`evidencias/`](evidencias/).
+- Respaldo: capturas en [`../evidencias/`](../evidencias/).

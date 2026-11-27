@@ -35,7 +35,7 @@ Evidencia: aplicación funcionando y respuesta del health check.
 
 ## 3. Matrícula exitosa y rechazo por cupo
 
-Los datos reales de [`data.sql`](../Prototipo/src/main/resources/data.sql) son Ana Torres (ID 1), Luis Ramos (ID 2), María Flores (ID 3). La sección 4 es `Construcción de software`, sección A, con una vacante.
+Los datos reales de [`data.sql`](../../Prototipo/src/main/resources/data.sql) son Ana Torres (ID 1), Luis Ramos (ID 2), María Flores (ID 3). La sección 4 es `Construcción de software`, sección A, con una vacante.
 
 **Matrícula exitosa**
 
@@ -74,12 +74,12 @@ Usar los datos reales y observar los resultados en la interfaz:
 - Luis puede matricular `Programación I` sección A (ID 1) y luego intentar `Matemática discreta` sección A (ID 3): sus prácticas se cruzan el miércoles, por lo que la segunda operación se rechaza.
 - Con Luis matriculado en `Programación I` (4 créditos), intentar `Construcción de software` (5 créditos): 9 supera su máximo de 8 y se rechaza, siempre que la sección esté libre.
 
-Las aserciones exactas están en [`ReglasMatriculaTestBase`](../Prototipo/src/test/java/pe/uni/seccioncritica/service/ReglasMatriculaTestBase.java).  
+Las aserciones exactas están en [`ReglasMatriculaTestBase`](../../Prototipo/src/test/java/pe/uni/seccioncritica/service/ReglasMatriculaTestBase.java).  
 Evidencia: oferta filtrada, mensaje de prerrequisito/créditos y diálogo de cruce horario.  
 
 ## 6. Explicar el control de concurrencia
 
-Mostrar [`MatriculaCommandService`](../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java) y las consultas `FOR UPDATE` de los repositorios. Explicar:
+Mostrar [`MatriculaCommandService`](../../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java) y las consultas `FOR UPDATE` de los repositorios. Explicar:
 
 1. cinco solicitudes compiten por la sección 4, que tiene una vacante;
 2. cada transacción bloquea primero al estudiante y luego a la sección;

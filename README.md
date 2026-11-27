@@ -19,7 +19,7 @@ Motor de matrícula de código abierto con control de cupos concurrentes.
 
 Durante la apertura de matrícula, miles de estudiantes compiten por cupos limitados. Sin control de concurrencia se generan sobrecupos, cruces de horario y caídas del sistema. **Sección Crítica** resuelve ese núcleo (cupos, concurrencia, reglas académicas, resiliencia) de forma configurable para distintas instituciones.
 
-Documentación: [`docs/informe-final-v1.0.md`](docs/informe-final-v1.0.md) · [`docs/Demostracion-v1.0.md`](docs/Demostracion-v1.0.md) · [`docs/Evidencias-v1.0.md`](docs/Evidencias-v1.0.md) · [`Prototipo/README-prototipo.md`](Prototipo/README-prototipo.md)
+Documentación: [`docs/informes/informe-final-v1.0.md`](docs/informes/informe-final-v1.0.md) · [`docs/exposicion/demostracion-v1.0.md`](docs/exposicion/demostracion-v1.0.md) · [`docs/evidencias/evidencias-v1.0.md`](docs/evidencias/evidencias-v1.0.md) · [`Prototipo/README.md`](Prototipo/README.md) · [índice de `docs/`](docs/README.md)
 
 ## Stack del prototipo
 
@@ -61,33 +61,47 @@ La evidencia v1.0 comprobada incluye PostgreSQL 17 mediante Testcontainers; Dock
 
 ## Estructura
 
+El repositorio separa el **código** (monolito web modular en capas, dentro de `Prototipo/`) de la **documentación** (`docs/`).
+
 ```
 .
-├── README.md
-├── documentacion_tecnica_parcial.md
-└── Prototipo/                      proyecto Spring Boot (Maven)
-    ├── pom.xml · mvnw · compose.yaml · .env.example
-    ├── Capturas/                   capturas de la demo
+├── README.md · LICENSE · .gitignore
+├── docs/                              documentación del proyecto (índice en docs/README.md)
+│   ├── informes/                      informe final v1.0, documento técnico parcial y resumen de entrega
+│   ├── tecnica/                       contratos y concurrencia, análisis de dependencias
+│   ├── exposicion/                    guía de demostración y guiones de exposición
+│   └── evidencias/                    índice de evidencias, resultado de pruebas y capturas
+│       ├── capturas-v1.0/             capturas numeradas de la entrega v1.0
+│       └── capturas-prototipo/        capturas del prototipo inicial
+└── Prototipo/                         proyecto Spring Boot (Maven)
+    ├── README.md                      guía de ejecución, demo, pruebas y decisiones
+    ├── pom.xml · mvnw · mvnw.cmd · compose.yaml · .env.example
     └── src/
         ├── main/java/pe/uni/seccioncritica/
         │   ├── Application.java
-        │   ├── controller/         páginas web y manejo global de errores
-        │   ├── service/            reglas de matrícula y transacciones
-        │   ├── repository/         consultas SQL (JdbcClient)
-        │   ├── model/              records de dominio
-        │   └── exception/          excepciones de dominio
-        ├── main/resources/         perfiles, schema.sql, data.sql, templates/, static/
-        └── test/java/...           pruebas de servicio (H2 y PostgreSQL) y de páginas
+        │   ├── controller/            capa web: páginas, formularios y manejo global de errores
+        │   ├── seguridad/             Spring Security: login, sesión y usuario autenticado
+        │   ├── service/               reglas de matrícula, transacciones y verificación académica
+        │   ├── repository/            acceso a datos con SQL explícito (JdbcClient)
+        │   ├── model/                 records de dominio y de vista
+        │   └── exception/             excepciones de dominio
+        ├── main/resources/            perfiles, schema.sql, data.sql, templates/, static/
+        └── test/java/pe/uni/seccioncritica/   pruebas espejo por capa (controller, service, model)
 ```
+
+Flujo de dependencias entre capas: `controller → service → repository → model`, con `exception` y `model` como paquetes compartidos.
 
 ## Documentación técnica
 
-- [`docs/informe-final-v1.0.md`](docs/informe-final-v1.0.md): informe académico consolidado y matriz de rúbrica.
-- [`docs/Demostracion-v1.0.md`](docs/Demostracion-v1.0.md): pasos de exposición y comandos PowerShell.
-- [`docs/Evidencias-v1.0.md`](docs/Evidencias-v1.0.md): capturas de la demostración y de las pruebas.
-- [`docs/evidencia-pruebas-v1.0.md`](docs/evidencia-pruebas-v1.0.md): resultado comprobado de pruebas.
-- [`Prototipo/docs/analisis-dependencias.md`](Prototipo/docs/analisis-dependencias.md): árbol Maven y auditoría OWASP.
-- [`Prototipo/docs/contratos-matricula-y-concurrencia.md`](Prototipo/docs/contratos-matricula-y-concurrencia.md): contratos y concurrencia.
+Índice completo en [`docs/README.md`](docs/README.md).
+
+- [`docs/informes/informe-final-v1.0.md`](docs/informes/informe-final-v1.0.md): informe académico consolidado y matriz de rúbrica.
+- [`docs/informes/documentacion-tecnica-parcial.md`](docs/informes/documentacion-tecnica-parcial.md): documento técnico del parcial.
+- [`docs/exposicion/demostracion-v1.0.md`](docs/exposicion/demostracion-v1.0.md): pasos de exposición y comandos PowerShell.
+- [`docs/evidencias/evidencias-v1.0.md`](docs/evidencias/evidencias-v1.0.md): capturas de la demostración y de las pruebas.
+- [`docs/evidencias/evidencia-pruebas-v1.0.md`](docs/evidencias/evidencia-pruebas-v1.0.md): resultado comprobado de pruebas.
+- [`docs/tecnica/analisis-dependencias.md`](docs/tecnica/analisis-dependencias.md): árbol Maven y auditoría OWASP.
+- [`docs/tecnica/contratos-matricula-y-concurrencia.md`](docs/tecnica/contratos-matricula-y-concurrencia.md): contratos y concurrencia.
 
 ## Licencia
 

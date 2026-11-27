@@ -17,31 +17,31 @@
 
 La aplicación web de Sección Crítica se encuentra disponible para la demostración local, junto con la selección de estudiantes y el estado de salud del servicio.
 
-![Aplicación funcionando](evidencias/01-aplicacion.png)
+![Aplicación funcionando](capturas-v1.0/01-aplicacion.png)
 
 ### Evidencia 02. Matrícula exitosa
 
 Se muestra la confirmación de matrícula de Ana Torres en la sección 4 de Construcción de software y el consumo de la vacante disponible.
 
-![Matrícula exitosa](evidencias/02-matricula-exitosa.png)
+![Matrícula exitosa](capturas-v1.0/02-matricula-exitosa.png)
 
 ### Evidencia 03. Rechazo por falta de cupo
 
 Se muestra el rechazo de la matrícula de Luis Ramos al intentar ingresar a una sección agotada.
 
-![Rechazo por falta de cupo](evidencias/03-rechazo-cupo.png)
+![Rechazo por falta de cupo](capturas-v1.0/03-rechazo-cupo.png)
 
 ### Evidencia 04. Retiro y liberación del cupo
 
 Se muestra el retiro de una matrícula y la disponibilidad nuevamente liberada para la sección.
 
-![Retiro y liberación del cupo](evidencias/04-retiro-libera-cupo.png)
+![Retiro y liberación del cupo](capturas-v1.0/04-retiro-libera-cupo.png)
 
 ### Evidencia 05. Reglas académicas
 
 Se muestran las validaciones académicas relacionadas con prerrequisitos, cruces de horario y límite máximo de créditos.
 
-![Reglas académicas](evidencias/05-reglas-academicas.png)
+![Reglas académicas](capturas-v1.0/05-reglas-academicas.png)
 
 ### Evidencia 06. Prueba de cinco competidores
 
@@ -49,7 +49,7 @@ Se muestra la ejecución del escenario concurrente en el que cinco estudiantes c
 
 La prueba verifica que exista un solo ganador, cuatro rechazos y un estado final consistente de la sección.
 
-![Cinco competidores](evidencias/06-cinco-competidores.png)
+![Cinco competidores](capturas-v1.0/06-cinco-competidores.png)
 
 ### Evidencia 07. Ejecución de las 37 pruebas
 
@@ -57,7 +57,7 @@ La ejecución de la suite v1.0 terminó con 37 pruebas, sin fallos, errores ni o
 
 El resultado registrado fue `BUILD SUCCESS`.
 
-![37 pruebas exitosas](evidencias/07-37-pruebas-build-success.png)
+![37 pruebas exitosas](capturas-v1.0/07-37-pruebas-build-success.png)
 
 ### Evidencia 08. Pruebas de integración con PostgreSQL
 
@@ -65,7 +65,7 @@ Se ejecutaron las pruebas de integración de Sección Crítica utilizando Postgr
 
 La clase `MatriculaServicePostgresTest` completó 12 pruebas exitosamente, sin fallos, errores ni omisiones.
 
-![Pruebas PostgreSQL](evidencias/08-postgresql-testcontainers.png)
+![Pruebas PostgreSQL](capturas-v1.0/08-postgresql-testcontainers.png)
 
 ### Evidencia 09. Árbol de dependencias Maven
 
@@ -73,7 +73,7 @@ Se muestra el árbol de dependencias Maven generado para la versión v1.0.
 
 El comando terminó correctamente con `BUILD SUCCESS` y generó el archivo `target/dependency-tree.txt`.
 
-![Árbol de dependencias](evidencias/09-arbol-dependencias.png)
+![Árbol de dependencias](capturas-v1.0/09-arbol-dependencias.png)
 
 ### Evidencia 10. Dependabot sin alertas
 
@@ -81,4 +81,4 @@ Se activaron las alertas de Dependabot en el repositorio de GitHub. El análisis
 
 Para Maven, GitHub analiza las dependencias declaradas en `pom.xml` (directas); las transitivas se revisan con el árbol de la evidencia 09.
 
-![Dependabot sin alertas](evidencias/10-dependabot-sin-alertas.png)
+![Dependabot sin alertas](capturas-v1.0/10-dependabot-sin-alertas.png)

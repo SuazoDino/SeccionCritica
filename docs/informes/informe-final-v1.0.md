@@ -18,7 +18,7 @@ El sistema permite seleccionar uno de los estudiantes de demostración, consulta
 
 ## 2. Información general y alcance real
 
-La aplicación se ejecuta desde [`Prototipo/`](../Prototipo/) con Java 21 y Maven Wrapper. El punto de entrada es [`Application`](../Prototipo/src/main/java/pe/uni/seccioncritica/Application.java). La interfaz expone las rutas MVC `/`, `/oferta`, `/matriculas`, `/matricular` y `/retirar` en [`MatriculaController`](../Prototipo/src/main/java/pe/uni/seccioncritica/controller/MatriculaController.java).
+La aplicación se ejecuta desde [`Prototipo/`](../../Prototipo/) con Java 21 y Maven Wrapper. El punto de entrada es [`Application`](../../Prototipo/src/main/java/pe/uni/seccioncritica/Application.java). La interfaz expone las rutas MVC `/`, `/oferta`, `/matriculas`, `/matricular` y `/retirar` en [`MatriculaController`](../../Prototipo/src/main/java/pe/uni/seccioncritica/controller/MatriculaController.java).
 
 El alcance comprobado de v1.0 incluye:
 
@@ -50,7 +50,7 @@ service: MatriculaService, MatriculaCommandService,
         └── model / exception
 ```
 
-[`MatriculaService`](../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaService.java) ofrece consultas y coordina la verificación académica con los comandos. [`MatriculaCommandService`](../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java) concentra las escrituras transaccionales. [`EstudianteRepository`](../Prototipo/src/main/java/pe/uni/seccioncritica/repository/EstudianteRepository.java), [`SeccionRepository`](../Prototipo/src/main/java/pe/uni/seccioncritica/repository/SeccionRepository.java), [`CursoRepository`](../Prototipo/src/main/java/pe/uni/seccioncritica/repository/CursoRepository.java) y [`MatriculaRepository`](../Prototipo/src/main/java/pe/uni/seccioncritica/repository/MatriculaRepository.java) encapsulan consultas JDBC. Las reglas estructurales de datos están en [`schema.sql`](../Prototipo/src/main/resources/schema.sql) y los datos de demo en [`data.sql`](../Prototipo/src/main/resources/data.sql).
+[`MatriculaService`](../../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaService.java) ofrece consultas y coordina la verificación académica con los comandos. [`MatriculaCommandService`](../../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java) concentra las escrituras transaccionales. [`EstudianteRepository`](../../Prototipo/src/main/java/pe/uni/seccioncritica/repository/EstudianteRepository.java), [`SeccionRepository`](../../Prototipo/src/main/java/pe/uni/seccioncritica/repository/SeccionRepository.java), [`CursoRepository`](../../Prototipo/src/main/java/pe/uni/seccioncritica/repository/CursoRepository.java) y [`MatriculaRepository`](../../Prototipo/src/main/java/pe/uni/seccioncritica/repository/MatriculaRepository.java) encapsulan consultas JDBC. Las reglas estructurales de datos están en [`schema.sql`](../../Prototipo/src/main/resources/schema.sql) y los datos de demo en [`data.sql`](../../Prototipo/src/main/resources/data.sql).
 
 ### 3.2 Tecnologías y motivo de uso
 
@@ -71,27 +71,27 @@ service: MatriculaService, MatriculaCommandService,
 
 ### 4.1 Dependencias y reúso
 
-Las dependencias directas están declaradas en [`Prototipo/pom.xml`](../Prototipo/pom.xml). Spring Boot administra las versiones de Spring, logging, Jackson y testing; H2 y PostgreSQL son runtime; Testcontainers es exclusivo de pruebas; Resilience4j es runtime para la frontera externa. El árbol real se generó con `dependency:tree` y se resume en [análisis-dependencias.md](../Prototipo/docs/analisis-dependencias.md).
+Las dependencias directas están declaradas en [`Prototipo/pom.xml`](../../Prototipo/pom.xml). Spring Boot administra las versiones de Spring, logging, Jackson y testing; H2 y PostgreSQL son runtime; Testcontainers es exclusivo de pruebas; Resilience4j es runtime para la frontera externa. El árbol real se generó con `dependency:tree` y se resume en [análisis-dependencias.md](../tecnica/analisis-dependencias.md).
 
-El reúso comprobable es el de componentes de terceros y de una base común de reglas en [`ReglasMatriculaTestBase`](../Prototipo/src/test/java/pe/uni/seccioncritica/service/ReglasMatriculaTestBase.java), compartida por H2 y PostgreSQL. No se implementó la interfaz `ReglaMatricula` ni perfiles institucionales intercambiables descritos en el documento parcial.
+El reúso comprobable es el de componentes de terceros y de una base común de reglas en [`ReglasMatriculaTestBase`](../../Prototipo/src/test/java/pe/uni/seccioncritica/service/ReglasMatriculaTestBase.java), compartida por H2 y PostgreSQL. No se implementó la interfaz `ReglaMatricula` ni perfiles institucionales intercambiables descritos en el documento parcial.
 
 ### 4.2 Problemas de runtime
 
-El problema operativo principal es la carrera por una vacante: dos transacciones pueden observar el mismo cupo si no se serializa la fila. El problema se mitiga con la transacción de [`MatriculaCommandService.matricular`](../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java) y los bloqueos de [`EstudianteRepository.bloquear`](../Prototipo/src/main/java/pe/uni/seccioncritica/repository/EstudianteRepository.java) y [`SeccionRepository.bloquear`](../Prototipo/src/main/java/pe/uni/seccioncritica/repository/SeccionRepository.java).
+El problema operativo principal es la carrera por una vacante: dos transacciones pueden observar el mismo cupo si no se serializa la fila. El problema se mitiga con la transacción de [`MatriculaCommandService.matricular`](../../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java) y los bloqueos de [`EstudianteRepository.bloquear`](../../Prototipo/src/main/java/pe/uni/seccioncritica/repository/EstudianteRepository.java) y [`SeccionRepository.bloquear`](../../Prototipo/src/main/java/pe/uni/seccioncritica/repository/SeccionRepository.java).
 
-También existe contención esperable: PostgreSQL espera hasta 5 segundos por bloqueo según [`application-postgres.properties`](../Prototipo/src/main/resources/application-postgres.properties), mientras el comando transaccional tiene timeout de 10 segundos. El controlador traduce una contención transitoria a un mensaje controlado. No se midió capacidad sostenida ni percentiles de latencia.
+También existe contención esperable: PostgreSQL espera hasta 5 segundos por bloqueo según [`application-postgres.properties`](../../Prototipo/src/main/resources/application-postgres.properties), mientras el comando transaccional tiene timeout de 10 segundos. El controlador traduce una contención transitoria a un mensaje controlado. No se midió capacidad sostenida ni percentiles de latencia.
 
 ### 4.3 Desarrollo por contratos
 
-Los contratos observables y su evidencia se detallan en [contratos-matricula-y-concurrencia.md](../Prototipo/docs/contratos-matricula-y-concurrencia.md). Las rutinas principales son `matricular`, `retirar` y `oferta`.
+Los contratos observables y su evidencia se detallan en [contratos-matricula-y-concurrencia.md](../tecnica/contratos-matricula-y-concurrencia.md). Las rutinas principales son `matricular`, `retirar` y `oferta`.
 
 ### 4.4 Programación defensiva
 
-El servidor no confía en el cupo mostrado en pantalla: vuelve a consultar y bloquear la sección. IDs inexistentes se convierten en `RecursoNoEncontradoException`; parámetros ausentes o no numéricos se manejan mediante [`ManejadorErrores`](../Prototipo/src/main/java/pe/uni/seccioncritica/controller/ManejadorErrores.java). El cliente desactiva el botón durante el envío, pero la unicidad y la consistencia final dependen del servidor y de la base.
+El servidor no confía en el cupo mostrado en pantalla: vuelve a consultar y bloquear la sección. IDs inexistentes se convierten en `RecursoNoEncontradoException`; parámetros ausentes o no numéricos se manejan mediante [`ManejadorErrores`](../../Prototipo/src/main/java/pe/uni/seccioncritica/controller/ManejadorErrores.java). El cliente desactiva el botón durante el envío, pero la unicidad y la consistencia final dependen del servidor y de la base.
 
 ### 4.5 Excepciones y logging
 
-La jerarquía bajo `SeccionCriticaException` distingue cupo, prerrequisito, créditos, horario, recurso inexistente y servicio externo. [`MatriculaController`](../Prototipo/src/main/java/pe/uni/seccioncritica/controller/MatriculaController.java) conserva los rechazos de negocio en el panel; [`ManejadorErrores`](../Prototipo/src/main/java/pe/uni/seccioncritica/controller/ManejadorErrores.java) centraliza respuestas 404, 400, 503 y 500 sin exponer trazas al usuario. Los servicios registran confirmaciones en INFO, rechazos y fallas transitorias en WARN y fallas técnicas inesperadas en ERROR.
+La jerarquía bajo `SeccionCriticaException` distingue cupo, prerrequisito, créditos, horario, recurso inexistente y servicio externo. [`MatriculaController`](../../Prototipo/src/main/java/pe/uni/seccioncritica/controller/MatriculaController.java) conserva los rechazos de negocio en el panel; [`ManejadorErrores`](../../Prototipo/src/main/java/pe/uni/seccioncritica/controller/ManejadorErrores.java) centraliza respuestas 404, 400, 503 y 500 sin exponer trazas al usuario. Los servicios registran confirmaciones en INFO, rechazos y fallas transitorias en WARN y fallas técnicas inesperadas en ERROR.
 
 ### 4.6 Concurrencia
 
@@ -99,7 +99,7 @@ El orden de adquisición es estudiante y luego sección. Esto serializa operacio
 
 ### 4.7 Resiliencia
 
-[`VerificacionAcademicaService`](../Prototipo/src/main/java/pe/uni/seccioncritica/service/VerificacionAcademicaService.java) usa timeout configurable, hasta tres intentos con espera de 50 ms y circuit breaker con ventana de 4 llamadas, mínimo de 4, umbral de fallo de 50% y espera de apertura de 5 s. El rechazo se transforma en `ServicioExternoNoDisponibleException` y el controlador responde 503. La transacción de matrícula comienza después de la verificación, por lo que una falla externa no consume cupos.
+[`VerificacionAcademicaService`](../../Prototipo/src/main/java/pe/uni/seccioncritica/service/VerificacionAcademicaService.java) usa timeout configurable, hasta tres intentos con espera de 50 ms y circuit breaker con ventana de 4 llamadas, mínimo de 4, umbral de fallo de 50% y espera de apertura de 5 s. El rechazo se transforma en `ServicioExternoNoDisponibleException` y el controlador responde 503. La transacción de matrícula comienza después de la verificación, por lo que una falla externa no consume cupos.
 
 El rollback es transaccional: matrícula y ajuste del cupo se revierten juntos si una escritura posterior falla. La prueba específica de rollback está en `ReglasMatriculaTestBase.retiroHaceRollbackSiFallaLaLiberacionDelCupo`. Las pruebas automatizadas verifican reintento, timeout y apertura del circuit breaker (`circuitBreakerAbiertoDejaDeLlamarAlServicioCaido`: tras 4 fallos el circuito se abre y la siguiente solicitud se rechaza sin llamar al servicio). `ServicioExternoCaidoTest` comprueba de punta a punta que con el verificador caído se responde 503 sin consumir cupo.
 
@@ -107,7 +107,7 @@ El rollback es transaccional: matrícula y ajuste del cupo se revierten juntos s
 
 ### 5.1 Última vacante y condición de carrera
 
-La sección 4 de [`data.sql`](../Prototipo/src/main/resources/data.sql) tiene una vacante. Sin bloqueo, cinco transacciones podrían leer `cupo_disponible = 1` antes de actualizarlo. El flujo implementado bloquea primero la fila del estudiante y después la fila de la sección con `SELECT * FROM seccion WHERE id = ? FOR UPDATE`. La segunda transacción espera; al continuar, observa el cupo actualizado y rechaza la matrícula si la sección está agotada.
+La sección 4 de [`data.sql`](../../Prototipo/src/main/resources/data.sql) tiene una vacante. Sin bloqueo, cinco transacciones podrían leer `cupo_disponible = 1` antes de actualizarlo. El flujo implementado bloquea primero la fila del estudiante y después la fila de la sección con `SELECT * FROM seccion WHERE id = ? FOR UPDATE`. La segunda transacción espera; al continuar, observa el cupo actualizado y rechaza la matrícula si la sección está agotada.
 
 ### 5.2 Escenario observado
 
@@ -119,7 +119,7 @@ La prueba demuestra integridad de la operación coordinada; no es una prueba de 
 
 | Rutina | Precondiciones | Postcondiciones | Invariantes / fuente |
 |---|---|---|---|
-| `MatriculaCommandService.matricular` | Estudiante, sección y curso existen; la operación llega con IDs válidos | En éxito existe una matrícula y el cupo disminuye en uno; en rechazo no se confirma la operación | `cupo_disponible` permanece entre 0 y máximo; reglas y `CHECK` de [`schema.sql`](../Prototipo/src/main/resources/schema.sql) |
+| `MatriculaCommandService.matricular` | Estudiante, sección y curso existen; la operación llega con IDs válidos | En éxito existe una matrícula y el cupo disminuye en uno; en rechazo no se confirma la operación | `cupo_disponible` permanece entre 0 y máximo; reglas y `CHECK` de [`schema.sql`](../../Prototipo/src/main/resources/schema.sql) |
 | `MatriculaCommandService.retirar` | Estudiante, sección y matrícula activa existen | En éxito se elimina la matrícula y se libera exactamente un cupo; retiro repetido no libera otro | No superar `cupo_maximo`; rollback mantiene ambos cambios atómicos |
 | `MatriculaService.oferta` | El estudiante existe y los catálogos son consultables | Devuelve solo cursos habilitados y sus secciones/sesiones | Se ocultan cursos aprobados y prerrequisitos pendientes |
 
@@ -181,15 +181,15 @@ El trabajo futuro debe priorizar autenticación/CSRF, migraciones, integración 
 
 | Criterio | Peso | Implementación existente | Archivos o métodos | Prueba / evidencia | Estado | Observaciones |
 |---|---:|---|---|---|---|---|
-| Dependencias y reúso | 10% | Maven, starters, JDBC, Resilience4j, Testcontainers; base de pruebas común | [`pom.xml`](../Prototipo/pom.xml), `ReglasMatriculaTestBase` | árbol Maven con `BUILD SUCCESS` | Cumplido | Auditoría OWASP inconclusa; el análisis de vulnerabilidades queda pendiente |
+| Dependencias y reúso | 10% | Maven, starters, JDBC, Resilience4j, Testcontainers; base de pruebas común | [`pom.xml`](../../Prototipo/pom.xml), `ReglasMatriculaTestBase` | árbol Maven con `BUILD SUCCESS` | Cumplido | Auditoría OWASP inconclusa; el análisis de vulnerabilidades queda pendiente |
 | Problemas de runtime | 10% | Bloqueos, timeouts y control de contención | `MatriculaCommandService`, repositorios, propiedades PostgreSQL | `ultimoCupoTieneUnSoloGanador`; pruebas de timeout | Cumplido | No es prueba de carga |
 | Desarrollo por contratos | 15% | Pre/postcondiciones e invariantes en código y en SQL | `matricular`, `retirar`, `oferta`, record `Seccion`, `ajustarCupo`, `schema.sql` | reglas, rollback, IDs no positivos y `SeccionTest` | Cumplido | Contratos en Javadoc y validaciones explícitas; no hay DSL formal de contratos |
 | Programación defensiva | 10% | Validación en servidor, IDs inexistentes y errores de entrada | `ManejadorErrores`, `MatriculaController` | `PaginasTest`, 7 pruebas | Cumplido | Sin autenticación/CSRF por ser demo |
 | Excepciones y logging | 15% | Jerarquía de dominio, advice y logging por evento | `exception/*`, `ManejadorErrores`, servicios | `PaginasTest` y pruebas de servicio | Cumplido | No se presentó una métrica de observabilidad |
 | Concurrencia | 15% | `@Transactional`, `SELECT FOR UPDATE`, orden estudiante→sección | `MatriculaCommandService`, repositorios | cinco competidores en H2/PostgreSQL | Cumplido | Verificación focalizada, no carga sostenida |
 | Resiliencia | 15% | Timeout, retry, circuit breaker y rollback | `VerificacionAcademicaService`, comando transaccional | 3 pruebas de verificación, `ServicioExternoCaidoTest` (503) y prueba de rollback | Cumplido | Los cuatro mecanismos tienen prueba automatizada |
-| Pruebas y evidencias | 5% | Suite MVC, H2, PostgreSQL/Testcontainers y resiliencia | seis suites | 37, 0 fallos, 0 errores, 0 omitidas | Cumplido | Capturas en `docs/evidencias/` |
-| Calidad y documentación | 5% | Informe, guías, contratos y análisis de dependencias | `docs/`, `Prototipo/docs/`, READMEs | revisión documental y enlaces relativos | Cumplido | Licencia Apache 2.0 en `LICENSE`; OWASP pendiente |
+| Pruebas y evidencias | 5% | Suite MVC, H2, PostgreSQL/Testcontainers y resiliencia | seis suites | 37, 0 fallos, 0 errores, 0 omitidas | Cumplido | Capturas en `docs/evidencias/capturas-v1.0/` |
+| Calidad y documentación | 5% | Informe, guías, contratos y análisis de dependencias | `docs/` (informes, técnica, exposición, evidencias), READMEs | revisión documental y enlaces relativos | Cumplido | Licencia Apache 2.0 en `LICENSE`; OWASP pendiente |
 
 ## 12. Conclusiones
 

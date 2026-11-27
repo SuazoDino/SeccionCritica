@@ -7,7 +7,7 @@
 **Fecha:** 2026-10-23
 **Repositorio:** <https://github.com/SuazoDino/SeccionCritica>
 
-Este documento describe **solo lo implementado y verificado en v1.0**. Las propuestas para v2.0 se listan aparte en la sección 11. El informe consolidado con la matriz de rúbrica está en [`docs/informe-final-v1.0.md`](docs/informe-final-v1.0.md).
+Este documento describe **solo lo implementado y verificado en v1.0**. Las propuestas para v2.0 se listan aparte en la sección 11. El informe consolidado con la matriz de rúbrica está en [`informe-final-v1.0.md`](informe-final-v1.0.md).
 
 ---
 
@@ -96,7 +96,7 @@ H2 (demo) / PostgreSQL 17 — schema.sql con CHECK, PK y FK
 
 ### 3.3 Modelo de datos
 
-Tablas en [`schema.sql`](Prototipo/src/main/resources/schema.sql): `estudiante` (`max_creditos > 0`), `curso` (`creditos > 0`, prerrequisito opcional), `aprobado`, `seccion` (`CHECK (cupo_disponible BETWEEN 0 AND cupo_maximo)`), `matricula` (PK compuesta estudiante–sección) y `sesion` (teoría/práctica, día 1–7, de 07:00 a 22:00, `fin > inicio`).
+Tablas en [`schema.sql`](../../Prototipo/src/main/resources/schema.sql): `estudiante` (`max_creditos > 0`), `curso` (`creditos > 0`, prerrequisito opcional), `aprobado`, `seccion` (`CHECK (cupo_disponible BETWEEN 0 AND cupo_maximo)`), `matricula` (PK compuesta estudiante–sección) y `sesion` (teoría/práctica, día 1–7, de 07:00 a 22:00, `fin > inicio`).
 
 ---
 
@@ -122,7 +122,7 @@ Las versiones de Spring, logging, Jackson y testing las fija el parent `spring-b
 
 ### 4.3 Dependencias transitivas y riesgos
 
-El árbol real (`mvnw dependency:tree`) incluye Spring Framework 7.0.8, Tomcat 11.0.22, HikariCP 7.0.2, Thymeleaf 3.1.5, Logback 1.5.34, Jackson 3.1.4, Micrometer 1.17.0, H2 2.4.240, PostgreSQL JDBC 42.7.11, y en pruebas JUnit 6.0.3, Mockito 5.23.0, Testcontainers 2.0.5 y Docker Java 3.7.1. El detalle está en [`Prototipo/docs/analisis-dependencias.md`](Prototipo/docs/analisis-dependencias.md).
+El árbol real (`mvnw dependency:tree`) incluye Spring Framework 7.0.8, Tomcat 11.0.22, HikariCP 7.0.2, Thymeleaf 3.1.5, Logback 1.5.34, Jackson 3.1.4, Micrometer 1.17.0, H2 2.4.240, PostgreSQL JDBC 42.7.11, y en pruebas JUnit 6.0.3, Mockito 5.23.0, Testcontainers 2.0.5 y Docker Java 3.7.1. El detalle está en [`../tecnica/analisis-dependencias.md`](../tecnica/analisis-dependencias.md).
 
 | Riesgo | Mitigación |
 |---|---|
@@ -133,7 +133,7 @@ El árbol real (`mvnw dependency:tree`) incluye Spring Framework 7.0.8, Tomcat 1
 
 ### 4.4 Licencias
 
-El proyecto se publica bajo Apache 2.0 ([`LICENSE`](LICENSE)). Las dependencias directas usan Apache 2.0, EPL/MPL (H2), BSD-2 (PostgreSQL JDBC) o MIT (Testcontainers), todas compatibles; no hay dependencias GPL.
+El proyecto se publica bajo Apache 2.0 ([`../../LICENSE`](../../LICENSE)). Las dependencias directas usan Apache 2.0, EPL/MPL (H2), BSD-2 (PostgreSQL JDBC) o MIT (Testcontainers), todas compatibles; no hay dependencias GPL.
 
 ---
 
@@ -145,7 +145,7 @@ El proyecto se publica bajo Apache 2.0 ([`LICENSE`](LICENSE)). Las dependencias 
 
 **Análisis.** Una lectura previa a la escritura, sin bloqueo, no sirve: la ventana de carrera sigue abierta entre la lectura y el `UPDATE`.
 
-**Solución.** [`MatriculaCommandService`](Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java) abre una transacción y bloquea con `SELECT … FOR UPDATE`, **siempre en el orden estudiante → sección**. El bloqueo de la sección serializa el consumo de cupo, el del estudiante serializa sus créditos y horarios, y el orden fijo evita interbloqueos. El `CHECK` de la tabla `seccion` actúa como última barrera.
+**Solución.** [`MatriculaCommandService`](../../Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java) abre una transacción y bloquea con `SELECT … FOR UPDATE`, **siempre en el orden estudiante → sección**. El bloqueo de la sección serializa el consumo de cupo, el del estudiante serializa sus créditos y horarios, y el orden fijo evita interbloqueos. El `CHECK` de la tabla `seccion` actúa como última barrera.
 
 **Evidencia.** `ultimoCupoTieneUnSoloGanador`, `solicitudesDelMismoEstudianteRespetanElHorario` y `solicitudesDelMismoEstudianteRespetanLosCreditos`, en H2 y PostgreSQL.
 
@@ -157,7 +157,7 @@ El proyecto se publica bajo Apache 2.0 ([`LICENSE`](LICENSE)). Las dependencias 
 
 | Límite | Valor | Dónde |
 |---|---|---|
-| Espera por un bloqueo de fila (PostgreSQL) | 5 s | `SET lock_timeout` en [`application-postgres.properties`](Prototipo/src/main/resources/application-postgres.properties) |
+| Espera por un bloqueo de fila (PostgreSQL) | 5 s | `SET lock_timeout` en [`application-postgres.properties`](../../Prototipo/src/main/resources/application-postgres.properties) |
 | Duración de la transacción de matrícula | 10 s | `@Transactional(timeout = 10)` |
 | Obtener una conexión del pool | 5 s (pool de 20) | `spring.datasource.hikari.*` |
 | Llamada al servicio externo | 2 s, fuera de la transacción | `resiliencia.verificacion.timeout` |
@@ -172,7 +172,7 @@ Al vencer un límite, `MatriculaController` captura la `TransientDataAccessExcep
 
 ### 6.1 Diseño por contrato
 
-Los contratos están escritos en el código (Javadoc `Pre`/`Post`/invariantes) y se hacen cumplir con excepciones de dominio, no con `assert` (que puede desactivarse en producción). El detalle está en [`Prototipo/docs/contratos-matricula-y-concurrencia.md`](Prototipo/docs/contratos-matricula-y-concurrencia.md).
+Los contratos están escritos en el código (Javadoc `Pre`/`Post`/invariantes) y se hacen cumplir con excepciones de dominio, no con `assert` (que puede desactivarse en producción). El detalle está en [`../tecnica/contratos-matricula-y-concurrencia.md`](../tecnica/contratos-matricula-y-concurrencia.md).
 
 | Componente | Precondición | Postcondición | Invariante |
 |---|---|---|---|
@@ -320,7 +320,7 @@ Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
-Las capturas están en [`docs/evidencias/`](docs/evidencias/). No se generó porcentaje de cobertura ni prueba de carga.
+Las capturas están en [`../evidencias/`](../evidencias/). No se generó porcentaje de cobertura ni prueba de carga.
 
 ---
 
