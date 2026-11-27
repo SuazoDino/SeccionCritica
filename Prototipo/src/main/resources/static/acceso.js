@@ -34,3 +34,9 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) window.location.reload();
 });
 
+
+// Los avisos del login llegan en la dirección (?error, ?expirada, ?salida...). Una vez mostrados se quitan
+// de la barra de direcciones para que recargar la página no los repita.
+if (location.pathname.endsWith('/login') && location.search) {
+  history.replaceState(null, '', location.pathname);
+}

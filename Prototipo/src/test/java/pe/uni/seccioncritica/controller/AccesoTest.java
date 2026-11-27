@@ -165,6 +165,32 @@ class AccesoTest {
                 .andExpect(content().string(containsString("El enlace ya no es válido")));
     }
 
+    /** Cookie de una sesión que ya no existe, como tras reiniciar el servidor. */
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor cookieVieja() {
+        return r -> {
+            r.setRequestedSessionId("sesion-que-ya-no-existe");
+            r.setRequestedSessionIdValid(false);
+            return r;
+        };
+    }
+
+    @Test
+    void conUnaCookieViejaLasPaginasPublicasCarganSinAviso() throws Exception {
+        mvc.perform(get("/login").with(cookieVieja())).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/restablecer?token=abc").with(cookieVieja()))
+                .andExpect(redirectedUrl("/restablecer?token=abc"));
+        mvc.perform(get("/activar").with(cookieVieja())).andExpect(redirectedUrl("/activar"));
+    }
+
+    @Test
+    void conUnaCookieViejaElPortalAvisaQueLaSesionExpiro() throws Exception {
+        mvc.perform(get("/oferta").with(cookieVieja())).andExpect(redirectedUrl("/login?expirada"));
+        // El formulario quedó abierto y la sesión venció: su token CSRF vivía en la sesión vieja.
+        mvc.perform(post("/login").with(cookieVieja())
+                        .param("codigo", "20230001A").param("clave", "Matricula2026").param("_csrf", "token-de-la-sesion-vieja"))
+                .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?expirada"));
+    }
+
     @Test
     void cuentaSinActivarSeActivaConElEnlace() throws Exception {
         // Ni siquiera la contraseña de demostración sirve: la cuenta no tiene contraseña todavía.

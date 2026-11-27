@@ -40,7 +40,7 @@ public class SeguridadConfig {
                         .key(claveRecordarme.isBlank() ? UUID.randomUUID().toString() : claveRecordarme)
                         .rememberMeParameter("recordarme")
                         .tokenValiditySeconds(7 * 24 * 60 * 60))
-                .sessionManagement(s -> s.invalidSessionUrl("/login?expirada"))
+                .sessionManagement(s -> s.invalidSessionStrategy(new SesionVencida()))
                 .logout(l -> l.logoutSuccessUrl("/login?salida").deleteCookies("JSESSIONID"))
                 // El enlace de recuperación lleva el token en la URL: no debe filtrarse a otros sitios.
                 .headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicy.SAME_ORIGIN)));
