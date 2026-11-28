@@ -71,6 +71,13 @@ La especificación de contratos, invariantes y evidencia de concurrencia está e
 [`../docs/tecnica/contratos-matricula-y-concurrencia.md`](../docs/tecnica/contratos-matricula-y-concurrencia.md). El análisis del árbol Maven,
 licencias y auditoría OWASP está en [`../docs/tecnica/analisis-dependencias.md`](../docs/tecnica/analisis-dependencias.md).
 
+Complejidad ciclomática (PMD) e Índice de Mantenibilidad por método. El análisis y las cifras están en [`../docs/informes/semana12-refactorizacion-y-calidad.md`](../docs/informes/semana12-refactorizacion-y-calidad.md):
+
+```powershell
+.\mvnw.cmd -f metricas/pom.xml pmd:pmd
+python metricas/mantenibilidad.py metricas/target/pmd.xml
+```
+
 Para generar el árbol y ejecutar la auditoría bajo demanda:
 
 ```powershell

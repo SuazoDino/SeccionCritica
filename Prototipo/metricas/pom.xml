@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Proyecto auxiliar para medir la complejidad ciclomática (McCabe) de TODOS los métodos con PMD.
+  No forma parte de la build de la aplicación. Uso, desde Prototipo/:
+    ./mvnw -f metricas/pom.xml pmd:pmd
+    python3 metricas/mantenibilidad.py metricas/target/pmd.xml
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>pe.uni</groupId>
+    <artifactId>seccion-critica-metricas</artifactId>
+    <version>1</version>
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+    <build>
+        <sourceDirectory>${project.basedir}/../src/main/java</sourceDirectory>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-pmd-plugin</artifactId>
+                <version>3.26.0</version>
+                <configuration>
+                    <rulesets>
+                        <ruleset>${project.basedir}/mccabe.xml</ruleset>
+                    </rulesets>
+                    <format>xml</format>
+                    <targetJdk>21</targetJdk>
+                    <linkXRef>false</linkXRef>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

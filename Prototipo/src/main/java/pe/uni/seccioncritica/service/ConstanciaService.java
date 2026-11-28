@@ -8,6 +8,7 @@ import java.io.ByteArrayOutputStream;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
@@ -21,7 +22,9 @@ import org.openpdf.text.pdf.PdfWriter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.exception.DatosInvalidosException;
+import pe.uni.seccioncritica.model.Estudiante;
 import pe.uni.seccioncritica.model.EventoAgenda;
+import pe.uni.seccioncritica.model.Inscripcion;
 import pe.uni.seccioncritica.model.Movimiento;
 
 /** Constancia de matrícula en PDF con los cursos, secciones, horarios y créditos vigentes. */
@@ -48,8 +51,7 @@ public class ConstanciaService {
         var inscripciones = matricula.inscripciones(estudianteId);
         if (inscripciones.isEmpty())
             throw new DatosInvalidosException("Aún no tienes matrículas: la constancia se emite cuando confirmas al menos un curso.");
-        var horarios = matricula.agenda(estudianteId).stream()
-                .collect(groupingBy(EventoAgenda::codigo));
+        var horarios = matricula.agenda(estudianteId).stream().collect(groupingBy(EventoAgenda::codigo));
         int creditos = matricula.creditos(estudianteId);
 
         var salida = new ByteArrayOutputStream();
@@ -58,11 +60,24 @@ public class ConstanciaService {
         documento.addTitle("Constancia de matrícula " + calendario.periodo() + " · " + estudiante.codigo());
         documento.addAuthor("Sección Crítica");
         documento.open();
+        encabezado(documento);
+        documento.add(datosDelEstudiante(estudiante, creditos));
+        documento.add(tablaDeCursos(inscripciones, horarios, creditos));
+        documento.add(espaciado(new Paragraph(
+                "Esta constancia refleja las matrículas vigentes al momento de su emisión. Un retiro posterior la deja "
+                        + "sin efecto para ese curso; emite una nueva desde el portal cuando la necesites.",
+                fuente(8, Font.NORMAL, GRIS)), 28, 0));
+        documento.close();
+        return salida.toByteArray();
+    }
 
+    private void encabezado(Document documento) {
         documento.add(new Paragraph("SECCIÓN CRÍTICA", fuente(10, Font.BOLD, VERDE)));
         documento.add(espaciado(new Paragraph("Constancia de matrícula", fuente(22, Font.BOLD, TINTA)), 4, 2));
         documento.add(new Paragraph("Período académico " + calendario.periodo(), fuente(11, Font.NORMAL, GRIS)));
+    }
 
+    private static PdfPTable datosDelEstudiante(Estudiante estudiante, int creditos) {
         var datos = new PdfPTable(new float[]{1.3f, 3f});
         datos.setWidthPercentage(100);
         datos.setSpacingBefore(20);
@@ -70,8 +85,11 @@ public class ConstanciaService {
         fila(datos, "Código", estudiante.codigo());
         fila(datos, "Créditos matriculados", creditos + " de " + estudiante.maxCreditos() + " permitidos");
         fila(datos, "Fecha de emisión", ZonedDateTime.now(Movimiento.ZONA).format(EMISION) + " (hora de Lima)");
-        documento.add(datos);
+        return datos;
+    }
 
+    private static PdfPTable tablaDeCursos(List<Inscripcion> inscripciones, Map<String, List<EventoAgenda>> horarios,
+                                           int creditos) {
         var tabla = new PdfPTable(new float[]{1.1f, 2.6f, 0.9f, 3.2f, 0.9f});
         tabla.setWidthPercentage(100);
         tabla.setSpacingBefore(24);
@@ -81,32 +99,30 @@ public class ConstanciaService {
             celda.setBackgroundColor(VERDE);
             tabla.addCell(celda);
         }
-        for (var i : inscripciones) {
-            tabla.addCell(celda(i.codigo(), fuente(9, Font.BOLD, TINTA)));
-            tabla.addCell(celda(i.curso(), fuente(9, Font.NORMAL, TINTA)));
-            tabla.addCell(celda(i.seccion(), fuente(9, Font.NORMAL, TINTA)));
-            tabla.addCell(celda(horarios.getOrDefault(i.codigo(), List.of()).stream()
-                    .map(h -> h.tipo().etiqueta() + ": " + h.horario()).collect(joining("\n")), fuente(8, Font.NORMAL, TINTA)));
-            var cred = celda(String.valueOf(i.creditos()), fuente(9, Font.NORMAL, TINTA));
-            cred.setHorizontalAlignment(Element.ALIGN_CENTER);
-            tabla.addCell(cred);
-        }
+        for (var i : inscripciones) filaDeCurso(tabla, i, horarios.getOrDefault(i.codigo(), List.of()));
         var total = celda("Total de créditos", fuente(9, Font.BOLD, TINTA));
         total.setColspan(4);
         total.setBackgroundColor(FONDO);
         tabla.addCell(total);
-        var suma = celda(String.valueOf(creditos), fuente(9, Font.BOLD, TINTA));
-        suma.setHorizontalAlignment(Element.ALIGN_CENTER);
+        var suma = centrada(String.valueOf(creditos), fuente(9, Font.BOLD, TINTA));
         suma.setBackgroundColor(FONDO);
         tabla.addCell(suma);
-        documento.add(tabla);
+        return tabla;
+    }
 
-        documento.add(espaciado(new Paragraph(
-                "Esta constancia refleja las matrículas vigentes al momento de su emisión. Un retiro posterior la deja "
-                        + "sin efecto para ese curso; emite una nueva desde el portal cuando la necesites.",
-                fuente(8, Font.NORMAL, GRIS)), 28, 0));
-        documento.close();
-        return salida.toByteArray();
+    private static void filaDeCurso(PdfPTable tabla, Inscripcion inscripcion, List<EventoAgenda> sesiones) {
+        tabla.addCell(celda(inscripcion.codigo(), fuente(9, Font.BOLD, TINTA)));
+        tabla.addCell(celda(inscripcion.curso(), fuente(9, Font.NORMAL, TINTA)));
+        tabla.addCell(celda(inscripcion.seccion(), fuente(9, Font.NORMAL, TINTA)));
+        tabla.addCell(celda(sesiones.stream().map(h -> h.tipo().etiqueta() + ": " + h.horario()).collect(joining("\n")),
+                fuente(8, Font.NORMAL, TINTA)));
+        tabla.addCell(centrada(String.valueOf(inscripcion.creditos()), fuente(9, Font.NORMAL, TINTA)));
+    }
+
+    private static PdfPCell centrada(String texto, Font fuente) {
+        var celda = celda(texto, fuente);
+        celda.setHorizontalAlignment(Element.ALIGN_CENTER);
+        return celda;
     }
 
     private static Font fuente(float tamano, int estilo, Color color) {
