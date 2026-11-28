@@ -70,6 +70,15 @@ class ReglasMatriculaTest {
     }
 
     @Test
+    void llegarExactamenteAlMaximoDeCreditosEstaPermitido() {
+        // Luis tiene 8 de máximo: con 4 matriculados, un curso de 4 lo deja justo en 8 (permitido); uno de 5, no.
+        var conCuatro = contexto(Set.of(), Map.of(), 4, List.of());
+        assertTrue(reglas.primero(pedir(conCuatro, PROGRAMACION, LIBRE, List.of(), 0, Origen.DIRECTA)).isEmpty());
+        assertEquals("Necesitas 5 créditos y te quedan 4.",
+                reglas.primero(pedir(conCuatro, CONSTRUCCION, LIBRE, List.of(), 0, Origen.DIRECTA)).orElseThrow().motivo());
+    }
+
+    @Test
     void unaSeccionPorCursoDistingueLaPropiaDeOtra() {
         var inscrito = contexto(Set.of(), Map.of(1L, new Inscripcion(10, "A", "CC101", "Programación I", 4, 1)), 4, List.of());
         assertEquals(EstadoSeccion.MATRICULADO, reglas.primero(pedir(inscrito, PROGRAMACION, LIBRE, List.of(), 0, Origen.DIRECTA)).orElseThrow().estado());

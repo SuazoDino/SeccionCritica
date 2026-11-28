@@ -105,8 +105,10 @@ class StranglerFigVerificacionTest {
         enrutado.verificar(77);     // 77 % 100 ≥ 50 → al simulado
         assertEquals(1, llamadas.get());
         assertThrows(EstudianteNoHabilitadoException.class, () -> enrutado.verificar(2));
-        assertThrows(IllegalStateException.class,
-                () -> new VerificadorEnrutado(demo, new VerificadorAcademicoHttp("", Duration.ofSeconds(1)), 10),
+        var sinUrl = new VerificadorAcademicoHttp("", Duration.ofSeconds(1));
+        assertThrows(IllegalStateException.class, () -> new VerificadorEnrutado(demo, sinUrl, 10),
                 "no se puede pasar a T2 sin URL del sistema real");
+        assertThrows(IllegalStateException.class, () -> new VerificadorEnrutado(demo, sinUrl, 1), "ni con el 1 %");
+        assertDoesNotThrow(() -> new VerificadorEnrutado(demo, sinUrl, 0), "en T1 la URL no hace falta");
     }
 }
