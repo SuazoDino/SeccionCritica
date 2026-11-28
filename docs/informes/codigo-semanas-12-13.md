@@ -3,7 +3,7 @@
 **SW707 Construcción de Software II · Universidad Nacional de Ingeniería (FIIS)**
 **Integrantes:** Suazo Zanabria Dino · Chavez Oliva Carlos
 
-Este documento reúne el **código fuente real del repositorio** para cada técnica aplicada de las **Semanas 12 y 13**, acompañado de la explicación de **qué problema resolvía**, **cómo funciona** y **qué impacto medible tuvo** en Sección Crítica v1.1. El resumen ejecutivo y las tablas comparativas completas también están en [`semanas-12-13-calidad-y-verificacion.md`](semanas-12-13-calidad-y-verificacion.md).
+Este documento reúne el **código fuente real del repositorio** para cada técnica aplicada de las **Semanas 12 y 13**, acompañado de la explicación de **qué problema resolvía**, **cómo funciona** y **qué impacto medible tuvo** en Sección Crítica v1.1. Cada técnica muestra la **versión antes** (tomada del historial de git, commit indicado) y la **versión después** (código actual). El resumen ejecutivo y las tablas comparativas completas también están en [`semanas-12-13-calidad-y-verificacion.md`](semanas-12-13-calidad-y-verificacion.md).
 
 ---
 
@@ -19,6 +19,68 @@ Este documento reúne el **código fuente real del repositorio** para cada técn
   - Cada regla devuelve un `Optional<Impedimento>`: si está vacío, la regla se cumple; si tiene valor, trae tanto el mensaje para la pantalla (`estado`, `motivo`) como la excepción para la transacción (`excepcion`).
   - `ReglasMatricula` centraliza la lista única de 7 reglas y la comparten la matrícula, la lista de espera y la pantalla de oferta.
 - **Resultado medido:** La complejidad total de `MatriculaCommandService` cayó de **52 a 29**, cada regla tiene McCabe entre **2 y 5**, se pudo agregar `DentroDelPlazo` sin tocar código existente y cada regla se prueba en ~1 ms sin base de datos.
+
+#### ❌ Versión antes (commit `f2d07a8`): reglas como cadena de `if → throw`, duplicadas en dos clases
+`MatriculaCommandService.java` — las reglas del backend:
+
+```java
+private void verificarReglas(Estudiante estudiante, Seccion seccion, Curso curso) {
+    verificarNoCursado(estudiante, curso);
+    if (seccion.agotada()) throw new CupoNoDisponibleException();
+    verificarReglasAcademicas(estudiante, seccion, curso);
+}
+
+private void verificarNoCursado(Estudiante estudiante, Curso curso) {
+    if (estudiantes.aprobo(estudiante.id(), curso.id()))
+        throw new MatriculaRechazadaException("Ya aprobaste este curso; no puedes volver a matricularte.");
+    if (matriculas.matriculadoEnCurso(estudiante.id(), curso.id()))
+        throw new MatriculaRechazadaException("Ya estás matriculado en una sección de este curso.");
+}
+
+private void verificarReglasAcademicas(Estudiante estudiante, Seccion seccion, Curso curso) {
+    long id = estudiante.id();
+    if (curso.tienePrerrequisito() && !estudiantes.aprobo(id, curso.prerrequisito()))
+        throw new PrerrequisitoNoCumplidoException();
+    if (matriculas.creditos(id) + curso.creditos() > estudiante.maxCreditos())
+        throw new CreditosExcedidosException();
+    validarHorario(curso, secciones.sesiones(seccion.id()), matriculas.agenda(id));
+}
+```
+
+`MatriculaService.java` — **las mismas reglas copiadas otra vez** para la pantalla de oferta (cirugía de escopeta: cambiar una regla obligaba a tocar los dos archivos):
+
+```java
+private static SeccionOferta evaluar(Curso curso, Seccion seccion, List<Sesion> sesiones, int enEspera,
+                                     Integer posicion, ContextoOferta ctx) {
+    EstadoSeccion estado;
+    String motivo = null;
+    if (ctx.seccionesInscritas().contains(seccion.id())) {
+        estado = EstadoSeccion.MATRICULADO;
+    } else if (ctx.seccionPorCurso().containsKey(curso.codigo())) {
+        estado = EstadoSeccion.OTRA_SECCION;
+        motivo = "Ya estás en la sección " + ctx.seccionPorCurso().get(curso.codigo()) + ".";
+    } else if (posicion != null) {
+        estado = EstadoSeccion.EN_ESPERA;
+    } else if (curso.creditos() > ctx.creditosLibres()) {
+        estado = EstadoSeccion.EXCEDE_CREDITOS;
+        motivo = "Necesitas " + curso.creditos() + " créditos y te quedan " + Math.max(0, ctx.creditosLibres()) + ".";
+    } else {
+        var cruce = sesiones.stream().flatMap(n -> ctx.agenda().stream().filter(n::cruzaPracticaCon)).findFirst();
+        if (cruce.isPresent()) {
+            estado = EstadoSeccion.CRUCE;
+            motivo = "Su práctica cruza con la de " + cruce.get().curso() + " (" + cruce.get().horario() + ").";
+        } else {
+            boolean abierta = !seccion.agotada() && enEspera == 0;
+            estado = abierta ? EstadoSeccion.DISPONIBLE : EstadoSeccion.LLENA;
+        }
+    }
+    return new SeccionOferta(seccion, sesiones, enEspera, posicion, estado, motivo);
+}
+```
+
+> Nótese que la oferta **no revisaba el prerrequisito**: la pantalla podía mostrar «Disponible» y luego el servidor rechazar la matrícula. Es justo el riesgo de tener la lógica duplicada.
+
+#### ✅ Versión después (commit `88604fb`)
 
 #### 1.1 Interfaz y objetos de contrato
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/ReglaMatricula.java`
@@ -173,7 +235,25 @@ public class ReglasMatricula {
 ```
 
 #### 1.4 Uso limpio en `MatriculaCommandService.matricular`
-En lugar de 6 bloques `if → throw`, el comando solo bloquea en orden fijo (`estudiante → sección`), arma la solicitud, exige las reglas e inscribe:
+
+**❌ Antes:** las reglas se llamaban por un método propio y la regla de «no saltarse la lista de espera» quedaba suelta en el comando:
+
+```java
+@Transactional(timeout = 10)
+void matricular(long estudianteId, long seccionId) {
+    var estudiante = bloquearEstudiante(estudianteId);
+    var seccion = secciones.bloquear(seccionId)
+            .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
+    var curso = curso(seccion);
+    verificarReglas(estudiante, seccion, curso);
+    if (esperas.hayEspera(seccionId))
+        throw new CupoNoDisponibleException(
+                "Las vacantes de esta sección están reservadas para su lista de espera. Únete a la fila.");
+    inscribir(estudianteId, seccion, curso, Accion.MATRICULA, null);
+}
+```
+
+**✅ Después:** el comando solo bloquea en orden fijo (`estudiante → sección`), arma la solicitud, exige las reglas (la de la fila ahora vive dentro de `CupoDisponible`) e inscribe:
 
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java`
 
@@ -193,6 +273,24 @@ void matricular(long estudianteId, long seccionId) {
 - **Explicación (`CuentaService.validar`):** PMD detectó McCabe = **11** (zona de riesgo) por la cadena de `if` de validación de contraseñas. Al mover los requisitos a una lista de predicados (`REGLAS_CLAVE`), el método solo recorre datos y su McCabe bajó a **7** (sano).
 - **Explicación (`NuevaSeccion`):** Crear una sección desde el panel de administración exigía **9 parámetros sueltos** (*Primitive Obsession*). Agruparlos en un `record` deja firmas de un solo parámetro y permite el enlace automático con `@ModelAttribute`.
 
+**❌ Antes (commit `82de908`, McCabe = 11):**
+
+```java
+private static void validar(String clave, String confirmacion) {
+    if (clave == null || clave.length() < 8)
+        throw new ClaveInvalidaException("La contraseña debe tener al menos 8 caracteres.");
+    // BCrypt ignora lo que pasa de 72 bytes; se rechaza para que la contraseña completa cuente.
+    if (clave.getBytes(StandardCharsets.UTF_8).length > 72)
+        throw new ClaveInvalidaException("La contraseña es demasiado larga (máximo 72 caracteres).");
+    if (clave.chars().noneMatch(Character::isLetter) || clave.chars().noneMatch(Character::isDigit))
+        throw new ClaveInvalidaException("La contraseña debe combinar letras y números.");
+    if (!clave.equals(confirmacion))
+        throw new ClaveInvalidaException("Las contraseñas no coinciden.");
+}
+```
+
+**✅ Después (commit `5b5e52e`, McCabe = 7):**
+
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/CuentaService.java`
 
 ```java
@@ -211,7 +309,7 @@ private static void validar(String clave, String confirmacion) {
 }
 ```
 
-`Prototipo/src/main/java/pe/uni/seccioncritica/model/NuevaSeccion.java`
+`Prototipo/src/main/java/pe/uni/seccioncritica/model/NuevaSeccion.java` *(este `record` se creó junto con el panel de administración, commit `4e7f1ff`; no hay versión anterior en git: la firma de 9 parámetros sueltos fue la alternativa que se evitó)*
 
 ```java
 package pe.uni.seccioncritica.model;
@@ -230,6 +328,84 @@ public record NuevaSeccion(Long cursoId, String nombre, Integer cupo,
 - **Qué problema resolvía:** `ConstanciaService.generar` tenía McCabe = **5** (aparentemente sano según McCabe), pero medía **61 líneas** mezclando apertura del PDF, cabecera, tabla de datos del alumno, tabla de cursos y totales. El **MI** sí lo detectó en zona baja (**58,3**, por debajo de 65) porque pondera también LOC y volumen de Halstead.
 - **Cómo funciona la solución:** Se extrajeron métodos privados con una sola responsabilidad (`encabezado`, `datosDelEstudiante`, `tablaDeCursos`, `filaDeCurso`), dejando a `generar` legible como un índice de alto nivel.
 - **Resultado medido:** `generar` bajó de **61 a 23 líneas** y su MI subió de **58,3 a 81,9**.
+
+#### ❌ Versión antes (commit `a4693e4`): un solo método de 61 líneas, MI = 58,3
+
+```java
+@Transactional(readOnly = true)
+public byte[] generar(long estudianteId) {
+    var estudiante = matricula.estudiante(estudianteId);
+    var inscripciones = matricula.inscripciones(estudianteId);
+    if (inscripciones.isEmpty())
+        throw new DatosInvalidosException("Aún no tienes matrículas: la constancia se emite cuando confirmas al menos un curso.");
+    var horarios = matricula.agenda(estudianteId).stream()
+            .collect(groupingBy(EventoAgenda::codigo));
+    int creditos = matricula.creditos(estudianteId);
+
+    var salida = new ByteArrayOutputStream();
+    var documento = new Document(PageSize.A4, 54, 54, 60, 54);
+    PdfWriter.getInstance(documento, salida);
+    documento.addTitle("Constancia de matrícula " + calendario.periodo() + " · " + estudiante.codigo());
+    documento.addAuthor("Sección Crítica");
+    documento.open();
+
+    // --- encabezado ---
+    documento.add(new Paragraph("SECCIÓN CRÍTICA", fuente(10, Font.BOLD, VERDE)));
+    documento.add(espaciado(new Paragraph("Constancia de matrícula", fuente(22, Font.BOLD, TINTA)), 4, 2));
+    documento.add(new Paragraph("Período académico " + calendario.periodo(), fuente(11, Font.NORMAL, GRIS)));
+
+    // --- datos del estudiante ---
+    var datos = new PdfPTable(new float[]{1.3f, 3f});
+    datos.setWidthPercentage(100);
+    datos.setSpacingBefore(20);
+    fila(datos, "Estudiante", estudiante.nombre());
+    fila(datos, "Código", estudiante.codigo());
+    fila(datos, "Créditos matriculados", creditos + " de " + estudiante.maxCreditos() + " permitidos");
+    fila(datos, "Fecha de emisión", ZonedDateTime.now(Movimiento.ZONA).format(EMISION) + " (hora de Lima)");
+    documento.add(datos);
+
+    // --- tabla de cursos ---
+    var tabla = new PdfPTable(new float[]{1.1f, 2.6f, 0.9f, 3.2f, 0.9f});
+    tabla.setWidthPercentage(100);
+    tabla.setSpacingBefore(24);
+    tabla.setHeaderRows(1);
+    for (var titulo : List.of("Código", "Curso", "Sección", "Horario", "Créditos")) {
+        var celda = celda(titulo, fuente(9, Font.BOLD, Color.WHITE));
+        celda.setBackgroundColor(VERDE);
+        tabla.addCell(celda);
+    }
+    for (var i : inscripciones) {
+        tabla.addCell(celda(i.codigo(), fuente(9, Font.BOLD, TINTA)));
+        tabla.addCell(celda(i.curso(), fuente(9, Font.NORMAL, TINTA)));
+        tabla.addCell(celda(i.seccion(), fuente(9, Font.NORMAL, TINTA)));
+        tabla.addCell(celda(horarios.getOrDefault(i.codigo(), List.of()).stream()
+                .map(h -> h.tipo().etiqueta() + ": " + h.horario()).collect(joining("\n")), fuente(8, Font.NORMAL, TINTA)));
+        var cred = celda(String.valueOf(i.creditos()), fuente(9, Font.NORMAL, TINTA));
+        cred.setHorizontalAlignment(Element.ALIGN_CENTER);
+        tabla.addCell(cred);
+    }
+    var total = celda("Total de créditos", fuente(9, Font.BOLD, TINTA));
+    total.setColspan(4);
+    total.setBackgroundColor(FONDO);
+    tabla.addCell(total);
+    var suma = celda(String.valueOf(creditos), fuente(9, Font.BOLD, TINTA));
+    suma.setHorizontalAlignment(Element.ALIGN_CENTER);
+    suma.setBackgroundColor(FONDO);
+    tabla.addCell(suma);
+    documento.add(tabla);
+
+    documento.add(espaciado(new Paragraph(
+            "Esta constancia refleja las matrículas vigentes al momento de su emisión. Un retiro posterior la deja "
+                    + "sin efecto para ese curso; emite una nueva desde el portal cuando la necesites.",
+            fuente(8, Font.NORMAL, GRIS)), 28, 0));
+    documento.close();
+    return salida.toByteArray();
+}
+```
+
+> Los comentarios `// ---` se agregaron aquí solo para marcar los bloques que luego se extrajeron; en el código original no estaban.
+
+#### ✅ Versión después (commit `f2d07a8`): `generar` de 23 líneas, MI = 81,9
 
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/ConstanciaService.java`
 
@@ -313,6 +489,42 @@ private static PdfPTable tablaDeCursos(List<Inscripcion> inscripciones, Map<Stri
   - Con `100` (**T3**), todo pasa al sistema real sin recompilar ni tocar código.
   - En `VerificadorAcademicoHttp`, un rechazo de negocio (`habilitado=false`) lanza `EstudianteNoHabilitadoException` para que el circuit breaker **no** lo confunda con una caída de red.
 
+#### ❌ Versión antes (commit `f2d07a8`): una sola implementación simulada, sin forma de migrar gradualmente
+`VerificacionAcademicaService` recibía directamente el único `VerificadorAcademico` que existía:
+
+```java
+@Component
+class VerificadorAcademicoDemo implements VerificadorAcademico {
+    private final String modo;
+    private final Duration latencia;
+
+    VerificadorAcademicoDemo(
+            @Value("${demo.verificacion-academica.modo:ok}") String modo,
+            @Value("${demo.verificacion-academica.latencia:0ms}") Duration latencia) {
+        this.modo = modo;
+        this.latencia = latencia;
+    }
+
+    @Override
+    public void verificar(long estudianteId) {
+        if (!latencia.isZero()) {
+            try {
+                Thread.sleep(latencia.toMillis());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Verificación interrumpida", e);
+            }
+        }
+        if ("fallo".equalsIgnoreCase(modo)) {
+            throw new IllegalStateException("Falla simulada del verificador académico");
+        }
+    }
+}
+```
+
+> Para pasar al sistema real habría que reemplazar esta clase de golpe (*Big Bang*): todos los alumnos cambiarían a la vez y un fallo afectaría a toda la matrícula.
+
+#### ✅ Versión después (commit `88604fb`): fachada que reparte entre el simulado y el HTTP real
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/VerificadorEnrutado.java`
 
 ```java
@@ -394,6 +606,10 @@ class VerificadorAcademicoHttp implements VerificadorAcademico {
 - **Tema de la PPT (Semana 12, Diap. 2 y 7):** Prevenir *Couplers* (fronteras mal definidas) mediante análisis estructural automatizado en el pipeline.
 - **Cómo funciona este código:** ArchUnit inspecciona el bytecode compilado en cada `mvnw verify`. Si alguien hace que un controlador llame directo a un repositorio o use JDBC, si `model` importa algo de Spring, o si aparece una dependencia circular entre paquetes, **la build falla automáticamente**.
 
+**❌ Antes:** las capas solo se respetaban por convención; nada impedía que un controlador importara un repositorio.
+
+**✅ Después (commit `2ccf669`):**
+
 `Prototipo/src/test/java/pe/uni/seccioncritica/arquitectura/ArquitecturaTest.java`
 
 ```java
@@ -472,6 +688,10 @@ class ArquitecturaTest {
 - **Tema de la PPT (Semana 12, Diap. 5 y 7):** Integración continua con bloqueo automático mediante *Quality Gates* para que ningún código degradado llegue a `main`.
 - **Cómo funciona este código:** En cada `push` o `pull_request`, GitHub Actions ejecuta las **111 pruebas** (incluido PostgreSQL 17 vía Testcontainers), las 5 reglas de ArchUnit, los umbrales de JaCoCo (líneas ≥ 85 %, ramas ≥ 75 %) y, si existe `SONAR_TOKEN`, espera el veredicto de la puerta de calidad de SonarCloud (`-Dsonar.qualitygate.wait=true`).
 
+**❌ Antes:** no había pipeline; las pruebas se corrían a mano en la máquina de cada integrante.
+
+**✅ Después (commits `2ccf669` y `88604fb`):**
+
 `.github/workflows/ci.yml`
 
 ```yaml
@@ -518,6 +738,10 @@ jobs:
   - `cambiarLaClaveGuardaElHashYAvisaUnaSolaVez` ejecuta el servicio (**Act**) y verifica tanto el estado guardado (`verify(cuentas).cambiarClave(...)`) como el comportamiento exacto (`verify(notificador, times(1)).avisarCambioDeClave(ANA)` y `verifyNoMoreInteractions`).
   - `conLaClaveActualIncorrectaNoSeTocaNadaNiSeAvisa` valida el caso negativo: ante error, **cero** escrituras y **cero** correos (`verifyNoInteractions`).
   - `laRecuperacionEnviaUnEnlaceConElDominioConfigurado` fue agregada tras correr PIT: verifica que dos enlaces consecutivos sean distintos y de 43 caracteres Base64-URL, matando el mutante crítico donde PIT borraba `SecureRandom.nextBytes`.
+
+**❌ Antes:** `CuentaService` no tenía prueba unitaria propia; solo se ejercitaba de forma indirecta en pruebas de controlador que levantan Spring y la base H2 (lentas y sin verificar si el correo se enviaba una o dos veces).
+
+**✅ Después (commit `1ab1b5e`):**
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/CuentaServiceTest.java`
 
@@ -585,6 +809,10 @@ class CuentaServiceTest {
   - `new ReglasMatricula((ReglaMatricula) null)` usa un **Dummy** porque esas pruebas no evalúan fechas.
   - `llegarExactamenteAlMaximoDeCreditosEstaPermitido` prueba el borde exacto (`4 + 4 == 8` permitido vs `4 + 5 > 8` rechazado), matando el mutante de PIT que cambiaba `<=` por `<` en `LimiteDeCreditos`.
   - `elPlazoDeMatriculaSeAplicaSoloSiSeConfigura` inyecta un `Clock.fixed` para garantizar que la prueba dé el mismo resultado hoy o dentro de 5 años.
+
+**❌ Antes (commit `88604fb`):** `ReglasMatriculaTest` tenía 6 pruebas, pero ninguna probaba el borde exacto de créditos, por eso PIT pudo cambiar `<=` por `<` en `LimiteDeCreditos` sin que nada fallara.
+
+**✅ Después (commit `1ab1b5e`):** se agregó la prueba del borde:
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/reglas/ReglasMatriculaTest.java`
 
@@ -721,6 +949,35 @@ void elRetiroNoEsperaAlCandidatoOcupadoYNoHayInterbloqueo() throws Exception {
 ```
 
 #### 9.2 Solución GREEN en repositorio y comando
+
+**❌ Antes (commit `4e7f1ff`):** se bloqueaba al candidato con `bloquearEstudiante`, que **espera** si otra transacción lo tiene; con la sección ya bloqueada, el orden se invertía y había interbloqueo:
+
+```java
+private List<Long> asignarDesdeEspera(long seccionId) {
+    var asignados = new ArrayList<Long>();
+    while (true) {
+        var seccion = secciones.bloquear(seccionId).orElseThrow();
+        if (seccion.agotada()) break;
+        var siguiente = esperas.primero(seccionId);
+        if (siguiente.isEmpty()) break;
+        long candidato = siguiente.get();
+        var estudiante = bloquearEstudiante(candidato);   // ⚠ espera: sección → estudiante (orden invertido)
+        esperas.quitar(candidato, seccionId);
+        var curso = curso(seccion);
+        try {
+            verificarReglas(estudiante, seccion, curso);
+            inscribir(candidato, seccion, curso, Accion.ASIGNADA, null);
+            asignados.add(candidato);
+        } catch (MatriculaRechazadaException e) {
+            historial.registrar(candidato, seccionId, Accion.DESCARTADA, e.getMessage());
+        }
+    }
+    return asignados;
+}
+```
+
+**✅ Después (commit `1b4be6a`):**
+
 `Prototipo/src/main/java/pe/uni/seccioncritica/repository/EstudianteRepository.java`
 
 ```java
@@ -799,6 +1056,20 @@ void laOfertaAnticipaPorQueNoPuedesMatricularte() {
 
 #### 10.1 Configuración Maven (`Prototipo/pom.xml`)
 
+**❌ Antes (commit `88604fb`):** JaCoCo solo exigía cobertura de **líneas** y no había PIT, así que el 94,8 % daba una falsa seguridad:
+
+```xml
+<limits>
+    <limit>
+        <counter>LINE</counter>
+        <value>COVEREDRATIO</value>
+        <minimum>${cobertura.minima}</minimum>
+    </limit>
+</limits>
+```
+
+**✅ Después (commit `1ab1b5e`):** se suma el mínimo de **ramas** y el plugin de mutación:
+
 ```xml
 <!-- Umbrales exigidos automáticamente en `mvnw verify` (JaCoCo) -->
 <plugin>
@@ -859,6 +1130,9 @@ void laOfertaAnticipaPorQueNoPuedesMatricularte() {
 ```
 
 #### 10.2 Pruebas unitarias de casos límite que eliminaron mutantes sobrevivientes de PIT
+
+**❌ Antes:** no existía `ModeloTest`; `BloqueHorario.cruzaPracticaCon` y `SeccionOferta.pocasVacantes` no tenían pruebas de sus bordes. **✅ Después (commit `1ab1b5e`):**
+
 `Prototipo/src/test/java/pe/uni/seccioncritica/model/ModeloTest.java`
 
 ```java
