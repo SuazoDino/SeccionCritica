@@ -38,6 +38,8 @@ Así las cuentas quedan sin activar, como en producción: pide el enlace en "Act
 
 En la nube, el primer administrador se crea al arrancar con `ADMIN_USUARIO` y `ADMIN_CLAVE` (mínimo 12 caracteres). Solo se crea si no existe, así que las variables pueden quedarse configuradas.
 
+Otras variables: `APLICAR_PLAZO_MATRICULA=true` impide matricularse fuera de las fechas del calendario; `VERIFICACION_ACADEMICA_URL` y `VERIFICACION_ACADEMICA_PORCENTAJE` (0–100) llevan una parte de los estudiantes al sistema académico real (Strangler Fig, ver el informe de la Semana 12).
+
 También se admiten `DB_URL`, `DB_USER`, `PORT`, `URL_PUBLICA` (base de los enlaces de activación y recuperación) y `RECORDARME_CLAVE` (firma de la cookie "Mantener la sesión iniciada"; fíjala en la nube para que sobreviva reinicios y sirva en todas las instancias). El esquema se crea si no existe, y los datos iniciales se insertan por identificador sin reponer cupos consumidos. El volumen de Docker conserva la información. `schema.sql` elimina las columnas de horario que versiones anteriores guardaban en `seccion`; para cambios futuros conviene incorporar una herramienta de migraciones (Flyway).
 
 ## Antes de una demostración en vivo
@@ -141,7 +143,8 @@ Los identificadores de lo que crea el administrador salen de secuencias (`seq_*`
 |---|---|
 | `controller/` | `AccesoController` (login, activación y recuperación), `CuentaController` ("Mi cuenta"), `AdminController` (panel de administración), `MatriculaController` (oferta, matrícula, lista de espera, historial y constancia) y `ManejadorErrores` (`@ControllerAdvice`) |
 | `seguridad/` | `SeguridadConfig` (Spring Security), `DetalleUsuarios`, `UsuarioSesion`, `AdministradorSesion`, `ControlIntentos` (bloqueo por intentos fallidos) y `AdministradorInicial` |
-| `service/` | `MatriculaService` (reglas académicas, transacciones y lista de espera), `AdminService`, `ConstanciaService` (PDF) y `CuentaService` (activación, recuperación y cambio de contraseña) |
+| `service/` | `MatriculaService` (transacciones y lista de espera), `AdminService`, `InicioService`, `ConstanciaService` (PDF), `CuentaService` (activación, recuperación y cambio de contraseña) y la verificación académica (`VerificadorEnrutado`: Strangler Fig entre el simulado y `VerificadorAcademicoHttp`) |
+| `service/reglas/` | `ReglaMatricula` y sus 7 implementaciones (`CursoNoAprobado`, `UnaSeccionPorCurso`, `CupoDisponible`, `PrerrequisitoAprobado`, `LimiteDeCreditos`, `SinCruceDePracticas`, `DentroDelPlazo`). Las usan la matrícula, la lista de espera y la oferta |
 | `repository/` | Una clase por agregado con el SQL (`EstudianteRepository`, `CuentaRepository`, `AdministradorRepository`, `CursoRepository`, `SeccionRepository`, `MatriculaRepository`, `EsperaRepository`, `HistorialRepository`) |
 | `model/` | Records de dominio y de vista (`Estudiante`, `Curso`, `Seccion`, `Sesion`, `CursoOferta`, `EventoAgenda`, …) |
 | `exception/` | `SeccionCriticaException` y sus subclases |

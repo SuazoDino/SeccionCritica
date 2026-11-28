@@ -65,4 +65,9 @@ public class EstudianteRepository {
         return db.sql("SELECT * FROM estudiante WHERE id = ? FOR UPDATE SKIP LOCKED")
                 .param(id).query(Estudiante.class).optional();
     }
+
+    /** Cursos que el estudiante ya aprobó. */
+    public List<Long> aprobados(long estudianteId) {
+        return db.sql("SELECT curso_id FROM aprobado WHERE estudiante_id = ?").param(estudianteId).query(Long.class).list();
+    }
 }

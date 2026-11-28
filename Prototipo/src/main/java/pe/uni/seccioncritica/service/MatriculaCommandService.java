@@ -6,25 +6,21 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import pe.uni.seccioncritica.exception.CreditosExcedidosException;
-import pe.uni.seccioncritica.exception.CruceDeHorarioException;
-import pe.uni.seccioncritica.exception.CupoNoDisponibleException;
 import pe.uni.seccioncritica.exception.DatosInvalidosException;
 import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
-import pe.uni.seccioncritica.exception.PrerrequisitoNoCumplidoException;
 import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
 import pe.uni.seccioncritica.model.Curso;
 import pe.uni.seccioncritica.model.Estudiante;
-import pe.uni.seccioncritica.model.EventoAgenda;
 import pe.uni.seccioncritica.model.Movimiento.Accion;
 import pe.uni.seccioncritica.model.Seccion;
-import pe.uni.seccioncritica.model.Sesion;
-import pe.uni.seccioncritica.repository.CursoRepository;
 import pe.uni.seccioncritica.repository.EsperaRepository;
 import pe.uni.seccioncritica.repository.EstudianteRepository;
 import pe.uni.seccioncritica.repository.HistorialRepository;
 import pe.uni.seccioncritica.repository.MatriculaRepository;
 import pe.uni.seccioncritica.repository.SeccionRepository;
+import pe.uni.seccioncritica.service.reglas.ReglasMatricula;
+import pe.uni.seccioncritica.service.reglas.Solicitud.Origen;
+import pe.uni.seccioncritica.service.reglas.Solicitudes;
 
 /** Ejecuta los comandos dentro de una transacción, después de la verificación externa. */
 @Service
@@ -33,20 +29,23 @@ class MatriculaCommandService {
     static final int CUPO_MAXIMO_PERMITIDO = 500;
 
     private final EstudianteRepository estudiantes;
-    private final CursoRepository cursos;
     private final SeccionRepository secciones;
     private final MatriculaRepository matriculas;
     private final EsperaRepository esperas;
     private final HistorialRepository historial;
+    private final ReglasMatricula reglas;
+    private final Solicitudes solicitudes;
 
-    MatriculaCommandService(EstudianteRepository estudiantes, CursoRepository cursos, SeccionRepository secciones,
-                            MatriculaRepository matriculas, EsperaRepository esperas, HistorialRepository historial) {
+    MatriculaCommandService(EstudianteRepository estudiantes, SeccionRepository secciones,
+                            MatriculaRepository matriculas, EsperaRepository esperas, HistorialRepository historial,
+                            ReglasMatricula reglas, Solicitudes solicitudes) {
         this.estudiantes = estudiantes;
-        this.cursos = cursos;
         this.secciones = secciones;
         this.matriculas = matriculas;
         this.esperas = esperas;
         this.historial = historial;
+        this.reglas = reglas;
+        this.solicitudes = solicitudes;
     }
 
     /**
@@ -69,12 +68,9 @@ class MatriculaCommandService {
         var estudiante = bloquearEstudiante(estudianteId);
         var seccion = secciones.bloquear(seccionId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
-        var curso = curso(seccion);
-        verificarReglas(estudiante, seccion, curso);
-        if (esperas.hayEspera(seccionId))
-            throw new CupoNoDisponibleException(
-                    "Las vacantes de esta sección están reservadas para su lista de espera. Únete a la fila.");
-        inscribir(estudianteId, seccion, curso, Accion.MATRICULA, null);
+        var solicitud = solicitudes.de(solicitudes.contexto(estudiante), seccion, Origen.DIRECTA);
+        reglas.exigir(solicitud);
+        inscribir(estudianteId, seccion, solicitud.curso(), Accion.MATRICULA, null);
     }
 
     /**
@@ -108,12 +104,11 @@ class MatriculaCommandService {
         var estudiante = bloquearEstudiante(estudianteId);
         var seccion = secciones.buscar(seccionId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
-        var curso = curso(seccion);
         if (!seccion.agotada() && !esperas.hayEspera(seccionId))
             throw new MatriculaRechazadaException("La sección tiene vacantes: matricúlate directamente.");
-        if (esperas.esperaEnCurso(estudianteId, curso.id()))
+        if (esperas.esperaEnCurso(estudianteId, seccion.cursoId()))
             throw new MatriculaRechazadaException("Ya estás en la lista de espera de este curso.");
-        verificarReglasSinCupo(estudiante, seccion, curso);
+        reglas.exigir(solicitudes.de(solicitudes.contexto(estudiante), seccion, Origen.UNIRSE_A_ESPERA));
         esperas.unir(estudianteId, seccionId);
         historial.registrar(estudianteId, seccionId, Accion.ESPERA, null);
     }
@@ -176,12 +171,11 @@ class MatriculaCommandService {
                 log.info("evento=vacante_reservada_para_espera seccionId={} candidatoOcupado={}", seccionId, candidato);
                 break;
             }
-            var estudiante = libre.get();
             esperas.quitar(candidato, seccionId);
-            var curso = curso(seccion);
+            var solicitud = solicitudes.de(solicitudes.contexto(libre.get()), seccion, Origen.DESDE_ESPERA);
             try {
-                verificarReglas(estudiante, seccion, curso);
-                inscribir(candidato, seccion, curso, Accion.ASIGNADA, null);
+                reglas.exigir(solicitud);
+                inscribir(candidato, seccion, solicitud.curso(), Accion.ASIGNADA, null);
                 asignados.add(candidato);
                 log.info("evento=vacante_asignada_desde_espera estudianteId={} seccionId={}", candidato, seccionId);
             } catch (MatriculaRechazadaException e) {
@@ -200,48 +194,8 @@ class MatriculaCommandService {
         historial.registrar(estudianteId, seccion.id(), accion, detalle);
     }
 
-    /** Reglas en el orden de v1.0: el primer motivo de rechazo es el que ve el estudiante. */
-    private void verificarReglas(Estudiante estudiante, Seccion seccion, Curso curso) {
-        verificarNoCursado(estudiante, curso);
-        if (seccion.agotada()) throw new CupoNoDisponibleException();
-        verificarReglasAcademicas(estudiante, seccion, curso);
-    }
-
-    private void verificarReglasSinCupo(Estudiante estudiante, Seccion seccion, Curso curso) {
-        verificarNoCursado(estudiante, curso);
-        verificarReglasAcademicas(estudiante, seccion, curso);
-    }
-
-    private void verificarNoCursado(Estudiante estudiante, Curso curso) {
-        if (estudiantes.aprobo(estudiante.id(), curso.id()))
-            throw new MatriculaRechazadaException("Ya aprobaste este curso; no puedes volver a matricularte.");
-        if (matriculas.matriculadoEnCurso(estudiante.id(), curso.id()))
-            throw new MatriculaRechazadaException("Ya estás matriculado en una sección de este curso.");
-    }
-
-    private void verificarReglasAcademicas(Estudiante estudiante, Seccion seccion, Curso curso) {
-        long id = estudiante.id();
-        if (curso.tienePrerrequisito() && !estudiantes.aprobo(id, curso.prerrequisito()))
-            throw new PrerrequisitoNoCumplidoException();
-        if (matriculas.creditos(id) + curso.creditos() > estudiante.maxCreditos())
-            throw new CreditosExcedidosException();
-        validarHorario(curso, secciones.sesiones(seccion.id()), matriculas.agenda(id));
-    }
-
     private Estudiante bloquearEstudiante(long estudianteId) {
         return estudiantes.bloquear(estudianteId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("el estudiante", estudianteId));
-    }
-
-    private Curso curso(Seccion seccion) {
-        return cursos.buscar(seccion.cursoId())
-                .orElseThrow(() -> new RecursoNoEncontradoException("el curso", seccion.cursoId()));
-    }
-
-    private static void validarHorario(Curso curso, List<Sesion> nuevas, List<EventoAgenda> actuales) {
-        for (var nueva : nuevas)
-            for (var actual : actuales)
-                if (nueva.cruzaPracticaCon(actual))
-                    throw new CruceDeHorarioException(curso.nombre(), actual.curso(), nueva, actual);
     }
 }

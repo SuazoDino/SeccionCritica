@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
 import pe.uni.seccioncritica.exception.ServicioExternoNoDisponibleException;
 
 /** Resiliencia explícita en el borde externo: timeout, reintentos acotados y circuit breaker. */
@@ -37,9 +38,12 @@ public class VerificacionAcademicaService {
         this.timeout = timeout;
         this.circuitBreaker = CircuitBreaker.of("verificacion-academica", CircuitBreakerConfig.custom()
                 .slidingWindowSize(4).minimumNumberOfCalls(4).failureRateThreshold(50)
-                .waitDurationInOpenState(Duration.ofSeconds(5)).build());
+                .waitDurationInOpenState(Duration.ofSeconds(5))
+                // Un "no habilitado" es una respuesta correcta del servicio, no una falla: no abre el circuito.
+                .ignoreExceptions(MatriculaRechazadaException.class).build());
         this.retry = Retry.of("verificacion-academica", RetryConfig.custom()
-                .maxAttempts(3).waitDuration(Duration.ofMillis(50)).build());
+                .maxAttempts(3).waitDuration(Duration.ofMillis(50))
+                .ignoreExceptions(MatriculaRechazadaException.class).build());
         log.info("evento=resiliencia_configurada servicio=verificacion_academica timeout={}ms reintentos={} circuitBreaker={}",
                 timeout.toMillis(), retry.getRetryConfig().getMaxAttempts(), circuitBreaker.getName());
     }
@@ -56,6 +60,8 @@ public class VerificacionAcademicaService {
         } catch (TimeoutException e) {
             rechazar(estudianteId, "timeout", e);
         } catch (ExecutionException e) {
+            // Rechazo académico: se informa tal cual al estudiante.
+            if (e.getCause() instanceof MatriculaRechazadaException rechazo) throw rechazo;
             // El rechazo del circuito ocurre dentro del hilo de la llamada y llega envuelto.
             var causa = e.getCause() instanceof CallNotPermittedException
                     ? "circuit_breaker_abierto" : "servicio_no_disponible";

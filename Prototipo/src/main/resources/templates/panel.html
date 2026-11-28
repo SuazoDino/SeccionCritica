@@ -152,7 +152,7 @@
                                         <a th:href="@{/matriculas}">Ver horario</a>
                                     </div>
                                     <p class="motivo" th:if="${o.motivo}">
-                                        <strong th:text="${e == 'CRUCE'} ? 'Cruce de horario' : (${e == 'EXCEDE_CREDITOS'} ? 'Excede tus créditos' : 'Ya matriculado')"></strong>
+                                        <strong th:text="${o.estado.titulo()}"></strong>
                                         <span th:text="${o.motivo}"></span>
                                     </p>
                                 </td>

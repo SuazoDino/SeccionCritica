@@ -21,6 +21,13 @@
         <archunit.version>1.4.1</archunit.version>
         <jacoco.version>0.8.13</jacoco.version>
         <openpdf.version>3.0.5</openpdf.version>
+        <!-- Análisis estático en SonarCloud (lo ejecuta el CI cuando existe el secreto SONAR_TOKEN). -->
+        <sonar-maven-plugin.version>5.8.0.7211</sonar-maven-plugin.version>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>suazodino</sonar.organization>
+        <sonar.projectKey>SuazoDino_SeccionCritica</sonar.projectKey>
+        <sonar.projectName>Sección Crítica</sonar.projectName>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
         <!-- Umbral mínimo de cobertura de líneas; la build falla si baja de aquí. -->
         <cobertura.minima>0.85</cobertura.minima>
     </properties>
@@ -160,6 +167,12 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- `mvnw sonar:sonar` usa esta versión fijada en lugar de la última publicada. -->
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>${sonar-maven-plugin.version}</version>
             </plugin>
             <!-- Auditoría explícita bajo demanda: no participa en test/package normal. -->
             <plugin>
