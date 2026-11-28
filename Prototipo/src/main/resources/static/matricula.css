@@ -7,7 +7,15 @@
 }
 
 .layout {
-    max-width: 1900px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+
+.layout > .contenido {
+    width: 100%;
+    max-width: 1400px;
+    margin-inline: auto;
 }
 
 .listado {
@@ -278,8 +286,7 @@ dialog button {
 }
 
 .contenido {
-    padding-left: 3%;
-    padding-right: 3%;
+    padding: 32px clamp(20px, 3vw, 44px) 64px;
 }
 
 @media (max-width:1150px) {
@@ -1043,8 +1050,17 @@ button.filtro.activo span {
 .portal {
     display: grid;
     grid-template-columns: 240px minmax(0, 1fr);
-    max-width: 1600px;
-    margin: auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    min-height: calc(100vh - 72px);
+    overflow-x: clip;
+}
+
+.portal > .contenido {
+    width: 100%;
+    max-width: 1400px;
+    margin-inline: auto;
 }
 
 .portal .menu {
@@ -1146,6 +1162,12 @@ button.filtro.activo span {
     display: flex;
     align-items: center;
     gap: 20px;
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.bienvenida-perfil > div {
+    min-width: 0;
 }
 
 .bienvenida .avatar.grande {
@@ -1186,10 +1208,17 @@ button.filtro.activo span {
     display: flex;
     align-items: center;
     gap: 20px;
+    flex: 0 1 auto;
+    max-width: 100%;
     padding: 16px 20px;
     border: 1px solid #ffffff26;
     border-radius: 16px;
     background: #ffffff12;
+}
+
+.bienvenida-matricula > div:not(.anillo) {
+    min-width: 0;
+    flex: 1;
 }
 
 .bienvenida-matricula p {
@@ -1263,6 +1292,8 @@ button.filtro.activo span {
 }
 
 .tarjeta {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     padding: 20px 22px;
     border: 1px solid var(--linea);
@@ -1272,9 +1303,9 @@ button.filtro.activo span {
 
 .tarjeta-hoy { grid-column: span 7; }
 .tarjeta-avisos { grid-column: span 5; }
-.tarjeta-cursos { grid-column: span 5; }
+.tarjeta-cursos { grid-column: span 4; }
 .tarjeta-calendario { grid-column: span 4; }
-.tarjeta-accesos { grid-column: span 3; }
+.tarjeta-accesos { grid-column: span 4; }
 .tarjeta-actividad { grid-column: span 12; }
 
 .tarjeta-cabecera {
@@ -1308,7 +1339,12 @@ button.filtro.activo span {
 }
 
 .vacio-tarjeta {
-    padding: 18px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 22px 18px;
     border: 1px dashed var(--linea);
     border-radius: 12px;
     text-align: center;
@@ -1512,6 +1548,7 @@ button.filtro.activo span {
 
 .fecha-nombre {
     flex: 1;
+    min-width: 0;
     font-size: 13px;
     font-weight: 600;
 }
@@ -1537,21 +1574,25 @@ button.filtro.activo span {
 }
 
 .accesos {
+    flex: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
 }
 
 .accesos a {
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-    padding: 14px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 8px;
     border: 1px solid #eef1ea;
     border-radius: 12px;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
     text-align: center;
+    min-width: 0;
 }
 
 .accesos a:hover {
@@ -1678,7 +1719,16 @@ button.filtro.activo span {
     .tarjeta-cursos,
     .tarjeta-calendario { grid-column: span 6; }
     .tarjeta-accesos { grid-column: span 12; }
-    .tarjeta-accesos .accesos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .tarjeta-accesos .accesos { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+}
+
+@media (max-width: 1100px) {
+    .portal {
+        grid-template-columns: 210px minmax(0, 1fr);
+    }
+    .bienvenida-matricula {
+        width: 100%;
+    }
 }
 
 /* En móvil el menú pasa a una barra de pestañas inferior. */
@@ -1700,6 +1750,10 @@ button.filtro.activo span {
     }
     .portal {
         display: block;
+        min-height: calc(100vh - 64px);
+    }
+    .portal > .contenido {
+        padding: 20px 16px 32px;
     }
     .portal .menu {
         position: fixed;
@@ -1710,8 +1764,10 @@ button.filtro.activo span {
         min-height: 0;
         padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
         border-right: 0;
+        border-bottom: 0;
         border-top: 1px solid var(--linea);
         background: #fff;
+        box-shadow: 0 -4px 16px #142e2c0d;
     }
     .menu-titulo,
     .menu-pie {
@@ -1734,14 +1790,18 @@ button.filtro.activo span {
         color: var(--verde);
         font-weight: 700;
     }
+    .inicio-grid {
+        gap: 14px;
+    }
     .inicio-grid > .tarjeta {
         grid-column: span 12;
     }
     .tarjeta-accesos .accesos {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
     }
     .bienvenida {
         padding: 22px 20px;
+        gap: 18px;
     }
     .bienvenida-matricula {
         width: 100%;
@@ -1758,14 +1818,70 @@ button.filtro.activo span {
     }
 }
 
-@media (max-width: 500px) {
+@media (max-width: 560px) {
+    .barra .marca {
+        gap: 10px;
+    }
+    .barra .marca .logo {
+        height: 36px;
+    }
+    .barra .marca span {
+        padding-left: 10px;
+        font-size: 15px;
+    }
+    .barra-derecha {
+        gap: 8px;
+    }
+    .bienvenida {
+        padding: 18px 16px;
+        border-radius: 16px;
+    }
+    .bienvenida-perfil {
+        flex-basis: 100%;
+        gap: 14px;
+    }
+    .bienvenida-perfil .avatar.grande {
+        display: none;
+    }
+    .bienvenida-matricula {
+        gap: 14px;
+        padding: 14px;
+    }
+    .anillo {
+        width: 72px;
+        height: 72px;
+    }
+    .anillo span {
+        width: 56px;
+        height: 56px;
+    }
+    .anillo strong {
+        font-size: 20px;
+    }
+    .estado-matricula {
+        white-space: normal;
+    }
+    .tarjeta {
+        padding: 16px;
+    }
+    .tarjeta-accesos .accesos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .clases-hoy li {
         grid-template-columns: minmax(0, 1fr) auto;
     }
     .clases-hoy .hora {
         grid-column: 1 / -1;
     }
-    .bienvenida-perfil .avatar.grande {
-        display: none;
+}
+
+@media (max-width: 380px) {
+    .bienvenida-matricula {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .bienvenida .boton {
+        width: 100%;
+        text-align: center;
     }
 }
