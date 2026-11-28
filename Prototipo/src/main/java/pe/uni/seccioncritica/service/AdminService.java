@@ -156,13 +156,22 @@ public class AdminService {
 
     /** @return {dia, inicio, fin} con las horas en minutos desde las 00:00 */
     private static int[] bloque(Integer dia, String inicio, String fin, String sesion) {
-        if (dia == null || dia < 1 || dia > 7) throw new DatosInvalidosException(sesion + " necesita un día.");
         int desde = minutos(inicio, sesion);
         int hasta = minutos(fin, sesion);
+        validarFranja(desde, hasta, sesion);
+        return new int[]{dia(dia, sesion), desde, hasta};
+    }
+
+    private static int dia(Integer dia, String sesion) {
+        if (dia == null || dia < 1 || dia > 7) throw new DatosInvalidosException(sesion + " necesita un día.");
+        return dia;
+    }
+
+    /** La franja debe caber en la agenda (07:00–22:00) y terminar después de empezar. */
+    private static void validarFranja(int desde, int hasta, String sesion) {
         if (desde < PRIMERA_HORA || hasta > ULTIMA_HORA)
             throw new DatosInvalidosException(sesion + " debe estar entre las 07:00 y las 22:00.");
         if (hasta <= desde) throw new DatosInvalidosException(sesion + " debe terminar después de empezar.");
-        return new int[]{dia, desde, hasta};
     }
 
     private static int minutos(String hora, String sesion) {

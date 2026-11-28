@@ -9,7 +9,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -89,16 +91,27 @@ public class CuentaService {
         notificador.avisarCambioDeClave(cuenta);
     }
 
+    /** Requisito de la contraseña nueva y el mensaje que se muestra si no se cumple. */
+    private record ReglaClave(Predicate<String> incumple, String mensaje) {
+    }
+
+    /**
+     * Requisitos en el orden en que se informan. Tabla en lugar de una cadena de if: agregar un requisito
+     * es agregar una fila, sin aumentar la complejidad de {@link #validar}.
+     */
+    private static final List<ReglaClave> REGLAS_CLAVE = List.of(
+            new ReglaClave(c -> c.length() < 8, "La contraseña debe tener al menos 8 caracteres."),
+            // BCrypt ignora lo que pasa de 72 bytes; se rechaza para que la contraseña completa cuente.
+            new ReglaClave(c -> c.getBytes(StandardCharsets.UTF_8).length > 72,
+                    "La contraseña es demasiado larga (máximo 72 caracteres)."),
+            new ReglaClave(c -> c.chars().noneMatch(Character::isLetter), "La contraseña debe combinar letras y números."),
+            new ReglaClave(c -> c.chars().noneMatch(Character::isDigit), "La contraseña debe combinar letras y números."));
+
     private static void validar(String clave, String confirmacion) {
-        if (clave == null || clave.length() < 8)
-            throw new ClaveInvalidaException("La contraseña debe tener al menos 8 caracteres.");
-        // BCrypt ignora lo que pasa de 72 bytes; se rechaza para que la contraseña completa cuente.
-        if (clave.getBytes(StandardCharsets.UTF_8).length > 72)
-            throw new ClaveInvalidaException("La contraseña es demasiado larga (máximo 72 caracteres).");
-        if (clave.chars().noneMatch(Character::isLetter) || clave.chars().noneMatch(Character::isDigit))
-            throw new ClaveInvalidaException("La contraseña debe combinar letras y números.");
-        if (!clave.equals(confirmacion))
-            throw new ClaveInvalidaException("Las contraseñas no coinciden.");
+        var texto = clave == null ? "" : clave;
+        for (var regla : REGLAS_CLAVE)
+            if (regla.incumple().test(texto)) throw new ClaveInvalidaException(regla.mensaje());
+        if (!texto.equals(confirmacion)) throw new ClaveInvalidaException("Las contraseñas no coinciden.");
     }
 
     private static String nuevoToken() {

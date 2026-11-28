@@ -1,6 +1,7 @@
 package pe.uni.seccioncritica.service;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.model.Aviso;
@@ -77,41 +79,56 @@ public class InicioService {
         return BloqueHorario.DIAS[clase.dia()];
     }
 
+    /** Avisos en orden de importancia: falta matricularse, novedades de la fila, esperas y créditos libres. */
     private List<Aviso> avisos(long estudianteId, int libres, int creditos, ZonedDateTime ahora,
                                List<Movimiento> historial) {
         var avisos = new ArrayList<Aviso>();
-        var desde = ahora.toOffsetDateTime().minus(AVISO_RECIENTE);
-        for (var m : historial) {
-            if (m.fecha().isBefore(desde)) break;
-            if (Accion.ASIGNADA.equals(m.accion()))
-                avisos.add(new Aviso("exito", "Obtuviste vacante en " + m.curso(),
-                        "Se liberó un cupo en la sección " + m.seccion() + " y se te matriculó desde la lista de espera.",
-                        "/matriculas", "Ver mi horario"));
-            else if (Accion.DESCARTADA.equals(m.accion()))
-                avisos.add(new Aviso("alerta", "Saliste de la lista de espera de " + m.curso(), m.detalle(),
-                        "/oferta", "Buscar otra sección"));
-        }
-        for (var e : esperas.deEstudiante(estudianteId))
-            avisos.add(new Aviso("info", "En lista de espera: " + e.curso(),
-                    "Estás en el puesto " + e.posicion() + " de la sección " + e.seccion()
-                            + ". Si se libera una vacante y cumples las reglas, se te matricula sola.",
-                    "/oferta", "Ver oferta"));
-
         var hoy = ahora.toLocalDate();
-        if (calendario.matriculaAbierta(hoy)) {
-            long dias = ChronoUnit.DAYS.between(hoy, calendario.matriculaFin());
-            var cierre = calendario.matriculaFin().format(FECHA_CORTA)
-                    + (dias == 0 ? " (hoy)" : dias == 1 ? " (mañana)" : " (en " + dias + " días)");
-            if (creditos == 0)
-                avisos.add(0, new Aviso("alerta", "Aún no te has matriculado",
-                        "La matrícula del período " + calendario.periodo() + " cierra el " + cierre + ".",
-                        "/oferta", "Ir a matrícula"));
-            else if (libres > 0)
-                avisos.add(new Aviso("info", "Te quedan " + libres + " créditos",
-                        "Puedes sumar más cursos hasta el cierre de matrícula, el " + cierre + ".",
-                        "/oferta", "Ver cursos disponibles"));
-        }
+        if (calendario.matriculaAbierta(hoy) && creditos == 0)
+            avisos.add(new Aviso("alerta", "Aún no te has matriculado",
+                    "La matrícula del período " + calendario.periodo() + " cierra el " + cierreMatricula(hoy) + ".",
+                    "/oferta", "Ir a matrícula"));
+        avisos.addAll(avisosDeLaFila(historial, ahora));
+        avisos.addAll(avisosDeEspera(estudianteId));
+        if (calendario.matriculaAbierta(hoy) && creditos > 0 && libres > 0)
+            avisos.add(new Aviso("info", "Te quedan " + libres + " créditos",
+                    "Puedes sumar más cursos hasta el cierre de matrícula, el " + cierreMatricula(hoy) + ".",
+                    "/oferta", "Ver cursos disponibles"));
         return avisos;
+    }
+
+    /** Vacantes obtenidas o salidas de la fila en los últimos días (el historial viene del más reciente). */
+    private static List<Aviso> avisosDeLaFila(List<Movimiento> historial, ZonedDateTime ahora) {
+        var desde = ahora.toOffsetDateTime().minus(AVISO_RECIENTE);
+        return historial.stream().takeWhile(m -> !m.fecha().isBefore(desde))
+                .map(InicioService::avisoDeLaFila).filter(Objects::nonNull).toList();
+    }
+
+    private static Aviso avisoDeLaFila(Movimiento m) {
+        return switch (m.accion()) {
+            case Accion.ASIGNADA -> new Aviso("exito", "Obtuviste vacante en " + m.curso(),
+                    "Se liberó un cupo en la sección " + m.seccion() + " y se te matriculó desde la lista de espera.",
+                    "/matriculas", "Ver mi horario");
+            case Accion.DESCARTADA -> new Aviso("alerta", "Saliste de la lista de espera de " + m.curso(), m.detalle(),
+                    "/oferta", "Buscar otra sección");
+            default -> null;
+        };
+    }
+
+    private List<Aviso> avisosDeEspera(long estudianteId) {
+        return esperas.deEstudiante(estudianteId).stream()
+                .map(e -> new Aviso("info", "En lista de espera: " + e.curso(),
+                        "Estás en el puesto " + e.posicion() + " de la sección " + e.seccion()
+                                + ". Si se libera una vacante y cumples las reglas, se te matricula sola.",
+                        "/oferta", "Ver oferta"))
+                .toList();
+    }
+
+    /** "11 de diciembre (en 14 días)" */
+    private String cierreMatricula(LocalDate hoy) {
+        long dias = ChronoUnit.DAYS.between(hoy, calendario.matriculaFin());
+        return calendario.matriculaFin().format(FECHA_CORTA)
+                + (dias == 0 ? " (hoy)" : dias == 1 ? " (mañana)" : " (en " + dias + " días)");
     }
 
     private static String capitalizar(String texto) {

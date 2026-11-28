@@ -64,8 +64,8 @@ public class VerificacionAcademicaService {
     }
 
     private void rechazar(long estudianteId, String causa, Throwable error) {
-        log.warn("evento=verificacion_academica_fallida estudianteId={} causa={} estadoCircuito={}",
-                estudianteId, causa, circuitBreaker.getState());
+        log.warn("evento=verificacion_academica_fallida estudianteId={} causa={} estadoCircuito={} error={}",
+                estudianteId, causa, circuitBreaker.getState(), error.toString());
         throw new ServicioExternoNoDisponibleException();
     }
 
