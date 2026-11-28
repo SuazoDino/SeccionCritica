@@ -1,9 +1,9 @@
-# Código aplicado en Sección Crítica — Semanas 12 y 13 (v1.1)
+# Código aplicado y explicado en Sección Crítica — Semanas 12 y 13 (v1.1)
 
 **SW707 Construcción de Software II · Universidad Nacional de Ingeniería (FIIS)**
 **Integrantes:** Suazo Zanabria Dino · Chavez Oliva Carlos
 
-Este documento recopila el **código fuente real del repositorio** correspondiente a cada técnica aplicada de las **Semanas 12 y 13**. El análisis y las métricas completas se encuentran en [`semanas-12-13-calidad-y-verificacion.md`](semanas-12-13-calidad-y-verificacion.md).
+Este documento reúne el **código fuente real del repositorio** para cada técnica aplicada de las **Semanas 12 y 13**, acompañado de la explicación de **qué problema resolvía**, **cómo funciona** y **qué impacto medible tuvo** en Sección Crítica v1.1. El resumen ejecutivo y las tablas comparativas completas también están en [`semanas-12-13-calidad-y-verificacion.md`](semanas-12-13-calidad-y-verificacion.md).
 
 ---
 
@@ -11,7 +11,14 @@ Este documento recopila el **código fuente real del repositorio** correspondien
 
 ### 1. *Replace Conditional with Polymorphism* + *Introduce Parameter Object*
 
-**Problema resuelto:** Las reglas de matrícula eran una cadena de `if → throw` en `MatriculaCommandService` (complejidad 52) y estaban duplicadas en `MatriculaService.evaluar`. Se reemplazaron por una interfaz polimórfica (`ReglaMatricula`) con 7 clases y un *Parameter Object* (`Solicitud`).
+- **Tema de la PPT (Semana 12, Diap. 2 y 3):** Olores *OO Abuser* (cadenas largas de `if`), *Change Preventer* (cirugía de escopeta) y *Primitive Obsession*; refactorizaciones *Replace Conditional with Polymorphism* e *Introduce Parameter Object*.
+- **Qué problema resolvía en el proyecto:** Las reglas académicas de matrícula eran una cadena rígida de `if → throw` dentro de `MatriculaCommandService` (complejidad total de la clase: **52**) y además estaban **copiadas** en `MatriculaService.evaluar` para que la pantalla de oferta avisara si el alumno podía matricularse. Cualquier cambio obligaba a editar dos lugares y creaba el riesgo de que la interfaz prometiera una vacante que el servidor luego rechazara.
+- **Cómo funciona la solución:**
+  - Cada regla pasa a ser una clase independiente que implementa la interfaz `ReglaMatricula`.
+  - Todos los datos que necesita una regla viajan agrupados en un único *Parameter Object* inmutable (`Solicitud`).
+  - Cada regla devuelve un `Optional<Impedimento>`: si está vacío, la regla se cumple; si tiene valor, trae tanto el mensaje para la pantalla (`estado`, `motivo`) como la excepción para la transacción (`excepcion`).
+  - `ReglasMatricula` centraliza la lista única de 7 reglas y la comparten la matrícula, la lista de espera y la pantalla de oferta.
+- **Resultado medido:** La complejidad total de `MatriculaCommandService` cayó de **52 a 29**, cada regla tiene McCabe entre **2 y 5**, se pudo agregar `DentroDelPlazo` sin tocar código existente y cada regla se prueba en ~1 ms sin base de datos.
 
 #### 1.1 Interfaz y objetos de contrato
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/ReglaMatricula.java`
@@ -27,7 +34,7 @@ public interface ReglaMatricula {
 }
 ```
 
-`Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/Solicitud.java` *(Parameter Object)*
+`Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/Solicitud.java` *(Parameter Object: agrupa contexto del estudiante, curso, sección, sesiones, cantidad en espera y origen de la operación)*
 
 ```java
 package pe.uni.seccioncritica.service.reglas;
@@ -48,7 +55,7 @@ public record Solicitud(ContextoEstudiante contexto, Curso curso, Seccion seccio
 }
 ```
 
-`Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/Impedimento.java`
+`Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/Impedimento.java` *(unifica lo que necesita la UI y lo que necesita el comando transaccional)*
 
 ```java
 package pe.uni.seccioncritica.service.reglas;
@@ -61,7 +68,7 @@ public record Impedimento(EstadoSeccion estado, String motivo, MatriculaRechazad
 ```
 
 #### 1.2 Implementaciones concretas de reglas (2 de las 7 clases)
-`Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/LimiteDeCreditos.java`
+`Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/LimiteDeCreditos.java` — Comprueba si los créditos del curso caben en los créditos libres del alumno (`<=`, permitiendo llegar exactamente al máximo).
 
 ```java
 package pe.uni.seccioncritica.service.reglas;
@@ -82,7 +89,7 @@ class LimiteDeCreditos implements ReglaMatricula {
 }
 ```
 
-`Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/DentroDelPlazo.java` *(regla agregada sin modificar las existentes; recibe un `Clock` inyectable para pruebas repetibles)*
+`Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/DentroDelPlazo.java` — Se agregó después sin modificar ninguna otra regla (principio abierto/cerrado). Recibe un `Clock` inyectado para poder probar fechas pasadas, actuales y futuras de forma determinista.
 
 ```java
 package pe.uni.seccioncritica.service.reglas;
@@ -117,7 +124,10 @@ class DentroDelPlazo implements ReglaMatricula {
 }
 ```
 
-#### 1.3 Orquestador único de reglas (fuente única de verdad para matrícula, espera y oferta)
+#### 1.3 Orquestador único de reglas (fuente única de verdad)
+- `exigir(solicitud)` lo usa el backend transaccional (lanza la excepción del primer impedimento).
+- `paraLaOferta(solicitud)` lo usa la pantalla de oferta: si la sección está llena pero además hay un cruce o exceso de créditos, prioriza mostrar ese otro motivo porque el alumno ni siquiera podría unirse a la lista de espera.
+
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/ReglasMatricula.java`
 
 ```java
@@ -162,7 +172,9 @@ public class ReglasMatricula {
 }
 ```
 
-#### 1.4 Uso en `MatriculaCommandService.matricular` (complejidad total de clase: 52 → 29)
+#### 1.4 Uso limpio en `MatriculaCommandService.matricular`
+En lugar de 6 bloques `if → throw`, el comando solo bloquea en orden fijo (`estudiante → sección`), arma la solicitud, exige las reglas e inscribe:
+
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java`
 
 ```java
@@ -177,7 +189,10 @@ void matricular(long estudianteId, long seccionId) {
 }
 ```
 
-#### 1.5 Tabla de reglas en `CuentaService` (McCabe: 11 → 7) y *Parameter Object* en administración
+#### 1.5 Tabla de reglas en `CuentaService` y *Parameter Object* en administración
+- **Explicación (`CuentaService.validar`):** PMD detectó McCabe = **11** (zona de riesgo) por la cadena de `if` de validación de contraseñas. Al mover los requisitos a una lista de predicados (`REGLAS_CLAVE`), el método solo recorre datos y su McCabe bajó a **7** (sano).
+- **Explicación (`NuevaSeccion`):** Crear una sección desde el panel de administración exigía **9 parámetros sueltos** (*Primitive Obsession*). Agruparlos en un `record` deja firmas de un solo parámetro y permite el enlace automático con `@ModelAttribute`.
+
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/CuentaService.java`
 
 ```java
@@ -196,7 +211,7 @@ private static void validar(String clave, String confirmacion) {
 }
 ```
 
-`Prototipo/src/main/java/pe/uni/seccioncritica/model/NuevaSeccion.java` *(reemplaza 9 parámetros primitivos sueltos)*
+`Prototipo/src/main/java/pe/uni/seccioncritica/model/NuevaSeccion.java`
 
 ```java
 package pe.uni.seccioncritica.model;
@@ -209,9 +224,12 @@ public record NuevaSeccion(Long cursoId, String nombre, Integer cupo,
 
 ---
 
-### 2. *Extract Method* guiado por Índice de Mantenibilidad (MI: 58,3 → 81,9)
+### 2. *Extract Method* guiado por McCabe + Índice de Mantenibilidad (MI)
 
-**Problema resuelto:** `ConstanciaService.generar` tenía McCabe = 5 (sano), pero 61 líneas y MI = 58,3 (bajo). Se descompuso en métodos cohesivos.
+- **Tema de la PPT (Semana 12, Diap. 2, 3 y 4):** Olor *Bloater* (método largo), refactorización *Extract Method* y uso combinado de **McCabe** + **Índice de Mantenibilidad (MI)**.
+- **Qué problema resolvía:** `ConstanciaService.generar` tenía McCabe = **5** (aparentemente sano según McCabe), pero medía **61 líneas** mezclando apertura del PDF, cabecera, tabla de datos del alumno, tabla de cursos y totales. El **MI** sí lo detectó en zona baja (**58,3**, por debajo de 65) porque pondera también LOC y volumen de Halstead.
+- **Cómo funciona la solución:** Se extrajeron métodos privados con una sola responsabilidad (`encabezado`, `datosDelEstudiante`, `tablaDeCursos`, `filaDeCurso`), dejando a `generar` legible como un índice de alto nivel.
+- **Resultado medido:** `generar` bajó de **61 a 23 líneas** y su MI subió de **58,3 a 81,9**.
 
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/ConstanciaService.java`
 
@@ -286,6 +304,15 @@ private static PdfPTable tablaDeCursos(List<Inscripcion> inscripciones, Map<Stri
 
 ### 3. Patrón *Strangler Fig* (Fachada de enrutamiento T1 / T2 / T3)
 
+- **Tema de la PPT (Semana 12, Diap. 6):** Migración incremental en producción mediante una **fachada de enrutamiento** (fases T1 inicial, T2 transición/intercepción, T3 final) en lugar de un cambio total de golpe (*Big Bang*).
+- **Qué problema resolvía:** En v1.0 la verificación académica externa era solo un simulador (`VerificadorAcademicoDemo`). Al integrar el servicio HTTP real de la universidad, un corte directo podía tumbar la matrícula completa.
+- **Cómo funciona este código:**
+  - `VerificadorEnrutado` se marca `@Primary` y actúa como **fachada de enrutamiento** transparente para `VerificacionAcademicaService`.
+  - Con `VERIFICACION_ACADEMICA_PORCENTAJE=0` (**T1**), todo va al simulado pero el cliente nuevo ya existe y está probado.
+  - Con `1..99` (**T2**), `Math.floorMod(estudianteId, 100) < porcentaje` desvía ese porcentaje de alumnos al cliente HTTP real de forma **determinista** (el mismo alumno siempre cae en el mismo lado).
+  - Con `100` (**T3**), todo pasa al sistema real sin recompilar ni tocar código.
+  - En `VerificadorAcademicoHttp`, un rechazo de negocio (`habilitado=false`) lanza `EstudianteNoHabilitadoException` para que el circuit breaker **no** lo confunda con una caída de red.
+
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/VerificadorEnrutado.java`
 
 ```java
@@ -327,7 +354,7 @@ class VerificadorEnrutado implements VerificadorAcademico {
 }
 ```
 
-`Prototipo/src/main/java/pe/uni/seccioncritica/service/VerificadorAcademicoHttp.java` *(cliente nuevo)*
+`Prototipo/src/main/java/pe/uni/seccioncritica/service/VerificadorAcademicoHttp.java`
 
 ```java
 @Component
@@ -363,6 +390,9 @@ class VerificadorAcademicoHttp implements VerificadorAcademico {
 ---
 
 ### 4. Verificación automática de fronteras de arquitectura (ArchUnit)
+
+- **Tema de la PPT (Semana 12, Diap. 2 y 7):** Prevenir *Couplers* (fronteras mal definidas) mediante análisis estructural automatizado en el pipeline.
+- **Cómo funciona este código:** ArchUnit inspecciona el bytecode compilado en cada `mvnw verify`. Si alguien hace que un controlador llame directo a un repositorio o use JDBC, si `model` importa algo de Spring, o si aparece una dependencia circular entre paquetes, **la build falla automáticamente**.
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/arquitectura/ArquitecturaTest.java`
 
@@ -439,6 +469,9 @@ class ArquitecturaTest {
 
 ### 5. Pipeline CI y *Quality Gate* (GitHub Actions + SonarCloud)
 
+- **Tema de la PPT (Semana 12, Diap. 5 y 7):** Integración continua con bloqueo automático mediante *Quality Gates* para que ningún código degradado llegue a `main`.
+- **Cómo funciona este código:** En cada `push` o `pull_request`, GitHub Actions ejecuta las **111 pruebas** (incluido PostgreSQL 17 vía Testcontainers), las 5 reglas de ArchUnit, los umbrales de JaCoCo (líneas ≥ 85 %, ramas ≥ 75 %) y, si existe `SONAR_TOKEN`, espera el veredicto de la puerta de calidad de SonarCloud (`-Dsonar.qualitygate.wait=true`).
+
 `.github/workflows/ci.yml`
 
 ```yaml
@@ -477,9 +510,14 @@ jobs:
 
 ## Parte II — Semana 13: Verificación, dobles, TDD, cobertura de ramas y mutación
 
-### 6. Prueba unitaria (FIRST + AAA) con *Stubs* y *Mocks* (Mockito)
+### 6. Prueba unitaria efectiva (FIRST + AAA) con *Stubs* y *Mocks* (Mockito)
 
-Verifica tanto **estado guardado** como **comportamiento exacto** (`verify(..., times(1))` y `verifyNoInteractions`) y mata el mutante crítico de PIT que borraba `SecureRandom.nextBytes`.
+- **Tema de la PPT (Semana 13, Diap. 3, 4 y 8):** Criterios FIRST, patrón **AAA** (*Arrange, Act, Assert*), aserciones de estado vs. comportamiento, dobles **Stub** y **Mock**, y laboratorio de aislamiento sin red/BD.
+- **Cómo funciona este código:**
+  - En `@BeforeEach` (**Arrange**), `CuentaRepository` y `PasswordEncoder` actúan como **Stubs** (devuelven datos fijos sin abrir base de datos), y `Notificador` actúa como **Mock**.
+  - `cambiarLaClaveGuardaElHashYAvisaUnaSolaVez` ejecuta el servicio (**Act**) y verifica tanto el estado guardado (`verify(cuentas).cambiarClave(...)`) como el comportamiento exacto (`verify(notificador, times(1)).avisarCambioDeClave(ANA)` y `verifyNoMoreInteractions`).
+  - `conLaClaveActualIncorrectaNoSeTocaNadaNiSeAvisa` valida el caso negativo: ante error, **cero** escrituras y **cero** correos (`verifyNoInteractions`).
+  - `laRecuperacionEnviaUnEnlaceConElDominioConfigurado` fue agregada tras correr PIT: verifica que dos enlaces consecutivos sean distintos y de 43 caracteres Base64-URL, matando el mutante crítico donde PIT borraba `SecureRandom.nextBytes`.
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/CuentaServiceTest.java`
 
@@ -540,7 +578,13 @@ class CuentaServiceTest {
 
 ---
 
-### 7. *Dummy*, pruebas unitarias puras sin BD y caso límite de créditos
+### 7. *Dummy*, pruebas unitarias puras (base de la pirámide) y caso límite de créditos
+
+- **Tema de la PPT (Semana 13, Diap. 2, 3 y 4):** Base rápida de la pirámide de pruebas (ejecución en ~1 ms sin Spring ni BD), doble **Dummy**, criterio **Repeatable** (reloj fijo `Clock.fixed`) y casos borde.
+- **Cómo funciona este código:**
+  - `new ReglasMatricula((ReglaMatricula) null)` usa un **Dummy** porque esas pruebas no evalúan fechas.
+  - `llegarExactamenteAlMaximoDeCreditosEstaPermitido` prueba el borde exacto (`4 + 4 == 8` permitido vs `4 + 5 > 8` rechazado), matando el mutante de PIT que cambiaba `<=` por `<` en `LimiteDeCreditos`.
+  - `elPlazoDeMatriculaSeAplicaSoloSiSeConfigura` inyecta un `Clock.fixed` para garantizar que la prueba dé el mismo resultado hoy o dentro de 5 años.
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/reglas/ReglasMatriculaTest.java`
 
@@ -578,6 +622,11 @@ class ReglasMatriculaTest {
 ---
 
 ### 8. *Spy* y *Fake* (servidor HTTP real embebido)
+
+- **Tema de la PPT (Semana 13, Diap. 2 y 4):** Pruebas de integración de fronteras y dobles **Fake** (implementación operativa ligera) y **Spy** (registra llamadas y argumentos).
+- **Cómo funciona este código:**
+  - **Fake:** `@BeforeEach` levanta un `HttpServer` real en `127.0.0.1` en un puerto libre que responde JSON real (200 habilitado, 200 rechazado, 500 error). Así se valida serialización, cabeceras, timeouts y reintentos sin depender de internet.
+  - **Spy:** En `laFachadaEnrutaSegunLaFase`, dos lambdas (`alActual::add`, `alNuevo::add`) graban qué `estudianteId` recibió cada verificador para comprobar que en fase T2 (30 %) exactamente 30 de 100 estudiantes van al servicio nuevo.
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/StranglerFigVerificacionTest.java`
 
@@ -628,7 +677,15 @@ void laFachadaEnrutaSegunLaFase() {
 
 ### 9. TDD contra interbloqueo de concurrencia (`FOR UPDATE SKIP LOCKED`) y Prueba de caracterización
 
-#### 9.1 Prueba TDD (RED → GREEN → REFACTOR) ejecutada sobre H2 y PostgreSQL 17 real (Testcontainers)
+- **Tema de la PPT (Semana 12 Diap. 5 y Semana 13 Diap. 5):** Ciclo **RED → GREEN → REFACTOR** y **pruebas de caracterización** antes de refactorizar código crítico.
+- **Qué problema resolvía el TDD:** Todas las operaciones bloquean primero `estudiante` y luego `seccion` para evitar interbloqueos. Pero al agregar la lista de espera, cuando Ana se retiraba (ya teniendo bloqueada la `seccion`) e intentaba bloquear a María (primera en la fila), si María estaba operando al mismo tiempo sobre otro curso se invertía el orden de bloqueo y aparecía un *deadlock* real.
+- **Cómo se aplicó el ciclo TDD:**
+  1. **RED:** Se escribió `elRetiroNoEsperaAlCandidatoOcupadoYNoHayInterbloqueo` con dos hilos sincronizados (`CountDownLatch`). Fallaba en H2 y en PostgreSQL 17 real (Testcontainers) superando el timeout de 3 segundos.
+  2. **GREEN:** Se creó `EstudianteRepository.bloquearSiLibre` usando `SELECT ... FOR UPDATE SKIP LOCKED`: si el candidato está ocupado, el retiro no espera, termina al instante y deja la vacante reservada para la fila.
+  3. **REFACTOR:** Se añadió el barrido periódico (`atenderListasDeEspera`) y la regla de no saltarse la fila, manteniendo toda la suite en verde.
+- **Cómo se aplicó la prueba de caracterización:** Antes de migrar las reglas a clases polimórficas, `laOfertaAnticipaPorQueNoPuedesMatricularte` congeló el comportamiento exacto entre la pantalla de oferta y las excepciones del backend; siguió pasando intacta después de la refactorización.
+
+#### 9.1 Prueba TDD (ejecutada en H2 y PostgreSQL 17 real vía Testcontainers)
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/ReglasMatriculaTestBase.java`
 
 ```java
@@ -703,7 +760,7 @@ private List<Long> asignarDesdeEspera(long seccionId) {
 }
 ```
 
-#### 9.3 Prueba de caracterización (escrita antes de refactorizar las reglas a polimorfismo)
+#### 9.3 Prueba de caracterización
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/ReglasMatriculaTestBase.java`
 
 ```java
@@ -732,6 +789,13 @@ void laOfertaAnticipaPorQueNoPuedesMatricularte() {
 ---
 
 ### 10. Cobertura de líneas + ramas (JaCoCo) y Pruebas de mutación (PIT)
+
+- **Tema de la PPT (Semana 13, Diap. 6 y 7):** "La ilusión de seguridad" de la cobertura de líneas sola, importancia de la **cobertura de ramas** y **pruebas de mutación** (*Mutation Score*).
+- **Qué ocurrió en el proyecto:** Aunque JaCoCo marcaba **94,8 % de cobertura de líneas**, la primera ejecución de PIT reveló un **Mutation Score de solo 44,6 %** (sobrevivían fallos reales como borrar `SecureRandom.nextBytes`, cambiar `<=` por `<` en créditos o cambiar `<` por `<=` en horarios contiguos).
+- **Cómo funciona esta configuración:**
+  - JaCoCo ahora falla la build en CI si las **líneas** bajan de **85 %** o si las **ramas (`BRANCH`)** bajan de **75 %** (actualmente **95,1 %** y **81,4 %**).
+  - `pitest-maven` inyecta mutantes en las reglas, `CuentaService`, `VerificadorEnrutado` y `model.*` y corre solo las pruebas unitarias rápidas para medir la fuerza real de las aserciones.
+- **Resultado medido:** Tras añadir `ModeloTest`, `CuentaServiceTest` y los casos límite en `ReglasMatriculaTest`, el *Mutation Score* subió de **44,6 % a 95,3 %** (fuerza de pruebas: **99,5 %**, con 182 de 191 mutantes eliminados y solo 1 mutante equivalente en `FechaClave.cuando`).
 
 #### 10.1 Configuración Maven (`Prototipo/pom.xml`)
 
@@ -821,4 +885,3 @@ void ultimasVacantesSoloCuandoYaHayMatriculados() {
     assertFalse(oferta(3, 1, 2).pocasVacantes(), "reservada para la fila: no está abierta");
 }
 ```
-
