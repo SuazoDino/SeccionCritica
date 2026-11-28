@@ -95,7 +95,7 @@ class FuncionesTest {
         mvc.perform(formLogin("/login").userParameter("codigo").passwordParam("clave").user("admin").password("Matricula2026"))
                 .andExpect(redirectedUrl("/admin"));
         mvc.perform(formLogin("/login").userParameter("codigo").passwordParam("clave").user("20230001A").password("Matricula2026"))
-                .andExpect(redirectedUrl("/oferta"));
+                .andExpect(redirectedUrl("/inicio"));
         mvc.perform(get("/").with(ADMIN)).andExpect(redirectedUrl("/admin"));
         mvc.perform(get("/admin").with(PaginasTest.sesion(1))).andExpect(status().isForbidden());
         mvc.perform(get("/oferta").with(ADMIN)).andExpect(status().isForbidden());
@@ -180,16 +180,16 @@ class FuncionesTest {
         db.update("DELETE FROM estudiante WHERE codigo = '20249999Z'");
 
         mvc.perform(post("/admin/alumnos").with(ADMIN).with(csrf()).param("codigo", "20249999z")
-                        .param("nombre", "Nuevo Alumno").param("correo", "no-es-correo").param("maxCreditos", "20"))
+                        .param("nombre", "Nuevo Alumno").param("correo", "no-es-correo").param("maxCreditos", "20").param("carrera", "Ingeniería de Software").param("ciclo", "1"))
                 .andExpect(flash().attribute("error", containsString("correo válido")));
         mvc.perform(post("/admin/alumnos").with(ADMIN).with(csrf()).param("codigo", "20249999z")
-                        .param("nombre", "Nuevo Alumno").param("correo", "Nuevo.Alumno@uni.pe").param("maxCreditos", "20"))
+                        .param("nombre", "Nuevo Alumno").param("correo", "Nuevo.Alumno@uni.pe").param("maxCreditos", "20").param("carrera", "Ingeniería de Software").param("ciclo", "1"))
                 .andExpect(flash().attribute("exito", containsString("Alumno registrado")));
         mvc.perform(post("/admin/alumnos").with(ADMIN).with(csrf()).param("codigo", "20249999Z")
-                        .param("nombre", "Repetido").param("correo", "otro@uni.pe").param("maxCreditos", "20"))
+                        .param("nombre", "Repetido").param("correo", "otro@uni.pe").param("maxCreditos", "20").param("carrera", "Ingeniería de Software").param("ciclo", "1"))
                 .andExpect(flash().attribute("error", containsString("Ya existe un alumno")));
         mvc.perform(post("/admin/alumnos").with(ADMIN).with(csrf()).param("codigo", "20248888Y")
-                        .param("nombre", "Repetido").param("correo", "ana.torres@uni.pe").param("maxCreditos", "20"))
+                        .param("nombre", "Repetido").param("correo", "ana.torres@uni.pe").param("maxCreditos", "20").param("carrera", "Ingeniería de Software").param("ciclo", "1"))
                 .andExpect(flash().attribute("error", containsString("ya pertenece a otra cuenta")));
 
         mvc.perform(get("/admin/alumnos").with(ADMIN))

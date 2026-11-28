@@ -53,7 +53,7 @@ public class SeguridadConfig {
             @Override
             protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response,
                                                 Authentication autenticacion) {
-                return esAdministrador(autenticacion) ? "/admin" : "/oferta";
+                return esAdministrador(autenticacion) ? "/admin" : "/inicio";
             }
         };
     }

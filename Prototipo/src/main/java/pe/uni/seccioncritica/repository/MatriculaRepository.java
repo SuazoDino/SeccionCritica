@@ -15,7 +15,7 @@ public class MatriculaRepository {
 
     public List<Inscripcion> inscripciones(long estudianteId) {
         return db.sql("""
-                SELECT s.id AS seccion_id, s.nombre AS seccion, c.codigo, c.nombre AS curso, c.creditos
+                SELECT s.id AS seccion_id, s.nombre AS seccion, c.codigo, c.nombre AS curso, c.creditos, c.id AS curso_id
                 FROM matricula m
                 JOIN seccion s ON s.id = m.seccion_id
                 JOIN curso c ON c.id = s.curso_id

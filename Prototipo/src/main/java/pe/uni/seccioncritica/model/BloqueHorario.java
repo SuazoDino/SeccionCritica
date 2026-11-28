@@ -17,6 +17,9 @@ public interface BloqueHorario {
 
     default String horario() { return formatear(dia(), inicio(), fin()); }
 
+    /** Solo el rango de horas: "08:00–10:00". */
+    default String horas() { return hora(inicio()) + "–" + hora(fin()); }
+
     static String formatear(int dia, int inicio, int fin) {
         return DIAS[dia] + " · " + hora(inicio) + "–" + hora(fin);
     }

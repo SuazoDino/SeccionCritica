@@ -15,12 +15,47 @@
         <link rel="stylesheet" th:href="@{/matricula.css}">
         <script th:src="@{/matricula.js}" defer></script>
     </th:block>
-    <script th:unless="${panel}" th:src="@{/acceso.js}" defer></script>
+    <script th:src="@{/acceso.js}" defer></script>
 </head>
 <body>
 <header th:fragment="marca">
     <a class="marca" th:href="@{/}"><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"><span>Sección Crítica</span></a>
 </header>
+
+<!-- Portal del estudiante: barra superior y menú. Requieren "estudiante", "vista" y "periodo" en el modelo. -->
+<header th:fragment="barra-estudiante" class="barra">
+    <a class="marca" th:href="@{/inicio}"><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"><span>Sección Crítica</span></a>
+    <div class="barra-derecha">
+        <span class="periodo-chip" th:text="'Período ' + ${periodo}"></span>
+        <a class="usuario-chip" th:href="@{/cuenta}" title="Mi perfil">
+            <span class="avatar" th:text="${estudiante.iniciales()}"></span>
+            <span class="usuario-datos"><strong th:text="${estudiante.nombre}"></strong><small th:text="${estudiante.codigo}"></small></span>
+        </a>
+        <form class="salir" method="post" th:action="@{/logout}">
+            <button class="secundario" title="Cerrar sesión"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></svg><span>Salir</span></button>
+        </form>
+    </div>
+</header>
+
+<aside th:fragment="menu-estudiante" class="menu">
+    <p class="menu-titulo">PORTAL DEL ESTUDIANTE</p>
+    <nav aria-label="Principal">
+            <a th:classappend="${vista == 'inicio'} ? 'activo'" th:attr="aria-current=${vista == 'inicio'} ? 'page'" th:href="@{/inicio}">
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a>
+            <a th:classappend="${vista == 'oferta'} ? 'activo'" th:attr="aria-current=${vista == 'oferta'} ? 'page'" th:href="@{/oferta}">
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2.5zM6 21h14"/><path d="M12 7v6M9 10h6"/></svg><span>Matrícula</span></a>
+            <a th:classappend="${vista == 'matriculas'} ? 'activo'" th:attr="aria-current=${vista == 'matriculas'} ? 'page'" th:href="@{/matriculas}">
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Mi horario</span></a>
+            <a th:classappend="${vista == 'historial'} ? 'activo'" th:attr="aria-current=${vista == 'historial'} ? 'page'" th:href="@{/historial}">
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Historial</span></a>
+            <a th:classappend="${vista == 'perfil'} ? 'activo'" th:attr="aria-current=${vista == 'perfil'} ? 'page'" th:href="@{/cuenta}">
+                <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Mi perfil</span></a>
+    </nav>
+    <div class="menu-pie">
+        <strong th:text="${estudiante.carrera}"></strong>
+        <small th:text="${estudiante.cicloTexto()} + ' · Período ' + ${periodo}"></small>
+    </div>
+</aside>
 
 <!-- Panel de marca de las pantallas de acceso (login, recuperar y restablecer). -->
 <section th:fragment="marca-acceso" class="acceso-marca">

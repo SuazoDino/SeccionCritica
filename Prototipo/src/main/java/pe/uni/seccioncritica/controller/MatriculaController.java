@@ -19,7 +19,10 @@ import pe.uni.seccioncritica.exception.DatosInvalidosException;
 import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
 import pe.uni.seccioncritica.seguridad.SeguridadConfig;
 import pe.uni.seccioncritica.seguridad.UsuarioSesion;
+import java.time.ZonedDateTime;
+import pe.uni.seccioncritica.model.Movimiento;
 import pe.uni.seccioncritica.service.ConstanciaService;
+import pe.uni.seccioncritica.service.InicioService;
 import pe.uni.seccioncritica.service.MatriculaService;
 
 @Controller
@@ -28,15 +31,25 @@ public class MatriculaController {
 
     private final MatriculaService service;
     private final ConstanciaService constancias;
+    private final InicioService inicios;
 
-    public MatriculaController(MatriculaService service, ConstanciaService constancias) {
+    public MatriculaController(MatriculaService service, ConstanciaService constancias, InicioService inicios) {
         this.service = service;
         this.constancias = constancias;
+        this.inicios = inicios;
     }
 
     @GetMapping("/")
     public String inicio(Authentication autenticacion) {
-        return SeguridadConfig.esAdministrador(autenticacion) ? "redirect:/admin" : "redirect:/oferta";
+        return SeguridadConfig.esAdministrador(autenticacion) ? "redirect:/admin" : "redirect:/inicio";
+    }
+
+    @GetMapping("/inicio")
+    public String inicioEstudiante(@AuthenticationPrincipal UsuarioSesion usuario, Model model) {
+        long estudiante = usuario.estudianteId();
+        cargarPanel(estudiante, model, "inicio");
+        model.addAttribute("inicio", inicios.inicio(estudiante, ZonedDateTime.now(Movimiento.ZONA)));
+        return "inicio";
     }
 
     @GetMapping("/oferta")

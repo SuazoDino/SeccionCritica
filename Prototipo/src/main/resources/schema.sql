@@ -2,8 +2,14 @@ CREATE TABLE IF NOT EXISTS estudiante (
     id           BIGINT PRIMARY KEY,
     nombre       VARCHAR(120) NOT NULL,
     codigo       VARCHAR(20)  NOT NULL UNIQUE,
-    max_creditos INT          NOT NULL CHECK (max_creditos > 0)
+    max_creditos INT          NOT NULL CHECK (max_creditos > 0),
+    carrera      VARCHAR(80)  NOT NULL DEFAULT 'Ingeniería de Software',
+    ciclo        INT          NOT NULL DEFAULT 1
 );
+
+-- Bases creadas con versiones anteriores: sin carrera ni ciclo.
+ALTER TABLE estudiante ADD COLUMN IF NOT EXISTS carrera VARCHAR(80) NOT NULL DEFAULT 'Ingeniería de Software';
+ALTER TABLE estudiante ADD COLUMN IF NOT EXISTS ciclo INT NOT NULL DEFAULT 1;
 
 CREATE TABLE IF NOT EXISTS curso (
     id            BIGINT PRIMARY KEY,

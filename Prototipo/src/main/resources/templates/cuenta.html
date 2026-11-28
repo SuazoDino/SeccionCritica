@@ -1,51 +1,80 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragmentos :: head('Mi cuenta', false)}"></head>
+<head th:replace="~{fragmentos :: head('Mi perfil', true)}"></head>
 <body>
-<main class="acceso">
-    <section th:replace="~{fragmentos :: marca-acceso}"></section>
+<header th:replace="~{fragmentos :: barra-estudiante}"></header>
 
-    <section class="acceso-panel">
-        <div class="acceso-tarjeta">
-            <a class="volver" th:href="@{/oferta}">← Volver a la matrícula</a>
-            <p class="eyebrow">MI CUENTA</p>
-            <h2 th:text="${cuenta.nombre}"></h2>
-            <dl class="datos-cuenta">
-                <dt>Código de estudiante</dt><dd th:text="${cuenta.codigo}"></dd>
-                <dt>Correo institucional</dt><dd th:text="${cuenta.correoOculto()}"></dd>
-            </dl>
+<div class="portal">
+    <aside th:replace="~{fragmentos :: menu-estudiante}"></aside>
 
-            <div class="alerta exito" role="status" th:if="${exito}" th:text="${exito}"></div>
-            <div class="alerta error" role="alert" th:if="${error}" th:text="${error}"></div>
+    <main class="contenido perfil">
+        <section class="perfil-cabecera">
+            <span class="avatar grande" th:text="${estudiante.iniciales()}"></span>
+            <div>
+                <p class="eyebrow">MI PERFIL</p>
+                <h1 th:text="${estudiante.nombre}"></h1>
+                <p class="datos-alumno">
+                    <span th:text="${estudiante.carrera}"></span>
+                    <span th:text="${estudiante.cicloTexto()}"></span>
+                </p>
+            </div>
+            <span class="estado-cuenta">● Cuenta activa</span>
+        </section>
 
-            <h3>Cambiar contraseña</h3>
-            <form class="formulario" method="post" th:action="@{/cuenta/clave}">
-                <label for="actual">Contraseña actual</label>
-                <div class="campo-clave">
-                    <input id="actual" name="actual" type="password" autocomplete="current-password" required>
-                    <button type="button" class="ver-clave" aria-controls="actual" aria-pressed="false">Mostrar</button>
+        <div class="alerta exito" role="status" th:if="${exito}" th:text="${exito}"></div>
+        <div class="alerta error" role="alert" th:if="${error}" th:text="${error}"></div>
+
+        <div class="perfil-grid">
+            <section class="tarjeta">
+                <div class="tarjeta-cabecera"><h2>Datos personales</h2></div>
+                <dl class="ficha">
+                    <dt>Nombre completo</dt><dd th:text="${estudiante.nombre}"></dd>
+                    <dt>Código de estudiante</dt><dd th:text="${estudiante.codigo}"></dd>
+                    <dt>Correo institucional</dt><dd th:text="${cuenta.correoOculto()}"></dd>
+                </dl>
+            </section>
+
+            <section class="tarjeta">
+                <div class="tarjeta-cabecera"><h2>Datos académicos</h2></div>
+                <dl class="ficha">
+                    <dt>Carrera</dt><dd th:text="${estudiante.carrera}"></dd>
+                    <dt>Ciclo</dt><dd th:text="${estudiante.cicloTexto()}"></dd>
+                    <dt>Período</dt><dd th:text="${periodo}"></dd>
+                    <dt>Créditos matriculados</dt><dd th:text="${creditos} + ' de ' + ${estudiante.maxCreditos}"></dd>
+                    <dt>Cursos matriculados</dt><dd th:text="${#lists.size(inscripciones)}"></dd>
+                </dl>
+                <div class="tarjeta-pie" th:unless="${#lists.isEmpty(inscripciones)}">
+                    <a th:href="@{/constancia}">Descargar constancia de matrícula (PDF) ↓</a>
                 </div>
+            </section>
 
-                <label for="clave">Nueva contraseña</label>
-                <div class="campo-clave">
-                    <input id="clave" name="clave" type="password" autocomplete="new-password"
-                           minlength="8" maxlength="72" aria-describedby="requisitos" required>
-                    <button type="button" class="ver-clave" aria-controls="clave" aria-pressed="false">Mostrar</button>
-                </div>
-                <small id="requisitos">Mínimo 8 caracteres, con letras y números.</small>
-                <p class="aviso-mayus" role="status" hidden>Bloq Mayús está activado.</p>
+            <section class="tarjeta tarjeta-seguridad">
+                <div class="tarjeta-cabecera"><h2>Seguridad</h2></div>
+                <p class="ayuda-tarjeta">Cambia tu contraseña. Te enviaremos un aviso a tu correo institucional.</p>
+                <form class="formulario formulario-perfil" method="post" th:action="@{/cuenta/clave}">
+                    <label for="actual">Contraseña actual</label>
+                    <div class="campo-clave">
+                        <input id="actual" name="actual" type="password" autocomplete="current-password" required>
+                        <button type="button" class="ver-clave" aria-controls="actual" aria-pressed="false">Mostrar</button>
+                    </div>
 
-                <label for="confirmacion">Repite la contraseña nueva</label>
-                <input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password"
-                       minlength="8" maxlength="72" required>
-                <button type="submit">Guardar contraseña</button>
-            </form>
+                    <label for="clave">Nueva contraseña</label>
+                    <div class="campo-clave">
+                        <input id="clave" name="clave" type="password" autocomplete="new-password"
+                               minlength="8" maxlength="72" aria-describedby="requisitos" required>
+                        <button type="button" class="ver-clave" aria-controls="clave" aria-pressed="false">Mostrar</button>
+                    </div>
+                    <small id="requisitos">Mínimo 8 caracteres, con letras y números.</small>
+                    <p class="aviso-mayus" role="status" hidden>Bloq Mayús está activado.</p>
 
-            <form class="salir-cuenta" method="post" th:action="@{/logout}">
-                <button class="secundario">Cerrar sesión</button>
-            </form>
+                    <label for="confirmacion">Repite la contraseña nueva</label>
+                    <input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password"
+                           minlength="8" maxlength="72" required>
+                    <button type="submit">Guardar contraseña</button>
+                </form>
+            </section>
         </div>
-    </section>
-</main>
+    </main>
+</div>
 </body>
 </html>

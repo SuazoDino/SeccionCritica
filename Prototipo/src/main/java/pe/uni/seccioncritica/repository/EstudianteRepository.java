@@ -36,10 +36,10 @@ public class EstudianteRepository {
                 .query(Integer.class).single() > 0;
     }
 
-    public long crear(String codigo, String nombre, int maxCreditos) {
+    public long crear(String codigo, String nombre, int maxCreditos, String carrera, int ciclo) {
         long id = db.sql("SELECT nextval('seq_estudiante')").query(Long.class).single();
-        db.sql("INSERT INTO estudiante (id, nombre, codigo, max_creditos) VALUES (?, ?, ?, ?)")
-                .params(id, nombre, codigo, maxCreditos).update();
+        db.sql("INSERT INTO estudiante (id, nombre, codigo, max_creditos, carrera, ciclo) VALUES (?, ?, ?, ?, ?, ?)")
+                .params(id, nombre, codigo, maxCreditos, carrera, ciclo).update();
         return id;
     }
 

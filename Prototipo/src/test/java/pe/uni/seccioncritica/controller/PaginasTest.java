@@ -39,7 +39,7 @@ class PaginasTest {
 
     @Test
     void paginasPrincipalesSeRenderizan() throws Exception {
-        mvc.perform(get("/").with(sesion(1))).andExpect(redirectedUrl("/oferta"));
+        mvc.perform(get("/").with(sesion(1))).andExpect(redirectedUrl("/inicio"));
         for (long estudiante = 1; estudiante <= 3; estudiante++) {
             mvc.perform(get("/oferta").with(sesion(estudiante)))
                     .andExpect(status().isOk()).andExpect(content().string(containsString("Oferta académica")))
@@ -64,7 +64,7 @@ class PaginasTest {
                 .andExpect(flash().attribute("error", containsString("no tiene vacantes")));
         mvc.perform(get("/oferta").with(sesion(2)))
                 .andExpect(content().string(containsString("Unirme a la lista de espera")))
-                .andExpect(content().string(containsString("Hola, Luis.")))
+                .andExpect(content().string(containsString("Elige tus cursos.")))
                 .andExpect(content().string(containsString("Buscar por nombre o código")));
         mvc.perform(get("/oferta").with(sesion(1)))
                 .andExpect(content().string(containsString("✓ Matriculado · Sección A")))

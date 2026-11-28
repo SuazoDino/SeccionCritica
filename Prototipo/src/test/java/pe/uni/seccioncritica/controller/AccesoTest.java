@@ -62,7 +62,7 @@ class AccesoTest {
         mvc.perform(formLogin("/login").userParameter("codigo").passwordParam("clave")
                         .user("20230001A").password("Matricula2026"))
                 .andExpect(authenticated().withUsername("20230001A"))
-                .andExpect(redirectedUrl("/oferta"));
+                .andExpect(redirectedUrl("/inicio"));
         // El código no distingue mayúsculas.
         mvc.perform(formLogin("/login").userParameter("codigo").passwordParam("clave")
                         .user("20230002b").password("Matricula2026"))

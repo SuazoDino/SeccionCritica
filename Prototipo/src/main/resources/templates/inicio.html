@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Inicio', true)}"></head>
+<body>
+<header th:replace="~{fragmentos :: barra-estudiante}"></header>
+
+<div class="portal" th:with="i=${inicio}">
+    <aside th:replace="~{fragmentos :: menu-estudiante}"></aside>
+
+    <main class="contenido inicio">
+        <!-- Bienvenida -->
+        <section class="bienvenida">
+            <div class="bienvenida-perfil">
+                <span class="avatar grande" th:text="${i.estudiante.iniciales()}"></span>
+                <div>
+                    <p class="fecha-hoy" th:text="${i.fechaHoy}"></p>
+                    <h1 th:text="'Hola, ' + ${i.estudiante.primerNombre()}">Hola</h1>
+                    <p class="datos-alumno">
+                        <span th:text="${i.estudiante.carrera}"></span>
+                        <span th:text="${i.estudiante.cicloTexto()}"></span>
+                        <span th:text="'Código ' + ${i.estudiante.codigo}"></span>
+                    </p>
+                </div>
+            </div>
+            <div class="bienvenida-matricula">
+                <div class="anillo" th:style="'--p:' + ${i.porcentajeCreditos()}"
+                     role="img" th:aria-label="${i.creditos} + ' de ' + ${i.estudiante.maxCreditos} + ' créditos matriculados'">
+                    <span><strong th:text="${i.creditos}"></strong><small th:text="'de ' + ${i.estudiante.maxCreditos}"></small></span>
+                </div>
+                <div>
+                    <span class="estado-matricula" th:classappend="${i.matriculaAbierta} ? 'abierta'" th:text="${i.estadoMatricula} + ' · ' + ${periodo}"></span>
+                    <p th:text="${i.creditos == 0} ? 'Aún no tienes créditos matriculados.' : ('Créditos matriculados. Te quedan ' + ${i.creditosLibres()} + '.')"></p>
+                    <a class="boton" th:href="@{/oferta}" th:text="${i.creditos == 0} ? 'Empezar mi matrícula' : 'Ir a matrícula'"></a>
+                </div>
+            </div>
+        </section>
+
+        <div class="alerta exito" role="status" th:if="${exito}" th:text="${exito}"></div>
+
+        <div class="inicio-grid">
+            <!-- Tu día -->
+            <section class="tarjeta tarjeta-hoy">
+                <div class="tarjeta-cabecera">
+                    <h2>Tu día</h2>
+                    <a th:href="@{/matriculas}">Horario completo →</a>
+                </div>
+                <ol class="clases-hoy" th:unless="${#lists.isEmpty(i.clasesHoy)}">
+                    <li th:each="c : ${i.clasesHoy}"
+                        th:classappend="${c.fin <= i.minutoActual} ? 'terminada' : (${c.inicio <= i.minutoActual} ? 'en-curso' : '')"
+                        th:style="'--color:var(--curso-' + ${c.cursoId} + ', var(--verde))'">
+                        <span class="hora" th:text="${c.horas()}"></span>
+                        <div>
+                            <strong th:text="${c.curso}"></strong>
+                            <small th:text="${c.tipo.etiqueta} + ' · Sección ' + ${c.seccion}"></small>
+                        </div>
+                        <span class="estado-clase" th:if="${c.inicio <= i.minutoActual and c.fin > i.minutoActual}">En curso</span>
+                        <span class="estado-clase hecha" th:if="${c.fin <= i.minutoActual}">Terminada</span>
+                    </li>
+                </ol>
+                <div class="vacio-tarjeta" th:if="${#lists.isEmpty(i.clasesHoy)}">
+                    <p th:text="${#lists.isEmpty(i.cursos)} ? 'Cuando te matricules, aquí verás tus clases de cada día.' : 'Hoy no tienes clases.'"></p>
+                </div>
+                <div class="proxima" th:if="${i.proximaClase}"
+                     th:style="'--color:var(--curso-' + ${i.proximaClase.cursoId} + ', var(--verde))'">
+                    <small>PRÓXIMA CLASE</small>
+                    <strong th:text="${i.proximaClase.curso}"></strong>
+                    <span th:text="${i.cuandoProxima} + ' · ' + ${i.proximaClase.horas()} + ' · ' + ${i.proximaClase.tipo.etiqueta}"></span>
+                </div>
+            </section>
+
+            <!-- Avisos -->
+            <section class="tarjeta tarjeta-avisos">
+                <div class="tarjeta-cabecera">
+                    <h2>Avisos</h2>
+                    <span class="contador" th:if="${!#lists.isEmpty(i.avisos)}" th:text="${#lists.size(i.avisos)}"></span>
+                </div>
+                <ul class="avisos">
+                    <li th:each="a : ${i.avisos}" th:class="'aviso tono-' + ${a.tono}">
+                        <strong th:text="${a.titulo}"></strong>
+                        <p th:text="${a.texto}"></p>
+                        <a th:if="${a.enlace}" th:href="@{${a.enlace}}" th:text="${a.accion} + ' →'"></a>
+                    </li>
+                </ul>
+                <div class="vacio-tarjeta" th:if="${#lists.isEmpty(i.avisos)}"><p>No tienes avisos pendientes. Todo en orden.</p></div>
+            </section>
+
+            <!-- Mis cursos -->
+            <section class="tarjeta tarjeta-cursos">
+                <div class="tarjeta-cabecera">
+                    <h2>Mis cursos</h2>
+                    <span class="contador" th:text="${#lists.size(i.cursos)}"></span>
+                </div>
+                <ul class="mis-cursos" th:unless="${#lists.isEmpty(i.cursos)}">
+                    <li th:each="c : ${i.cursos}" th:style="'--color:var(--curso-' + ${c.cursoId} + ', var(--verde))'">
+                        <span class="curso-sigla" th:text="${#strings.substring(c.codigo, 0, 2)}"></span>
+                        <div>
+                            <strong th:text="${c.curso}"></strong>
+                            <small th:text="${c.codigo} + ' · Sección ' + ${c.seccion}"></small>
+                        </div>
+                        <span class="creditos-curso" th:text="${c.creditos} + ' cr.'"></span>
+                    </li>
+                </ul>
+                <div class="vacio-tarjeta" th:if="${#lists.isEmpty(i.cursos)}">
+                    <p>Todavía no tienes cursos este período.</p>
+                    <a class="boton secundario" th:href="@{/oferta}">Ver oferta de cursos</a>
+                </div>
+                <div class="tarjeta-pie" th:unless="${#lists.isEmpty(i.cursos)}">
+                    <a th:href="@{/constancia}">Descargar constancia (PDF) ↓</a>
+                </div>
+            </section>
+
+            <!-- Calendario académico -->
+            <section class="tarjeta tarjeta-calendario">
+                <div class="tarjeta-cabecera">
+                    <h2 th:text="'Calendario ' + ${periodo}"></h2>
+                </div>
+                <ul class="fechas">
+                    <li th:each="f : ${i.calendario}" th:classappend="${f.pasada()} ? 'pasada' : (${f.dias() <= 3} ? 'pronto' : '')">
+                        <span class="fecha-bloque"><strong th:text="${f.dia()}"></strong><small th:text="${f.mes()}"></small></span>
+                        <span class="fecha-nombre" th:text="${f.nombre}"></span>
+                        <span class="fecha-cuando" th:text="${f.cuando()}"></span>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- Accesos rápidos -->
+            <section class="tarjeta tarjeta-accesos">
+                <div class="tarjeta-cabecera"><h2>Accesos rápidos</h2></div>
+                <div class="accesos">
+                    <a th:href="@{/oferta}"><span class="acceso-icono">＋</span>Matricularme</a>
+                    <a th:href="@{/matriculas}"><span class="acceso-icono">▦</span>Mi horario</a>
+                    <a th:href="@{/constancia}" th:unless="${#lists.isEmpty(i.cursos)}"><span class="acceso-icono">⤓</span>Constancia</a>
+                    <a th:href="@{/historial}"><span class="acceso-icono">↺</span>Historial</a>
+                    <a th:href="@{/cuenta}"><span class="acceso-icono">⚿</span>Contraseña</a>
+                </div>
+            </section>
+
+            <!-- Actividad reciente -->
+            <section class="tarjeta tarjeta-actividad">
+                <div class="tarjeta-cabecera">
+                    <h2>Actividad reciente</h2>
+                    <a th:href="@{/historial}">Ver todo →</a>
+                </div>
+                <ul class="actividad" th:unless="${#lists.isEmpty(i.recientes)}">
+                    <li th:each="m : ${i.recientes}">
+                        <span class="punto" th:classappend="${#strings.toLowerCase(m.accion)}"></span>
+                        <div>
+                            <strong th:text="${m.etiqueta()}"></strong>
+                            <small th:text="${m.curso} + ' · Sección ' + ${m.seccion} + ' · ' + ${m.fechaTexto()}"></small>
+                        </div>
+                    </li>
+                </ul>
+                <div class="vacio-tarjeta" th:if="${#lists.isEmpty(i.recientes)}"><p>Aún no hay movimientos.</p></div>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

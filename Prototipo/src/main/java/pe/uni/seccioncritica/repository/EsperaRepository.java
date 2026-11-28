@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import pe.uni.seccioncritica.model.EsperaActiva;
 import pe.uni.seccioncritica.model.Estudiante;
 
 /** Lista de espera por sección, atendida en orden de llegada. */
@@ -77,5 +78,17 @@ public class EsperaRepository {
     public boolean hayEspera(long seccionId) {
         return db.sql("SELECT COUNT(*) FROM lista_espera WHERE seccion_id = ?").param(seccionId)
                 .query(Integer.class).single() > 0;
+    }
+
+    public List<EsperaActiva> deEstudiante(long estudianteId) {
+        return db.sql("""
+                SELECT c.codigo, c.nombre AS curso, s.nombre AS seccion,
+                       (SELECT COUNT(*) FROM lista_espera x WHERE x.seccion_id = e.seccion_id AND x.id <= e.id) AS posicion
+                FROM lista_espera e
+                JOIN seccion s ON s.id = e.seccion_id
+                JOIN curso c ON c.id = s.curso_id
+                WHERE e.estudiante_id = ?
+                ORDER BY e.id""")
+                .param(estudianteId).query(EsperaActiva.class).list();
     }
 }

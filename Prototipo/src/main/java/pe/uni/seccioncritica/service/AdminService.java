@@ -118,6 +118,8 @@ public class AdminService {
         var codigo = codigo(datos.codigo(), "del alumno").toUpperCase();
         var nombre = nombre(datos.nombre(), "del alumno");
         int maxCreditos = rango(datos.maxCreditos(), 1, 30, "El máximo de créditos");
+        var carrera = texto(datos.carrera(), 3, 80, "La carrera");
+        int ciclo = rango(datos.ciclo(), 1, 12, "El ciclo");
         var correo = datos.correo() == null ? "" : datos.correo().strip().toLowerCase();
         if (correo.length() > 120 || !CORREO.matcher(correo).matches())
             throw new DatosInvalidosException("Ingresa un correo válido.");
@@ -125,7 +127,7 @@ public class AdminService {
             throw new DatosInvalidosException("Ya existe un alumno con el código " + codigo + ".");
         if (cuentas.existeCorreo(correo))
             throw new DatosInvalidosException("Ese correo ya pertenece a otra cuenta.");
-        long id = estudiantes.crear(codigo, nombre, maxCreditos);
+        long id = estudiantes.crear(codigo, nombre, maxCreditos, carrera, ciclo);
         cuentas.crearPendiente(id, correo);
         log.info("evento=alumno_creado estudianteId={} codigo={}", id, codigo);
     }
