@@ -13,7 +13,7 @@
     <aside>
         <p class="eyebrow">ADMINISTRACIÓN</p>
         <h2>Coordinación académica</h2>
-        <small>Período 2026-II</small>
+        <small th:text="'Período ' + ${periodo}">Período</small>
         <nav aria-label="Administración">
             <a th:classappend="${vista == 'ocupacion' or vista == 'seccion'} ? 'activo'" th:href="@{/admin}">Ocupación de cupos</a>
             <a th:classappend="${vista == 'oferta'} ? 'activo'" th:href="@{/admin/oferta}">Cursos y secciones</a>

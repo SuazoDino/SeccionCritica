@@ -27,7 +27,6 @@ import pe.uni.seccioncritica.model.Movimiento;
 /** Constancia de matrícula en PDF con los cursos, secciones, horarios y créditos vigentes. */
 @Service
 public class ConstanciaService {
-    public static final String PERIODO = "2026-II";
     private static final Color VERDE = new Color(0x16, 0x5c, 0x4e);
     private static final Color TINTA = new Color(0x14, 0x2e, 0x2c);
     private static final Color GRIS = new Color(0x5b, 0x6d, 0x64);
@@ -35,8 +34,12 @@ public class ConstanciaService {
     private static final DateTimeFormatter EMISION = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final MatriculaService matricula;
+    private final CalendarioAcademico calendario;
 
-    public ConstanciaService(MatriculaService matricula) { this.matricula = matricula; }
+    public ConstanciaService(MatriculaService matricula, CalendarioAcademico calendario) {
+        this.matricula = matricula;
+        this.calendario = calendario;
+    }
 
     /** Lectura consistente: cursos, horarios y créditos salen de la misma foto de la base. */
     @Transactional(readOnly = true)
@@ -52,13 +55,13 @@ public class ConstanciaService {
         var salida = new ByteArrayOutputStream();
         var documento = new Document(PageSize.A4, 54, 54, 60, 54);
         PdfWriter.getInstance(documento, salida);
-        documento.addTitle("Constancia de matrícula " + PERIODO + " · " + estudiante.codigo());
+        documento.addTitle("Constancia de matrícula " + calendario.periodo() + " · " + estudiante.codigo());
         documento.addAuthor("Sección Crítica");
         documento.open();
 
         documento.add(new Paragraph("SECCIÓN CRÍTICA", fuente(10, Font.BOLD, VERDE)));
         documento.add(espaciado(new Paragraph("Constancia de matrícula", fuente(22, Font.BOLD, TINTA)), 4, 2));
-        documento.add(new Paragraph("Período académico " + PERIODO, fuente(11, Font.NORMAL, GRIS)));
+        documento.add(new Paragraph("Período académico " + calendario.periodo(), fuente(11, Font.NORMAL, GRIS)));
 
         var datos = new PdfPTable(new float[]{1.3f, 3f});
         datos.setWidthPercentage(100);
