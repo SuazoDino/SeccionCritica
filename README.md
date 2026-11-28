@@ -114,6 +114,7 @@ Flujo de dependencias entre capas: `controller → service → repository → mo
 
 Índice completo en [`docs/README.md`](docs/README.md).
 
+- [`docs/informes/semana12-refactorizacion-y-calidad.md`](docs/informes/semana12-refactorizacion-y-calidad.md): v1.1 con los temas de la Semana 12 aplicados (pruebas, arquitectura, McCabe, refactorizaciones, deuda técnica, Strangler Fig).
 - [`docs/informes/informe-final-v1.0.md`](docs/informes/informe-final-v1.0.md): informe académico consolidado y matriz de rúbrica.
 - [`docs/informes/documentacion-tecnica-parcial.md`](docs/informes/documentacion-tecnica-parcial.md): documento técnico del parcial.
 - [`docs/exposicion/demostracion-v1.0.md`](docs/exposicion/demostracion-v1.0.md): pasos de exposición y comandos PowerShell.
