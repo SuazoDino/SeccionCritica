@@ -20,7 +20,10 @@ Este documento reúne el **código fuente real del repositorio** para cada técn
   - `ReglasMatricula` centraliza la lista única de 7 reglas y la comparten la matrícula, la lista de espera y la pantalla de oferta.
 - **Resultado medido:** La complejidad total de `MatriculaCommandService` cayó de **52 a 29**, cada regla tiene McCabe entre **2 y 5**, se pudo agregar `DentroDelPlazo` sin tocar código existente y cada regla se prueba en ~1 ms sin base de datos.
 
-#### ❌ Versión antes (commit `f2d07a8`): reglas como cadena de `if → throw`, duplicadas en dos clases
+#### ❌ CÓDIGO ANTIGUO (commit `f2d07a8`)
+
+Reglas como cadena de `if → throw`, duplicadas en dos clases.
+
 `MatriculaCommandService.java` — las reglas del backend:
 
 ```java
@@ -80,7 +83,7 @@ private static SeccionOferta evaluar(Curso curso, Seccion seccion, List<Sesion> 
 
 > Nótese que la oferta **no revisaba el prerrequisito**: la pantalla podía mostrar «Disponible» y luego el servidor rechazar la matrícula. Es justo el riesgo de tener la lógica duplicada.
 
-#### ✅ Versión después (commit `88604fb`)
+#### ✅ CÓDIGO NUEVO (commit `88604fb`)
 
 #### 1.1 Interfaz y objetos de contrato
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/reglas/ReglaMatricula.java`
@@ -236,7 +239,9 @@ public class ReglasMatricula {
 
 #### 1.4 Uso limpio en `MatriculaCommandService.matricular`
 
-**❌ Antes:** las reglas se llamaban por un método propio y la regla de «no saltarse la lista de espera» quedaba suelta en el comando:
+#### ❌ CÓDIGO ANTIGUO
+
+Las reglas se llamaban por un método propio y la regla de «no saltarse la lista de espera» quedaba suelta en el comando:
 
 ```java
 @Transactional(timeout = 10)
@@ -253,7 +258,9 @@ void matricular(long estudianteId, long seccionId) {
 }
 ```
 
-**✅ Después:** el comando solo bloquea en orden fijo (`estudiante → sección`), arma la solicitud, exige las reglas (la de la fila ahora vive dentro de `CupoDisponible`) e inscribe:
+#### ✅ CÓDIGO NUEVO
+
+El comando solo bloquea en orden fijo (`estudiante → sección`), arma la solicitud, exige las reglas (la de la fila ahora vive dentro de `CupoDisponible`) e inscribe:
 
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/MatriculaCommandService.java`
 
@@ -273,7 +280,7 @@ void matricular(long estudianteId, long seccionId) {
 - **Explicación (`CuentaService.validar`):** PMD detectó McCabe = **11** (zona de riesgo) por la cadena de `if` de validación de contraseñas. Al mover los requisitos a una lista de predicados (`REGLAS_CLAVE`), el método solo recorre datos y su McCabe bajó a **7** (sano).
 - **Explicación (`NuevaSeccion`):** Crear una sección desde el panel de administración exigía **9 parámetros sueltos** (*Primitive Obsession*). Agruparlos en un `record` deja firmas de un solo parámetro y permite el enlace automático con `@ModelAttribute`.
 
-**❌ Antes (commit `82de908`, McCabe = 11):**
+#### ❌ CÓDIGO ANTIGUO (commit `82de908`, McCabe = 11)
 
 ```java
 private static void validar(String clave, String confirmacion) {
@@ -289,7 +296,7 @@ private static void validar(String clave, String confirmacion) {
 }
 ```
 
-**✅ Después (commit `5b5e52e`, McCabe = 7):**
+#### ✅ CÓDIGO NUEVO (commit `5b5e52e`, McCabe = 7)
 
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/CuentaService.java`
 
@@ -329,7 +336,9 @@ public record NuevaSeccion(Long cursoId, String nombre, Integer cupo,
 - **Cómo funciona la solución:** Se extrajeron métodos privados con una sola responsabilidad (`encabezado`, `datosDelEstudiante`, `tablaDeCursos`, `filaDeCurso`), dejando a `generar` legible como un índice de alto nivel.
 - **Resultado medido:** `generar` bajó de **61 a 23 líneas** y su MI subió de **58,3 a 81,9**.
 
-#### ❌ Versión antes (commit `a4693e4`): un solo método de 61 líneas, MI = 58,3
+#### ❌ CÓDIGO ANTIGUO (commit `a4693e4`)
+
+un solo método de 61 líneas, MI = 58,3.
 
 ```java
 @Transactional(readOnly = true)
@@ -405,7 +414,9 @@ public byte[] generar(long estudianteId) {
 
 > Los comentarios `// ---` se agregaron aquí solo para marcar los bloques que luego se extrajeron; en el código original no estaban.
 
-#### ✅ Versión después (commit `f2d07a8`): `generar` de 23 líneas, MI = 81,9
+#### ✅ CÓDIGO NUEVO (commit `f2d07a8`)
+
+`generar` de 23 líneas, MI = 81,9.
 
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/ConstanciaService.java`
 
@@ -489,7 +500,9 @@ private static PdfPTable tablaDeCursos(List<Inscripcion> inscripciones, Map<Stri
   - Con `100` (**T3**), todo pasa al sistema real sin recompilar ni tocar código.
   - En `VerificadorAcademicoHttp`, un rechazo de negocio (`habilitado=false`) lanza `EstudianteNoHabilitadoException` para que el circuit breaker **no** lo confunda con una caída de red.
 
-#### ❌ Versión antes (commit `f2d07a8`): una sola implementación simulada, sin forma de migrar gradualmente
+#### ❌ CÓDIGO ANTIGUO (commit `f2d07a8`)
+
+una sola implementación simulada, sin forma de migrar gradualmente.
 `VerificacionAcademicaService` recibía directamente el único `VerificadorAcademico` que existía:
 
 ```java
@@ -524,7 +537,9 @@ class VerificadorAcademicoDemo implements VerificadorAcademico {
 
 > Para pasar al sistema real habría que reemplazar esta clase de golpe (*Big Bang*): todos los alumnos cambiarían a la vez y un fallo afectaría a toda la matrícula.
 
-#### ✅ Versión después (commit `88604fb`): fachada que reparte entre el simulado y el HTTP real
+#### ✅ CÓDIGO NUEVO (commit `88604fb`)
+
+fachada que reparte entre el simulado y el HTTP real.
 `Prototipo/src/main/java/pe/uni/seccioncritica/service/VerificadorEnrutado.java`
 
 ```java
@@ -606,9 +621,11 @@ class VerificadorAcademicoHttp implements VerificadorAcademico {
 - **Tema de la PPT (Semana 12, Diap. 2 y 7):** Prevenir *Couplers* (fronteras mal definidas) mediante análisis estructural automatizado en el pipeline.
 - **Cómo funciona este código:** ArchUnit inspecciona el bytecode compilado en cada `mvnw verify`. Si alguien hace que un controlador llame directo a un repositorio o use JDBC, si `model` importa algo de Spring, o si aparece una dependencia circular entre paquetes, **la build falla automáticamente**.
 
-**❌ Antes:** las capas solo se respetaban por convención; nada impedía que un controlador importara un repositorio.
+#### ❌ CÓDIGO ANTIGUO
 
-**✅ Después (commit `2ccf669`):**
+Las capas solo se respetaban por convención; nada impedía que un controlador importara un repositorio.
+
+#### ✅ CÓDIGO NUEVO (commit `2ccf669`)
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/arquitectura/ArquitecturaTest.java`
 
@@ -688,9 +705,11 @@ class ArquitecturaTest {
 - **Tema de la PPT (Semana 12, Diap. 5 y 7):** Integración continua con bloqueo automático mediante *Quality Gates* para que ningún código degradado llegue a `main`.
 - **Cómo funciona este código:** En cada `push` o `pull_request`, GitHub Actions ejecuta las **111 pruebas** (incluido PostgreSQL 17 vía Testcontainers), las 5 reglas de ArchUnit, los umbrales de JaCoCo (líneas ≥ 85 %, ramas ≥ 75 %) y, si existe `SONAR_TOKEN`, espera el veredicto de la puerta de calidad de SonarCloud (`-Dsonar.qualitygate.wait=true`).
 
-**❌ Antes:** no había pipeline; las pruebas se corrían a mano en la máquina de cada integrante.
+#### ❌ CÓDIGO ANTIGUO
 
-**✅ Después (commits `2ccf669` y `88604fb`):**
+No había pipeline; las pruebas se corrían a mano en la máquina de cada integrante.
+
+#### ✅ CÓDIGO NUEVO (commits `2ccf669` y `88604fb`)
 
 `.github/workflows/ci.yml`
 
@@ -739,9 +758,11 @@ jobs:
   - `conLaClaveActualIncorrectaNoSeTocaNadaNiSeAvisa` valida el caso negativo: ante error, **cero** escrituras y **cero** correos (`verifyNoInteractions`).
   - `laRecuperacionEnviaUnEnlaceConElDominioConfigurado` fue agregada tras correr PIT: verifica que dos enlaces consecutivos sean distintos y de 43 caracteres Base64-URL, matando el mutante crítico donde PIT borraba `SecureRandom.nextBytes`.
 
-**❌ Antes:** `CuentaService` no tenía prueba unitaria propia; solo se ejercitaba de forma indirecta en pruebas de controlador que levantan Spring y la base H2 (lentas y sin verificar si el correo se enviaba una o dos veces).
+#### ❌ CÓDIGO ANTIGUO
 
-**✅ Después (commit `1ab1b5e`):**
+`CuentaService` no tenía prueba unitaria propia; solo se ejercitaba de forma indirecta en pruebas de controlador que levantan Spring y la base H2 (lentas y sin verificar si el correo se enviaba una o dos veces).
+
+#### ✅ CÓDIGO NUEVO (commit `1ab1b5e`)
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/CuentaServiceTest.java`
 
@@ -810,9 +831,13 @@ class CuentaServiceTest {
   - `llegarExactamenteAlMaximoDeCreditosEstaPermitido` prueba el borde exacto (`4 + 4 == 8` permitido vs `4 + 5 > 8` rechazado), matando el mutante de PIT que cambiaba `<=` por `<` en `LimiteDeCreditos`.
   - `elPlazoDeMatriculaSeAplicaSoloSiSeConfigura` inyecta un `Clock.fixed` para garantizar que la prueba dé el mismo resultado hoy o dentro de 5 años.
 
-**❌ Antes (commit `88604fb`):** `ReglasMatriculaTest` tenía 6 pruebas, pero ninguna probaba el borde exacto de créditos, por eso PIT pudo cambiar `<=` por `<` en `LimiteDeCreditos` sin que nada fallara.
+#### ❌ CÓDIGO ANTIGUO (commit `88604fb`)
 
-**✅ Después (commit `1ab1b5e`):** se agregó la prueba del borde:
+`ReglasMatriculaTest` tenía 6 pruebas, pero ninguna probaba el borde exacto de créditos, por eso PIT pudo cambiar `<=` por `<` en `LimiteDeCreditos` sin que nada fallara.
+
+#### ✅ CÓDIGO NUEVO (commit `1ab1b5e`)
+
+Se agregó la prueba del borde:
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/service/reglas/ReglasMatriculaTest.java`
 
@@ -950,7 +975,9 @@ void elRetiroNoEsperaAlCandidatoOcupadoYNoHayInterbloqueo() throws Exception {
 
 #### 9.2 Solución GREEN en repositorio y comando
 
-**❌ Antes (commit `4e7f1ff`):** se bloqueaba al candidato con `bloquearEstudiante`, que **espera** si otra transacción lo tiene; con la sección ya bloqueada, el orden se invertía y había interbloqueo:
+#### ❌ CÓDIGO ANTIGUO (commit `4e7f1ff`)
+
+Se bloqueaba al candidato con `bloquearEstudiante`, que **espera** si otra transacción lo tiene; con la sección ya bloqueada, el orden se invertía y había interbloqueo:
 
 ```java
 private List<Long> asignarDesdeEspera(long seccionId) {
@@ -976,7 +1003,7 @@ private List<Long> asignarDesdeEspera(long seccionId) {
 }
 ```
 
-**✅ Después (commit `1b4be6a`):**
+#### ✅ CÓDIGO NUEVO (commit `1b4be6a`)
 
 `Prototipo/src/main/java/pe/uni/seccioncritica/repository/EstudianteRepository.java`
 
@@ -1056,7 +1083,9 @@ void laOfertaAnticipaPorQueNoPuedesMatricularte() {
 
 #### 10.1 Configuración Maven (`Prototipo/pom.xml`)
 
-**❌ Antes (commit `88604fb`):** JaCoCo solo exigía cobertura de **líneas** y no había PIT, así que el 94,8 % daba una falsa seguridad:
+#### ❌ CÓDIGO ANTIGUO (commit `88604fb`)
+
+JaCoCo solo exigía cobertura de **líneas** y no había PIT, así que el 94,8 % daba una falsa seguridad:
 
 ```xml
 <limits>
@@ -1068,7 +1097,9 @@ void laOfertaAnticipaPorQueNoPuedesMatricularte() {
 </limits>
 ```
 
-**✅ Después (commit `1ab1b5e`):** se suma el mínimo de **ramas** y el plugin de mutación:
+#### ✅ CÓDIGO NUEVO (commit `1ab1b5e`)
+
+Se suma el mínimo de **ramas** y el plugin de mutación:
 
 ```xml
 <!-- Umbrales exigidos automáticamente en `mvnw verify` (JaCoCo) -->
@@ -1131,7 +1162,11 @@ void laOfertaAnticipaPorQueNoPuedesMatricularte() {
 
 #### 10.2 Pruebas unitarias de casos límite que eliminaron mutantes sobrevivientes de PIT
 
-**❌ Antes:** no existía `ModeloTest`; `BloqueHorario.cruzaPracticaCon` y `SeccionOferta.pocasVacantes` no tenían pruebas de sus bordes. **✅ Después (commit `1ab1b5e`):**
+#### ❌ CÓDIGO ANTIGUO
+
+No existía `ModeloTest`; `BloqueHorario.cruzaPracticaCon` y `SeccionOferta.pocasVacantes` no tenían pruebas de sus bordes.
+
+#### ✅ CÓDIGO NUEVO (commit `1ab1b5e`)
 
 `Prototipo/src/test/java/pe/uni/seccioncritica/model/ModeloTest.java`
 
