@@ -114,8 +114,7 @@ Flujo de dependencias entre capas: `controller → service → repository → mo
 
 Índice completo en [`docs/README.md`](docs/README.md).
 
-- [`docs/informes/semana13-verificacion.md`](docs/informes/semana13-verificacion.md): Semana 13 aplicada (pirámide de pruebas, dobles, TDD, cobertura de ramas y pruebas de mutación).
-- [`docs/informes/semana12-refactorizacion-y-calidad.md`](docs/informes/semana12-refactorizacion-y-calidad.md): v1.1 con los temas de la Semana 12 aplicados (pruebas, arquitectura, McCabe, refactorizaciones, deuda técnica, Strangler Fig).
+- [`docs/informes/semanas-12-13-calidad-y-verificacion.md`](docs/informes/semanas-12-13-calidad-y-verificacion.md): v1.1 consolidada con lo aplicado de las Semanas 12 y 13 (refactorizaciones de Fowler, McCabe/MI, deuda técnica, Strangler Fig, pirámide de pruebas, dobles, TDD y pruebas de mutación con PIT).
 - [`docs/informes/informe-final-v1.0.md`](docs/informes/informe-final-v1.0.md): informe académico consolidado y matriz de rúbrica.
 - [`docs/informes/documentacion-tecnica-parcial.md`](docs/informes/documentacion-tecnica-parcial.md): documento técnico del parcial.
 - [`docs/exposicion/demostracion-v1.0.md`](docs/exposicion/demostracion-v1.0.md): pasos de exposición y comandos PowerShell.
