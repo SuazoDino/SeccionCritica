@@ -7,6 +7,7 @@ Toda la documentación del proyecto vive en esta carpeta. El código está en [`
 | Documento | Contenido |
 |---|---|
 | [`semanas-12-13-calidad-y-verificacion.md`](informes/semanas-12-13-calidad-y-verificacion.md) | **v1.1**: Semanas 12 y 13 consolidadas — refactorizaciones con impacto real, McCabe/MI, deuda técnica, Strangler Fig, pirámide de pruebas, dobles, TDD y pruebas de mutación (PIT) |
+| [`codigo-semanas-12-13.md`](informes/codigo-semanas-12-13.md) | **v1.1**: Recopilación del código fuente real aplicado de las Semanas 12 y 13 (reglas polimórficas, Extract Method, Strangler Fig, ArchUnit, CI, Mockito, TDD concurrencia y PIT) |
 | [`informe-final-v1.0.md`](informes/informe-final-v1.0.md) | Informe académico consolidado de la v1.0 y matriz de rúbrica |
 | [`documentacion-tecnica-parcial.md`](informes/documentacion-tecnica-parcial.md) | Documento técnico del examen parcial: problema, arquitectura, concurrencia, pruebas |
 | [`resumen-entrega-v1.0.md`](informes/resumen-entrega-v1.0.md) | Estado comprobado de la entrega v1.0 |
