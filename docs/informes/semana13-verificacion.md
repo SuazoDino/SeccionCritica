@@ -32,7 +32,7 @@ Este documento aplica cada tema de la sesión al proyecto, en el orden de la pre
 | **Mutation score** (clases con pruebas unitarias) | **44,6 %** | **95,3 %** |
 | Fuerza de las pruebas (mutantes eliminados de los cubiertos) | 88 % | **99,5 %** |
 | Mutantes sobrevivientes | 12 | **1** (equivalente, §6.3) |
-| Pruebas unitarias puras (sin Spring ni base de datos) | 15 | **32** |
+| Pruebas unitarias puras (sin Spring ni base de datos) | 11 | **28** |
 
 ---
 
@@ -47,9 +47,9 @@ Las 111 pruebas del proyecto, clasificadas por capa de la pirámide. Los tiempos
 | **Unitarias** (sin Spring ni base de datos) | `ModeloTest`, `ReglasMatriculaTest`, `CuentaServiceTest`, `VerificacionAcademicaServiceTest`, `SeccionTest` | **28** | ≈ 1 ms en el modelo y las reglas | Reglas de matrícula, lógica del modelo, contraseña y recuperación, resiliencia |
 | **Unitarias de arquitectura** | `ArquitecturaTest` (ArchUnit) | 5 | Análisis de bytecode | Fronteras entre capas |
 | **Integración de fronteras** | `StranglerFigVerificacionTest` (servidor HTTP real), `MatriculaServiceH2Test`, `MatriculaServicePostgresTest` (Testcontainers), `InicioServiceTest` | **45** | 35 ms (H2) a 220 ms (PostgreSQL) | Transacciones, `FOR UPDATE`, carreras con hilos, lista de espera, cliente HTTP |
-| **Sistema / E2E** (pila HTTP completa con MockMvc) | `AccesoTest`, `FuncionesTest`, `PaginasTest`, `ServicioExternoCaidoTest` | **33** | 70 a 230 ms | Login, CSRF, roles, recorrido de la demo, panel de administración, PDF |
+| **Sistema / E2E** (pila HTTP completa con MockMvc) | `AccesoTest`, `FuncionesTest`, `PaginasTest`, `ServicioExternoCaidoTest` | **33** | 70 a 230 ms (7 s la del servicio caído, que espera los timeouts a propósito) | Login, CSRF, roles, recorrido de la demo, panel de administración, PDF |
 
-**Diagnóstico:** antes de esta semana la pirámide estaba **casi invertida**: 15 pruebas unitarias frente a 79 de integración y sistema. El costo se veía en el feedback: la suite completa tarda cerca de un minuto, mientras que las 28 unitarias corren en milisegundos. Las pruebas de mutación lo hicieron evidente: la lógica de negocio solo estaba verificada desde arriba, por pruebas lentas, y tenía huecos que no se notaban. Se reforzó la base con 17 pruebas unitarias nuevas (§5 y §6).
+**Diagnóstico:** antes de esta semana la pirámide estaba **casi invertida**: 11 pruebas unitarias frente a 78 de integración y sistema. El costo se veía en el feedback: la suite completa tarda cerca de un minuto, mientras que las 28 unitarias corren en milisegundos. Las pruebas de mutación lo hicieron evidente: la lógica de negocio solo estaba verificada desde arriba, por pruebas lentas, y tenía huecos que no se notaban. Se reforzó la base con 17 pruebas unitarias nuevas (§5 y §6).
 
 **Decisión consciente:** las pruebas de integración contra PostgreSQL real **se mantienen**. El control de concurrencia (`SELECT … FOR UPDATE`, `SKIP LOCKED`) solo se puede verificar contra el motor real; ningún doble lo reemplaza.
 

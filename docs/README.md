@@ -6,6 +6,7 @@ Toda la documentación del proyecto vive en esta carpeta. El código está en [`
 
 | Documento | Contenido |
 |---|---|
+| [`semana13-verificacion.md`](informes/semana13-verificacion.md) | **v1.1**: Semana 13 aplicada: pirámide de pruebas, FIRST y AAA, dobles de prueba, TDD, cobertura de ramas y pruebas de mutación (PIT) |
 | [`semana12-refactorizacion-y-calidad.md`](informes/semana12-refactorizacion-y-calidad.md) | **v1.1**: Semana 12 aplicada — pruebas, arquitectura, McCabe, refactorizaciones de Fowler, deuda técnica y Strangler Fig |
 | [`informe-final-v1.0.md`](informes/informe-final-v1.0.md) | Informe académico consolidado de la v1.0 y matriz de rúbrica |
 | [`documentacion-tecnica-parcial.md`](informes/documentacion-tecnica-parcial.md) | Documento técnico del examen parcial: problema, arquitectura, concurrencia, pruebas |
