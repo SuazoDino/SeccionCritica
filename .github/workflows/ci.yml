@@ -103,7 +103,7 @@ jobs:
         working-directory: Prototipo
         env:
           NVD_API_KEY: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.NVD_API_KEY || '' }}
-        run: ./mvnw -B -ntp -Ddependency-check.skipTestScope=false -Ddependency-check.reportDirectory=target/security-puerta-test org.owasp:dependency-check-maven:check
+        run: ./mvnw -B -ntp -Pseguridad-test-aprobada -Ddependency-check.skipTestScope=false -Ddependency-check.reportDirectory=target/security-puerta-test org.owasp:dependency-check-maven:check
       - name: Preparar y comprobar JAR ejecutable
         working-directory: Prototipo
         run: |

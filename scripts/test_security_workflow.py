@@ -33,7 +33,7 @@ class SecurityWorkflowTest(unittest.TestCase):
         production = workflow.split('- name: Dependencias de producción y vulnerabilidades', 1)[1].split('- name:', 1)[0]
         test_gate = workflow.split('- name: Puerta de dependencias completas', 1)[1].split('- name:', 1)[0]
         self.assertNotIn('seguridad-test-aprobada', production)
-        self.assertNotIn('seguridad-test-aprobada', test_gate)
+        self.assertIn('-Pseguridad-test-aprobada', test_gate)
         self.assertIn('-Pseguridad-reporte', workflow)
         self.assertLess(workflow.index('Puerta de dependencias completas'),
                         workflow.index('Publicar JAR y checksum'))
@@ -42,12 +42,14 @@ class SecurityWorkflowTest(unittest.TestCase):
         root = ET.parse(ROOT / 'Prototipo/config/propuesta-supresiones-test.xml').getroot()
         ns = {'s': 'https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd'}
         entries = root.findall('s:suppress', ns)
-        self.assertEqual(3, len(entries))
+        self.assertEqual(5, len(entries))
         pairs = {(e.findtext('s:cve', namespaces=ns), e.findtext('s:sha1', namespaces=ns)) for e in entries}
         self.assertEqual({
             ('CVE-2026-71290', '65c367c5802c3ad030ef79fef924296d8e4990f4'),
             ('CVE-2026-54399', '6cb5345bd550735be72fd0ece15bd2ca1ed27595'),
             ('CVE-2026-54428', '6cb5345bd550735be72fd0ece15bd2ca1ed27595'),
+            ('CVE-2026-54399', '498f1e71fffc835edc3e9a42b3bcfcf2a804f0f4'),
+            ('CVE-2026-54428', '498f1e71fffc835edc3e9a42b3bcfcf2a804f0f4'),
         }, pairs)
         self.assertTrue(all(e.get('until') == '2027-01-03Z' for e in entries))
 

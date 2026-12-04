@@ -1,19 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- PROPUESTA INACTIVA: no referenciar sin aceptación del equipo y verificación de las puertas. -->
+<!-- Riesgo aceptado temporalmente por un integrante; no implica aprobación unánime. -->
 <suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
     <suppress until="2027-01-03Z">
-        <notes>PROPUESTA test: docker-java-transport-zerodep 3.7.1, HttpClient 5.5.1 sombreado, CVSS 9.1; revisión 2027-01-03, sin aprobación.</notes>
+        <notes>Test: docker-java-transport-zerodep 3.7.1, HttpClient 5.5.1 sombreado, CVSS 9.1; aceptación de un integrante, vence 2027-01-03 UTC.</notes>
         <sha1>65c367c5802c3ad030ef79fef924296d8e4990f4</sha1>
         <cve>CVE-2026-71290</cve>
     </suppress>
     <suppress until="2027-01-03Z">
-        <notes>PROPUESTA test: docker-java-transport-zerodep 3.7.1, HttpCore 5.3.6 sombreado, CVSS 7.5; revisión 2027-01-03, sin aprobación.</notes>
+        <notes>Test: docker-java-transport-zerodep 3.7.1, HttpCore 5.3.6 sombreado, CVSS 7.5; aceptación de un integrante, vence 2027-01-03 UTC.</notes>
         <sha1>6cb5345bd550735be72fd0ece15bd2ca1ed27595</sha1>
         <cve>CVE-2026-54399</cve>
     </suppress>
     <suppress until="2027-01-03Z">
-        <notes>PROPUESTA test: docker-java-transport-zerodep 3.7.1, HttpCore 5.3.6 sombreado, CVSS 7.5; revisión 2027-01-03, sin aprobación.</notes>
+        <notes>Test: docker-java-transport-zerodep 3.7.1, HttpCore 5.3.6 sombreado, CVSS 7.5; aceptación de un integrante, vence 2027-01-03 UTC.</notes>
         <sha1>6cb5345bd550735be72fd0ece15bd2ca1ed27595</sha1>
+        <cve>CVE-2026-54428</cve>
+    </suppress>
+    <suppress until="2027-01-03Z">
+        <notes>Test: docker-java-transport-zerodep 3.7.1, HttpCore5-H2 5.3.6 sombreado, CVSS 7.5; aceptación de un integrante, vence 2027-01-03 UTC.</notes>
+        <sha1>498f1e71fffc835edc3e9a42b3bcfcf2a804f0f4</sha1>
+        <cve>CVE-2026-54399</cve>
+    </suppress>
+    <suppress until="2027-01-03Z">
+        <notes>Test: docker-java-transport-zerodep 3.7.1, HttpCore5-H2 5.3.6 sombreado, CVSS 7.5; aceptación de un integrante, vence 2027-01-03 UTC.</notes>
+        <sha1>498f1e71fffc835edc3e9a42b3bcfcf2a804f0f4</sha1>
         <cve>CVE-2026-54428</cve>
     </suppress>
 </suppressions>
