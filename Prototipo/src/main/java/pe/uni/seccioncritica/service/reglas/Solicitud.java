@@ -14,6 +14,8 @@ import pe.uni.seccioncritica.model.Sesion;
 public record Solicitud(ContextoEstudiante contexto, Curso curso, Seccion seccion, List<Sesion> sesiones,
                         int enEspera, Origen origen) {
 
+    public Solicitud { sesiones = List.copyOf(sesiones); }
+
     public enum Origen {
         /** El estudiante pide la sección desde la oferta: si hay fila, las vacantes son de la fila. */
         DIRECTA,

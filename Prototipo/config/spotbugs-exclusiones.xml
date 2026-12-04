@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- Ambas clases conservan deliberadamente la igualdad por username de Spring Security User. -->
+    <Match><Class name="pe.uni.seccioncritica.seguridad.AdministradorSesion"/><Bug pattern="EQ_DOESNT_OVERRIDE_EQUALS"/></Match>
+    <Match><Class name="pe.uni.seccioncritica.seguridad.UsuarioSesion"/><Bug pattern="EQ_DOESNT_OVERRIDE_EQUALS"/></Match>
+    <!-- La ruta se restringe a PUBLICAS; la consulta no admite controles. El contexto es del contenedor. -->
+    <Match><Class name="pe.uni.seccioncritica.seguridad.SesionVencida"/><Method name="onInvalidSessionDetected"/><Bug pattern="UNVALIDATED_REDIRECT"/></Match>
+    <!-- El id, cupo y elementos de asignados son exclusivamente long/Integer/Long. -->
+    <Match><Class name="pe.uni.seccioncritica.service.AdminService"/><Method name="cambiarCupo"/><Bug pattern="CRLF_INJECTION_LOGS"/></Match>
+    <!-- Se conserva la excepción concreta para lanzarla con su subtipo y mensaje en ReglasMatricula. -->
+    <Match><Class name="pe.uni.seccioncritica.service.reglas.Impedimento"/><Method name="excepcion"/><Field name="excepcion"/><Bug pattern="EI_EXPOSE_REP"/></Match>
+    <Match><Class name="pe.uni.seccioncritica.service.reglas.Impedimento"/><Method name="&lt;init&gt;"/><Field name="excepcion"/><Bug pattern="EI_EXPOSE_REP2"/></Match>
+</FindBugsFilter>

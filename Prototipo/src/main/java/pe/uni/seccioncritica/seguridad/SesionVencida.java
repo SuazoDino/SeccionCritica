@@ -22,9 +22,23 @@ class SesionVencida implements InvalidSessionStrategy {
         request.getSession(true);   // sesión nueva: la siguiente solicitud ya no se considera vencida
         String ruta = request.getRequestURI().substring(request.getContextPath().length());
         boolean paginaPublica = "GET".equals(request.getMethod()) && PUBLICAS.contains(ruta);
+        String consulta = request.getQueryString();
+        // La consulta se conserva solo si puede viajar como URI sin caracteres de control ni fragmentos.
+        String sufijo = consulta != null && consultaSegura(consulta)
+                ? "?" + consulta : "";
         String destino = paginaPublica
-                ? request.getRequestURI() + (request.getQueryString() == null ? "" : "?" + request.getQueryString())
+                ? request.getContextPath() + ruta + sufijo
                 : request.getContextPath() + "/login?expirada";
         response.sendRedirect(destino);
+    }
+
+    private static boolean consultaSegura(String consulta) {
+        String permitidos = "%._~!$&'()*+,;=:@/?-";
+        for (int i = 0; i < consulta.length(); i++) {
+            char c = consulta.charAt(i);
+            if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z')
+                    && !(c >= '0' && c <= '9') && permitidos.indexOf(c) < 0) return false;
+        }
+        return true;
     }
 }

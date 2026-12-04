@@ -13,6 +13,13 @@ public record Inicio(Estudiante estudiante, int creditos, String fechaHoy, int m
                      EventoAgenda proximaClase, String cuandoProxima,
                      String estadoMatricula, boolean matriculaAbierta,
                      List<Aviso> avisos, List<FechaClave> calendario, List<Movimiento> recientes) {
+    public Inicio {
+        cursos = List.copyOf(cursos);
+        clasesHoy = List.copyOf(clasesHoy);
+        avisos = List.copyOf(avisos);
+        calendario = List.copyOf(calendario);
+        recientes = List.copyOf(recientes);
+    }
     public int creditosLibres() { return Math.max(0, estudiante.maxCreditos() - creditos); }
 
     public int porcentajeCreditos() { return Math.round(100f * creditos / estudiante.maxCreditos()); }

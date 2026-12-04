@@ -6,6 +6,7 @@ Toda la documentación del proyecto vive en esta carpeta. El código está en [`
 
 | Documento | Contenido |
 |---|---|
+| [`semana-14-ci-cd.md`](informes/semana-14-ci-cd.md) | Semana 14: CI, puertas de calidad y entrega |
 | [`semanas-12-13-calidad-y-verificacion.md`](informes/semanas-12-13-calidad-y-verificacion.md) | **v1.1**: Semanas 12 y 13 consolidadas — refactorizaciones con impacto real, McCabe/MI, deuda técnica, Strangler Fig, pirámide de pruebas, dobles, TDD y pruebas de mutación (PIT) |
 | [`codigo-semanas-12-13.md`](informes/codigo-semanas-12-13.md) | **v1.1**: Recopilación del código fuente real aplicado de las Semanas 12 y 13 (reglas polimórficas, Extract Method, Strangler Fig, ArchUnit, CI, Mockito, TDD concurrencia y PIT) |
 | [`informe-final-v1.0.md`](informes/informe-final-v1.0.md) | Informe académico consolidado de la v1.0 y matriz de rúbrica |

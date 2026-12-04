@@ -15,5 +15,10 @@ import pe.uni.seccioncritica.model.Inscripcion;
  */
 public record ContextoEstudiante(Estudiante estudiante, Set<Long> aprobados,
                                  Map<Long, Inscripcion> inscripcionPorCurso, int creditos, List<EventoAgenda> agenda) {
+    public ContextoEstudiante {
+        aprobados = Set.copyOf(aprobados);
+        inscripcionPorCurso = Map.copyOf(inscripcionPorCurso);
+        agenda = List.copyOf(agenda);
+    }
     public int creditosLibres() { return estudiante.maxCreditos() - creditos; }
 }

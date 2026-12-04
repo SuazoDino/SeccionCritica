@@ -1,6 +1,6 @@
 # Sección Crítica · Prototipo local
 
-Motor de matrícula para el período de demostración 2026-II. Java 21, Spring Boot 4.1.0, Thymeleaf y Spring JDBC. Interfaz responsive con CSS propio, sin compilación de frontend.
+Motor de matrícula para el período de demostración 2026-II. Java 21, Spring Boot 4.1.3, Thymeleaf y Spring JDBC. Interfaz responsive con CSS propio, sin compilación de frontend.
 
 ## Ejecutar ahora
 

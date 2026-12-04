@@ -76,7 +76,7 @@ public class InicioService {
         if (dias == 0 && clase.inicio() <= minuto) dias = 7;
         if (dias == 0) return "Hoy";
         if (dias == 1) return "Mañana";
-        return BloqueHorario.DIAS[clase.dia()];
+        return BloqueHorario.DIAS.get(clase.dia());
     }
 
     /** Avisos en orden de importancia: falta matricularse, novedades de la fila, esperas y créditos libres. */

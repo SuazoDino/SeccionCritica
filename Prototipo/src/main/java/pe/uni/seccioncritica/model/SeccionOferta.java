@@ -11,6 +11,7 @@ import java.util.List;
  */
 public record SeccionOferta(Seccion seccion, List<Sesion> sesiones, int enEspera, Integer posicionEspera,
                             EstadoSeccion estado, String motivo) {
+    public SeccionOferta { sesiones = List.copyOf(sesiones); }
     public SeccionOferta(Seccion seccion, List<Sesion> sesiones) {
         this(seccion, sesiones, 0, null, seccion.agotada() ? EstadoSeccion.LLENA : EstadoSeccion.DISPONIBLE, null);
     }
