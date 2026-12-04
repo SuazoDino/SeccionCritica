@@ -16,4 +16,14 @@
         <sha1>6cb5345bd550735be72fd0ece15bd2ca1ed27595</sha1>
         <cve>CVE-2026-54428</cve>
     </suppress>
+    <suppress until="2027-01-03Z">
+        <notes>Test: docker-java-transport-zerodep 3.7.1, HttpCore5-H2 5.3.6 sombreado, CVSS 7.5; aceptación de un integrante, vence 2027-01-03 UTC.</notes>
+        <sha1>498f1e71fffc835edc3e9a42b3bcfcf2a804f0f4</sha1>
+        <cve>CVE-2026-54399</cve>
+    </suppress>
+    <suppress until="2027-01-03Z">
+        <notes>Test: docker-java-transport-zerodep 3.7.1, HttpCore5-H2 5.3.6 sombreado, CVSS 7.5; aceptación de un integrante, vence 2027-01-03 UTC.</notes>
+        <sha1>498f1e71fffc835edc3e9a42b3bcfcf2a804f0f4</sha1>
+        <cve>CVE-2026-54428</cve>
+    </suppress>
 </suppressions>
