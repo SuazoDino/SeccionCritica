@@ -15,59 +15,137 @@ concurrency:
 
 jobs:
   pruebas:
-    name: Pruebas, arquitectura y cobertura
+    name: Puertas de calidad y entrega
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: Prototipo
-    env:
-      # Sin el secreto (por ejemplo en forks) el análisis de SonarCloud se omite y el resto del pipeline sigue igual.
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
+    timeout-minutes: 90
     steps:
-      - name: Descargar el código
+      - name: Descargar código e historial
         uses: actions/checkout@v4
         with:
-          # SonarCloud necesita el historial completo para atribuir el código nuevo.
           fetch-depth: 0
-
       - name: Instalar Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
-
-      # verify corre las pruebas unitarias, de integración (H2 y PostgreSQL con
-      # Testcontainers; el runner ya trae Docker), ArchUnit y el umbral de JaCoCo.
-      - name: Compilar y probar
-        run: ./mvnw -B -ntp verify
-
-      # Análisis estático con puerta de calidad: si el código nuevo no la pasa, el pipeline falla.
-      - name: Análisis estático y puerta de calidad (SonarCloud)
-        if: ${{ env.SONAR_TOKEN != '' }}
-        run: ./mvnw -B -ntp sonar:sonar -Dsonar.qualitygate.wait=true
-
-      - name: Resumen de cobertura
-        if: always()
+      - name: Comprobar Docker para Testcontainers
+        run: docker info > /dev/null
+      - name: Determinar commit base
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          if [ -f target/site/jacoco/jacoco.csv ]; then
-            awk -F, 'NR>1{m+=$8;c+=$9}END{printf "### Cobertura de líneas: %.1f%% (%d de %d)\n",100*c/(m+c),c,m+c}' \
-              target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+          set -eu
+          if [ "$EVENT" = pull_request ]; then
+            base=$(git merge-base "$PR_BASE" HEAD)
+          elif [ "$EVENT" = push ] && [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]]; then
+            base="$BEFORE"
+          else
+            base=$(git rev-parse HEAD^)
           fi
-
-      - name: Publicar reporte de cobertura
+          git cat-file -e "$base^{commit}"
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+      - name: Descargar commit base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: baseline
+      - name: Medir cobertura base
+        working-directory: baseline/Prototipo
+        run: ./mvnw -B -ntp clean verify
+      - name: Compilar y verificar candidato
+        working-directory: Prototipo
+        run: ./mvnw -B -ntp clean verify
+      - name: Probar comparador y rechazar regresiones
+        run: |
+          python3 -m unittest discover -s scripts -v
+          python3 scripts/coverage_gate.py baseline/Prototipo/target/site/jacoco/jacoco.xml Prototipo/target/site/jacoco/jacoco.xml
+      - name: SpotBugs y Find Security Bugs
+        working-directory: Prototipo
+        run: ./mvnw -B -ntp spotbugs:check
+      - name: Probar política CVSS con datos controlados
+        run: ./Prototipo/mvnw -B -ntp -f scripts/cvss-policy/pom.xml test
+      - name: SonarCloud y Quality Gate
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        working-directory: Prototipo
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            ./mvnw -B -ntp sonar:sonar -Dsonar.qualitygate.wait=true
+          else
+            echo 'SONAR_TOKEN no disponible; SonarCloud omitido.'
+          fi
+      - name: Caché de datos OWASP
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/seccioncritica-dependency-check-12.2.2
+          key: dependency-check-12.2.2-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: dependency-check-12.2.2-${{ runner.os }}-
+      - name: Dependencias de producción y vulnerabilidades
+        id: seguridad_produccion
+        working-directory: Prototipo
+        env:
+          NVD_API_KEY: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.NVD_API_KEY || '' }}
+        run: ./mvnw -B -ntp -Ddependency-check.skipTestScope=true -Ddependency-check.reportDirectory=target/security-produccion org.owasp:dependency-check-maven:check
+      - name: Reporte completo sin supresiones
+        id: reporte_seguridad
+        if: ${{ !cancelled() && (steps.seguridad_produccion.outcome == 'success' || steps.seguridad_produccion.outcome == 'failure') }}
+        working-directory: Prototipo
+        env:
+          NVD_API_KEY: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.NVD_API_KEY || '' }}
+        run: ./mvnw -B -ntp -Pseguridad-reporte -Ddependency-check.skipTestScope=false -Ddependency-check.reportDirectory=target/security-completo org.owasp:dependency-check-maven:check
+      - name: Puerta de dependencias completas
+        if: ${{ !cancelled() && steps.reporte_seguridad.outcome == 'success' }}
+        working-directory: Prototipo
+        env:
+          NVD_API_KEY: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.NVD_API_KEY || '' }}
+        run: ./mvnw -B -ntp -Ddependency-check.skipTestScope=false -Ddependency-check.reportDirectory=target/security-puerta-test org.owasp:dependency-check-maven:check
+      - name: Preparar y comprobar JAR ejecutable
+        working-directory: Prototipo
+        run: |
+          set -eu
+          version=$(./mvnw -q -DforceStdout help:evaluate -Dexpression=project.version)
+          jar="target/seccion-critica-$version.jar"
+          test -f "$jar"
+          unzip -p "$jar" META-INF/MANIFEST.MF | grep -q 'Main-Class: org.springframework.boot.loader.launch.JarLauncher'
+          mkdir -p target/entrega
+          cp "$jar" "target/entrega/seccion-critica-${version}-${GITHUB_SHA}.jar"
+          java -jar "$jar" --spring.profiles.active=demo --server.port=18080 > target/arranque.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          ready=false
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:18080/actuator/health | grep -q '"status":"UP"'; then ready=true; break; fi
+            kill -0 "$pid" || break
+            sleep 2
+          done
+          [ "$ready" = true ] || { cat target/arranque.log; exit 1; }
+          (cd target/entrega && sha256sum *.jar > SHA256SUMS)
+      - name: Publicar JAR y checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: aplicacion-${{ github.sha }}
+          path: Prototipo/target/entrega/
+          if-no-files-found: error
+      - name: Publicar reportes diagnósticos
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reporte-cobertura-jacoco
-          path: Prototipo/target/site/jacoco/
+          name: reportes-calidad
+          path: |
+            Prototipo/target/site/jacoco/
+            Prototipo/target/surefire-reports/
+            Prototipo/target/spotbugsXml.xml
+            Prototipo/target/dependency-check-report.*
+            Prototipo/target/security-produccion/
+            Prototipo/target/security-completo/
+            Prototipo/target/security-puerta-test/
+            Prototipo/target/arranque.log
+            scripts/cvss-policy/target/surefire-reports/
+            baseline/Prototipo/target/site/jacoco/
+            baseline/Prototipo/target/surefire-reports/
           if-no-files-found: ignore
-
-      - name: Publicar reportes de pruebas
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: reportes-surefire
-          path: Prototipo/target/surefire-reports/

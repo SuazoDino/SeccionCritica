@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  */
 @Primary
 @Component
-class VerificadorEnrutado implements VerificadorAcademico {
+final class VerificadorEnrutado implements VerificadorAcademico {
     private static final Logger log = LoggerFactory.getLogger(VerificadorEnrutado.class);
 
     private final VerificadorAcademico actual;
