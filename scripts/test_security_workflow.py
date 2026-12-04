@@ -33,7 +33,7 @@ class SecurityWorkflowTest(unittest.TestCase):
         production = workflow.split('- name: Dependencias de producción y vulnerabilidades', 1)[1].split('- name:', 1)[0]
         test_gate = workflow.split('- name: Puerta de dependencias completas', 1)[1].split('- name:', 1)[0]
         self.assertNotIn('seguridad-test-aprobada', production)
-        self.assertNotIn('seguridad-test-aprobada', test_gate)
+        self.assertIn('-Pseguridad-test-aprobada', test_gate)
         self.assertIn('-Pseguridad-reporte', workflow)
         self.assertLess(workflow.index('Puerta de dependencias completas'),
                         workflow.index('Publicar JAR y checksum'))
