@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     timeout_seconds: float = Field(default=30, gt=0, le=120)
     provider_timeout_seconds: float = Field(default=10, gt=0, le=60)
     mlflow_enabled: bool = False
+    mlflow_tracking_uri: HttpUrl | None = None
     mlflow_dir: Path = STATE_DIR / "mlflow"
     mlflow_experiment: str = "seccioncritica-arqueologia"
     review_db: Path = STATE_DIR / "reviews.sqlite3"

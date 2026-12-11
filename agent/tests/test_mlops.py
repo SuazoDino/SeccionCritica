@@ -1,5 +1,7 @@
 import json
+import os
 import tempfile
+import time
 import unittest
 from hashlib import md5
 from pathlib import Path
@@ -9,11 +11,13 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.evaluate import evaluate, load_dataset
+from app.git_tools import Repository
 from app.main import create_app
 from app.tracking import PROMPT_SHA256, Tracking
 
 ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "agent/datasets/evaluation.jsonl"
+CI_FIXTURE = Path(__file__).with_name("fixtures") / "evaluation.jsonl"
 DATASET_SHA256 = "97d1bbefd1a3e21d2ebe3f93bae854ec2816ec35e695dfe08fec41104e182696"
 SAMPLE = {"question": "¿Dónde aparece MatriculaCommandService?", "revision": "42f4fbc"}
 REVIEW_AUTH = {"Authorization": "Bearer reviewer-test-token"}
@@ -121,6 +125,7 @@ class TrackingTests(unittest.TestCase):
 
 
 class EvaluationTests(unittest.IsolatedAsyncioTestCase):
+    @unittest.skipUnless(DATASET.is_file(), "dataset oficial ausente; requiere el almacén DVC")
     def test_dataset_is_unchanged_and_matches_dvc_pointer(self):
         cases, digest = load_dataset(DATASET)
         self.assertEqual(digest, DATASET_SHA256)
@@ -130,22 +135,35 @@ class EvaluationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(f"md5: {md5(DATASET.read_bytes(), usedforsecurity=False).hexdigest()}", metadata)
         self.assertIn("path: evaluation.jsonl", metadata)
 
+    def test_ci_fixture_structure_and_git_references(self):
+        cases, digest = load_dataset(CI_FIXTURE)
+        self.assertEqual({case.id for case in cases}, {"ci-rules", "ci-routing"})
+        self.assertNotEqual(digest, DATASET_SHA256)
+        repo = Repository(ROOT, "HEAD", time.monotonic() + 12)
+        for case in cases:
+            self.assertEqual(case.review_status, "pending")
+            sha = repo.resolve(case.source_commit)
+            for citation in case.evidence:
+                self.assertTrue(repo.read(sha, citation.path, citation.start_line, citation.end_line).text.strip())
+
     async def test_mock_evaluation_records_only_measured_metrics(self):
         temporary = tempfile.TemporaryDirectory(prefix="sc-eval-")
         self.addCleanup(temporary.cleanup)
         settings = demo_settings(Path(temporary.name))
         self.addCleanup(release_database, settings)
-        result = await evaluate(DATASET, settings)
-        self.assertEqual(result["dataset_sha256"], DATASET_SHA256)
+        source = DATASET if DATASET.is_file() and os.getenv("ARCH_TEST_USE_FIXTURE") != "1" else CI_FIXTURE
+        cases, digest = load_dataset(source)
+        result = await evaluate(source, settings)
+        self.assertEqual(result["dataset_sha256"], digest)
         self.assertEqual(result["semantic_quality"], "pending_human_review")
         self.assertEqual(result["tracking_status"], "recorded")
-        self.assertEqual(result["metrics"]["dataset_cases_valid"], 12)
-        self.assertEqual(result["metrics"]["structured_responses"], 12)
-        self.assertEqual(result["metrics"]["analyses_recorded"], 12)
+        self.assertEqual(result["metrics"]["dataset_cases_valid"], len(cases))
+        self.assertEqual(result["metrics"]["structured_responses"], len(cases))
+        self.assertEqual(result["metrics"]["analyses_recorded"], len(cases))
         self.assertNotIn("accuracy", result["metrics"])
         self.assertNotIn("f1", result["metrics"])
         client = Tracking(settings)._client()
         summary_run = client.get_run(result["run_id"])
-        self.assertEqual(summary_run.data.metrics["structured_responses"], 12)
+        self.assertEqual(summary_run.data.metrics["structured_responses"], len(cases))
         for row in result["cases"]:
-            self.assertEqual(client.get_run(row["run_id"]).data.params["dataset_sha256"], DATASET_SHA256)
+            self.assertEqual(client.get_run(row["run_id"]).data.params["dataset_sha256"], digest)

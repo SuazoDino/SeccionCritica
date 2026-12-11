@@ -1,0 +1,70 @@
+name: CI del agente
+
+on:
+  pull_request:
+    paths:
+      - 'agent/**'
+      - '.dvc/**'
+      - '.github/workflows/agent-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'agent/**'
+      - '.dvc/**'
+      - '.github/workflows/agent-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ARCH_PROVIDER: mock
+      ARCH_API_KEY: ''
+      ARCH_REVIEW_TOKEN: ci-review-fixture
+      ARCH_TEST_USE_FIXTURE: '1'
+      ARCH_RUN_OBSERVABILITY_DEMO: '1'
+      COMPOSE_PROJECT_NAME: agent-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: 'agent/requirements-*-py312.lock.txt'
+      - name: Instalar dependencias Linux fijadas
+        run: |
+          python -m pip install -r agent/requirements-linux-py312.lock.txt -r agent/requirements-test-py312.lock.txt
+          python -m pip check
+      - name: Pytest, Git y datos de evaluación de prueba
+        working-directory: agent
+        run: |
+          python -m pytest -q -rs
+          test -z "$(git status --porcelain --untracked-files=all)"
+      - name: Construir e iniciar los contenedores
+        run: |
+          docker compose -f agent/compose.yaml config --quiet
+          docker compose -f agent/compose.yaml build
+          docker compose -f agent/compose.yaml up -d --no-build --pull never --wait --wait-timeout 150
+      - name: Verificar permisos e integración HTTP
+        run: |
+          docker compose -f agent/compose.yaml exec -T api sh -ec 'test "$(id -u)" -ne 0; test ! -w /repo/.git; test ! -e /var/run/docker.sock'
+          python agent/scripts/smoke.py create --state "$RUNNER_TEMP/agent-smoke.json"
+      - name: Verificar persistencia tras reiniciar
+        run: |
+          docker compose -f agent/compose.yaml restart
+          python agent/scripts/smoke.py verify --state "$RUNNER_TEMP/agent-smoke.json"
+      - name: Diagnóstico de Docker
+        if: failure()
+        run: docker compose -f agent/compose.yaml logs --no-color --tail 80
+      - name: Limpiar recursos temporales
+        if: always()
+        run: |
+          docker compose -f agent/compose.yaml down --volumes --remove-orphans
+          rm -f "$RUNNER_TEMP/agent-smoke.json"

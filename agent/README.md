@@ -2,6 +2,20 @@
 
 API independiente de la matrícula. Analiza snapshots Git locales y devuelve afirmaciones con citas verificables. Requiere Git y Python. Para reproducir la instalación validada en Windows x64, usa Python 3.12 y el archivo de dependencias fijadas.
 
+## Docker Compose
+
+Desde la raíz, construye la imagen compartida e inicia FastAPI y MLflow:
+
+```powershell
+$env:ARCH_PROVIDER = 'mock'
+$env:COMPOSE_PROJECT_NAME = 'seccioncritica-agent-stage6'
+docker compose -f agent/compose.yaml config --quiet
+docker compose -f agent/compose.yaml build
+docker compose -f agent/compose.yaml up -d --no-build --pull never --wait
+```
+
+Los servicios se publican en `127.0.0.1:8000` y `127.0.0.1:5000`. Puedes cambiar los puertos con `ARCH_API_PORT` y `ARCH_MLFLOW_PORT`. Define `ARCH_REVIEW_TOKEN` antes de iniciar la API para habilitar la revisión humana. El Compose guarda los informes en su volumen y usa el servidor MLflow para los runs. La instalación nativa conserva su opción de MLflow local. Consulta el [procedimiento de Docker, CI y recuperación DVC](../docs/semana-15/docker-ci.md).
+
 ## Instalación y ejecución en PowerShell
 
 Desde la raíz de SeccionCritica, con Python disponible en PATH:

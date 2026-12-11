@@ -19,6 +19,8 @@ class Tracking:
     def _client(self):
         from mlflow import MlflowClient
 
+        if self.settings.mlflow_tracking_uri is not None:
+            return MlflowClient(tracking_uri=str(self.settings.mlflow_tracking_uri).rstrip("/"))
         root = self.settings.mlflow_dir.resolve()
         root.mkdir(parents=True, exist_ok=True)
         return MlflowClient(tracking_uri=f"sqlite:///{(root / 'tracking.sqlite3').as_posix()}")
@@ -28,10 +30,13 @@ class Tracking:
         existing = client.get_experiment_by_name(name)
         if existing:
             return existing.experiment_id
-        artifacts = (self.settings.mlflow_dir / "artifacts").resolve()
-        artifacts.mkdir(parents=True, exist_ok=True)
+        artifact_location = None
+        if self.settings.mlflow_tracking_uri is None:
+            artifacts = (self.settings.mlflow_dir / "artifacts").resolve()
+            artifacts.mkdir(parents=True, exist_ok=True)
+            artifact_location = artifacts.as_uri()
         try:
-            return client.create_experiment(name, artifact_location=artifacts.as_uri())
+            return client.create_experiment(name, artifact_location=artifact_location)
         except Exception:
             # Otro proceso pudo crear el experimento entre la consulta y el alta.
             existing = client.get_experiment_by_name(name)
@@ -73,7 +78,7 @@ class Tracking:
             return None
 
     def analysis_runs(self):
-        if not (self.settings.mlflow_dir / "tracking.sqlite3").is_file():
+        if self.settings.mlflow_tracking_uri is None and not (self.settings.mlflow_dir / "tracking.sqlite3").is_file():
             return
         client = self._client()
         experiment = client.get_experiment_by_name(self.settings.mlflow_experiment)
