@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -79,6 +80,24 @@ class Evidence(Citation):
     id: EvidenceID
 
 
+ReviewStatus = Literal["pending", "approved", "rejected", "changes_requested"]
+TrackingStatus = Literal["disabled", "recorded", "failed"]
+
+
+class ReviewDecision(InputModel):
+    status: ReviewStatus
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
+
+
+class ReviewRecord(BaseModel):
+    analysis_id: str
+    run_id: str | None
+    status: ReviewStatus
+    notes: str
+    reviewed_at: datetime | None
+    mlflow_sync: Literal["synced", "failed", "not_linked"]
+
+
 class AnalyzeResponse(BaseModel):
     analysis_id: str
     sha: str
@@ -90,6 +109,11 @@ class AnalyzeResponse(BaseModel):
     warnings: list[str]
     recommendations: list[str]
     latency_ms: float
+    iterations: int = 0
+    valid_citations: int = 0
+    invalid_citations: int = 0
+    run_id: str | None = None
+    tracking_status: TrackingStatus = "disabled"
     validation_status: Literal["valid", "insufficient_evidence", "invalid_citations", "incomplete"]
-    review_status: Literal["pending"] = "pending"
+    review_status: ReviewStatus = "pending"
     termination: Literal["completed", "iteration_limit", "timeout", "provider_error"]

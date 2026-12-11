@@ -8,7 +8,7 @@ from .config import Settings
 from .git_tools import Repository, Snippet
 from .llm import Provider, ProviderError
 from .schemas import Action, Draft, Evidence, Finish
-from .validation import ValidationStatus, validate
+from .validation import CitationCounts, ValidationStatus, validate
 
 
 class State(TypedDict, total=False):
@@ -18,6 +18,8 @@ class State(TypedDict, total=False):
     observed: dict[int, Snippet]
     action: Action
     iterations: int
+    valid_citations: int
+    invalid_citations: int
     draft: Draft
     evidence: list[Evidence]
     status: ValidationStatus
@@ -64,10 +66,14 @@ def build_graph(repo: Repository, provider: Provider, settings: Settings):
     async def verify(state: State) -> State:
         if state["termination"] != "completed":
             return {"evidence": [], "status": "incomplete"}
+        counts = CitationCounts()
         draft, evidence, status = await asyncio.to_thread(
-            validate, repo, state["draft"], state["observed"]
+            validate, repo, state["draft"], state["observed"], counts,
         )
-        return {"draft": draft, "evidence": evidence, "status": status}
+        return {
+            "draft": draft, "evidence": evidence, "status": status,
+            "valid_citations": counts.valid, "invalid_citations": counts.invalid,
+        }
 
     graph = StateGraph(State)
     graph.add_node("decide", decide)

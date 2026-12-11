@@ -70,7 +70,7 @@ class Repository:
         self.deadline = deadline
         self.env = {
             key: value for key, value in os.environ.items()
-            if not key.upper().startswith("GIT_") and key.upper() != "ARCH_API_KEY"
+            if not key.upper().startswith("GIT_") and key.upper() not in {"ARCH_API_KEY", "ARCH_REVIEW_TOKEN"}
         }
         self.env.update(
             GIT_OPTIONAL_LOCKS="0",

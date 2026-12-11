@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Literal
 
 from .git_tools import GitError, Repository, Snippet
@@ -6,8 +7,14 @@ from .schemas import Draft, Evidence, Statement
 ValidationStatus = Literal["valid", "insufficient_evidence", "invalid_citations", "incomplete"]
 
 
+@dataclass
+class CitationCounts:
+    valid: int = 0
+    invalid: int = 0
+
+
 def validate(
-    repo: Repository, draft: Draft, observed: dict[int, Snippet]
+    repo: Repository, draft: Draft, observed: dict[int, Snippet], counts: CitationCounts | None = None,
 ) -> tuple[Draft, list[Evidence], ValidationStatus]:
     checked: dict[int, Evidence | None] = {}
 
@@ -36,8 +43,12 @@ def validate(
     inferences = filter_statements(draft.inferences)
     used = {number for item in facts + inferences for number in item.evidence_ids}
     evidence = [cite for number, cite in sorted(checked.items()) if number in used and cite is not None]
+    invalid = sum(cite is None for cite in checked.values())
+    if counts is not None:
+        counts.valid = len(checked) - invalid
+        counts.invalid = invalid
     warnings = list(draft.warnings)
-    if any(cite is None for cite in checked.values()):
+    if invalid:
         status = "invalid_citations"
         warnings.append("Se omitieron afirmaciones con citas sin respaldo verificable.")
     elif evidence:

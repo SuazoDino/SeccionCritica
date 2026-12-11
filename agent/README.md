@@ -1,6 +1,6 @@
 # Agente de arqueología de SeccionCritica
 
-API independiente de la matrícula. Analiza snapshots Git locales y devuelve afirmaciones con citas verificables. Solo requiere Git, Python 3.11 o posterior y las dependencias de `requirements.txt`.
+API independiente de la matrícula. Analiza snapshots Git locales y devuelve afirmaciones con citas verificables. Requiere Git y Python. Para reproducir la instalación validada en Windows x64, usa Python 3.12 y el archivo de dependencias fijadas.
 
 ## Instalación y ejecución en PowerShell
 
@@ -9,7 +9,7 @@ Desde la raíz de SeccionCritica, con Python disponible en PATH:
 ```powershell
 Set-Location agent
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-win-py312.lock.txt
 $env:ARCH_PROVIDER = 'mock'
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
@@ -25,7 +25,7 @@ $body = @{
 Invoke-RestMethod http://127.0.0.1:8000/analyze -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
 ```
 
-`/health` indica que la API responde y qué proveedor usa. `/analyze` devuelve ID de análisis, SHA, respuesta, hechos, evidencias numeradas, inferencias, avisos, recomendaciones, latencia en milisegundos y estado de validación y revisión. Cada afirmación cita IDs de la lista `evidence`. El estado de revisión siempre es `pending`. Las revisiones inválidas o ajenas al historial autorizado reciben HTTP 422. Cuando la revisión ya se resolvió, un límite del grafo o error del proveedor se informa con `validation_status: incomplete` y un motivo en `termination`.
+`/health` indica que la API responde y qué proveedor usa. `/analyze` devuelve ID de análisis, SHA, respuesta, afirmaciones citadas, inferencias, advertencias, recomendaciones, métricas y estados de validación y revisión. Cada afirmación cita IDs de la lista `evidence`. La revisión nace en `pending`. Las revisiones Git inválidas o ajenas al historial autorizado reciben HTTP 422. Un límite del grafo o error del proveedor se informa con `validation_status: incomplete` y un motivo en `termination` cuando la revisión Git ya se resolvió.
 
 ## Proveedores
 
@@ -51,7 +51,21 @@ También puedes copiar [`.env.example`](.env.example) a `.env` y pasar `--env-fi
 3. El modelo redacta hechos e inferencias con IDs de fragmentos que recibió. El validador verifica el SHA, ruta, rango y contenido, y retira las afirmaciones con citas inválidas. Cuando falta evidencia entrega un resultado explícito de insuficiencia. Una cita válida confirma la existencia del fragmento. La revisión humana determina si el fragmento sustenta la afirmación.
 4. Por defecto hay hasta cinco ejecuciones de herramienta, 18 000 caracteres de observaciones, 30 s totales y 10 s por decisión del proveedor. Las lecturas tienen un máximo de 40 líneas, 4 000 caracteres por fragmento y 128 KiB por blob. El historial muestra hasta ocho revisiones y la comparación muestra fragmentos de hasta dos bloques cambiados.
 
-La API está pensada para uso local. El MVP carece de autenticación, persistencia de análisis, reanudación de revisión y evaluación automática del dataset. La búsqueda es léxica y la comparación requiere que la ruta exista en ambas revisiones. El filtro por patrones cubre formatos de credenciales reconocibles y no sustituye una revisión del corpus antes de usar un proveedor externo. Las pruebas usan un proveedor local simulado o transporte HTTP en memoria. La calidad del modelo real queda pendiente de evaluación. El dataset y su revisión se describen en [datasets/README.md](datasets/README.md).
+La API está pensada para uso local. La búsqueda es léxica y la comparación requiere que la ruta exista en ambas revisiones. El filtro cubre formatos de credenciales reconocibles. Revisa el corpus antes de conectar un proveedor externo. Las pruebas usan un proveedor simulado o transporte HTTP en memoria. La calidad semántica queda pendiente de evaluación humana.
+
+## MLflow, DVC y revisión
+
+Configura `ARCH_MLFLOW_ENABLED=true` para registrar un run por análisis. `tracking_status` distingue `disabled`, `recorded` y `failed`. La respuesta lleva `run_id` únicamente si se completó el registro. La latencia mide el análisis hasta preparar la respuesta y excluye el registro en MLflow y SQLite. Los valores por defecto de MLflow y del almacenamiento de revisiones están bajo `agent/.state/`.
+
+Con `ARCH_REVIEW_TOKEN` habilitado, recupera el informe con `GET /analyses/{analysis_id}`, consulta su decisión con `GET /analyses/{analysis_id}/review` y regístrala con `PUT` en la ruta de revisión. Estas rutas requieren `Authorization: Bearer <token>`. SQLite conserva el informe, el estado, el historial de decisiones, las notas y la fecha UTC. MLflow recibe el estado y la fecha vinculados al run. Reenviar la misma decisión permite reintentar una sincronización fallida.
+
+Desde `agent/`, ejecuta la evaluación reproducible con el proveedor simulado:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.evaluate
+```
+
+El evaluador registra cada análisis y un resumen agregado en MLflow. Informa estructura, citas y latencia. La evaluación semántica y las etiquetas del dataset siguen pendientes de revisión humana. Consulta los [comandos de MLflow, DVC y revisión](../docs/semana-15/mlops.md) y el [esquema del dataset](datasets/README.md).
 
 ## Pruebas del agente
 

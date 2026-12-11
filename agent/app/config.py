@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import Field, HttpUrl, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+STATE_DIR = Path(__file__).resolve().parents[1] / ".state"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ARCH_", extra="ignore")
@@ -18,6 +20,11 @@ class Settings(BaseSettings):
     max_context_chars: int = Field(default=18000, ge=3000, le=60000)
     timeout_seconds: float = Field(default=30, gt=0, le=120)
     provider_timeout_seconds: float = Field(default=10, gt=0, le=60)
+    mlflow_enabled: bool = False
+    mlflow_dir: Path = STATE_DIR / "mlflow"
+    mlflow_experiment: str = "seccioncritica-arqueologia"
+    review_db: Path = STATE_DIR / "reviews.sqlite3"
+    review_token: SecretStr | None = None
 
     @model_validator(mode="after")
     def require_model(self):
