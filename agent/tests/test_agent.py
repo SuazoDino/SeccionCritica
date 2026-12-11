@@ -1,4 +1,5 @@
 import asyncio
+import json
 import time
 import unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.git_tools import GitError, InvalidRevision, Repository
-from app.llm import MockProvider, OpenAICompatibleProvider, ProviderError
+from app.llm import MockProvider, OpenAICompatibleProvider, ProviderDecision, ProviderError
 from app.main import create_app
 from app.schemas import Compare, Design, Draft, Search, Statement
 from app.validation import validate
@@ -101,6 +102,12 @@ class SlowProvider(MockProvider):
         return Search(tool="search", symbol="MatriculaCommandService")
 
 
+class ReportingProvider(MockProvider):
+    async def decide(self, question, sha, observations):
+        action = await super().decide(question, sha, observations)
+        return ProviderDecision(action, {"total_tokens": 12} if observations else {})
+
+
 class ApiTests(unittest.TestCase):
     def analyze(self, question, provider=None, **options):
         settings = Settings(repo=ROOT, provider="mock", **options)
@@ -125,8 +132,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result["sha"], BASE)
         self.assertEqual(result["evidence"][0]["path"], COMMAND)
         self.assertIn("MatriculaCommandService", result["answer"])
+        self.assertEqual(result["token_usage"], {})
         self.assertGreater(result["latency_ms"], 0)
         self.assertTrue(result["analysis_id"])
+
+    def test_provider_token_coverage_for_search_and_finish(self):
+        result = self.analyze("¿Dónde aparece MatriculaCommandService?", ReportingProvider())
+        self.assertEqual(result["provider_calls"], 2)
+        self.assertEqual(result["usage_reported_calls"], 1)
+        self.assertEqual(result["token_usage"], {"total_tokens": 12})
 
     def test_iteration_limit(self):
         result = self.analyze("Consulta", AlwaysSearch(), max_iterations=1)
@@ -157,8 +171,34 @@ class ApiTests(unittest.TestCase):
 
 
 class OpenAIAdapterTests(unittest.IsolatedAsyncioTestCase):
+    async def test_provider_refuses_network_without_authorization(self):
+        settings = Settings(provider="openai", model="test-model", allow_external_llm=False)
+        with patch("app.llm.httpx.AsyncClient") as client:
+            with self.assertRaisesRegex(ProviderError, "autorización explícita"):
+                await OpenAICompatibleProvider(settings).decide("Consulta", BASE, [])
+        client.assert_not_called()
+
+    async def test_http_usage_and_output_limit_are_preserved(self):
+        settings = Settings(
+            provider="openai", model="test-model", api_key=None,
+            allow_external_llm=True, provider_max_output_tokens=512,
+        )
+
+        def response(request):
+            self.assertEqual(json.loads(request.content)["max_tokens"], 512)
+            return httpx.Response(200, json={
+                "choices": [{"message": {"content": '{"tool":"search","symbol":"MatriculaService"}'}}],
+                "usage": {"total_tokens": 120, "prompt_tokens": 100, "completion_tokens": "20"},
+            })
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(response))
+        with patch("app.llm.httpx.AsyncClient", return_value=client):
+            decision = await OpenAICompatibleProvider(settings).decide("Consulta", BASE, [])
+        self.assertEqual(decision.action.tool, "search")
+        self.assertEqual(decision.usage, {"total_tokens": 120, "prompt_tokens": 100})
+
     async def test_malformed_decision_from_http_is_controlled(self):
-        settings = Settings(provider="openai", model="test-model", api_key=None)
+        settings = Settings(provider="openai", model="test-model", api_key=None, allow_external_llm=True)
         test_request = []
 
         def response(request):

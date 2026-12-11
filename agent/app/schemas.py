@@ -111,6 +111,9 @@ class AnalyzeResponse(BaseModel):
     recommendations: list[str]
     latency_ms: float
     iterations: int = 0
+    provider_calls: int = 0
+    usage_reported_calls: int = 0
+    token_usage: dict[str, int] = Field(default_factory=dict)
     valid_citations: int = 0
     invalid_citations: int = 0
     run_id: str | None = None

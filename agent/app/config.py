@@ -8,7 +8,7 @@ STATE_DIR = Path(__file__).resolve().parents[1] / ".state"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="ARCH_", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="ARCH_", extra="ignore", hide_input_in_errors=True)
 
     repo: Path = Path(__file__).resolve().parents[2]
     authorized_ref: str = Field(default="HEAD", pattern=r"^(HEAD|[a-fA-F0-9]{7,40})$")
@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     api_url: HttpUrl = "https://api.openai.com/v1/chat/completions"
     api_key: SecretStr | None = None
     model: str = ""
+    allow_external_llm: bool = False
+    provider_max_output_tokens: int = Field(default=1500, ge=1, le=8192)
     max_iterations: int = Field(default=5, ge=1, le=10)
     max_context_chars: int = Field(default=18000, ge=3000, le=60000)
     timeout_seconds: float = Field(default=30, gt=0, le=120)

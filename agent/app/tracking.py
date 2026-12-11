@@ -121,8 +121,11 @@ class Tracking:
         metrics = {
             "latency_ms": report.latency_ms,
             "iterations": report.iterations,
+            "provider_calls": report.provider_calls,
+            "usage_reported_calls": report.usage_reported_calls,
             "valid_citations": report.valid_citations,
             "invalid_citations": report.invalid_citations,
+            **report.token_usage,
         }
         if features is not None:
             if features.category is not None:

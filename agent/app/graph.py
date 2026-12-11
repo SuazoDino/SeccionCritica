@@ -6,7 +6,7 @@ from langgraph.graph import END, START, StateGraph
 
 from .config import Settings
 from .git_tools import Repository, Snippet
-from .llm import Provider, ProviderError, ProviderTimeout
+from .llm import Provider, ProviderDecision, ProviderError, ProviderTimeout
 from .schemas import Action, Draft, Evidence, Finish
 from .validation import CitationCounts, ValidationStatus, validate
 
@@ -19,6 +19,9 @@ class State(TypedDict, total=False):
     action: Action
     iterations: int
     provider_timed_out: bool
+    provider_calls: int
+    usage_reported_calls: int
+    token_usage: dict[str, int]
     valid_citations: int
     invalid_citations: int
     draft: Draft
@@ -29,18 +32,31 @@ class State(TypedDict, total=False):
 
 def build_graph(repo: Repository, provider: Provider, settings: Settings):
     async def decide(state: State) -> State:
+        def telemetry(usage: dict[str, int]) -> State:
+            tokens = dict(state.get("token_usage", {}))
+            for key, value in usage.items():
+                tokens[key] = tokens.get(key, 0) + value
+            return {
+                "provider_calls": state.get("provider_calls", 0) + 1,
+                "usage_reported_calls": state.get("usage_reported_calls", 0) + int(bool(usage)),
+                "token_usage": tokens,
+            }
+
         try:
             async with asyncio.timeout(settings.provider_timeout_seconds):
-                action = await provider.decide(state["question"], state["sha"], state["observations"])
+                decision = await provider.decide(state["question"], state["sha"], state["observations"])
         except (ProviderError, TimeoutError) as exc:
             warning = str(exc) if isinstance(exc, ProviderError) else "Tiempo del proveedor agotado."
             return {
+                **telemetry(exc.usage if isinstance(exc, ProviderError) else {}),
                 "draft": Draft(warnings=[warning]), "termination": "provider_error",
                 "provider_timed_out": isinstance(exc, (TimeoutError, ProviderTimeout)),
             }
+        action = decision.action if isinstance(decision, ProviderDecision) else decision
+        stats = telemetry(decision.usage if isinstance(decision, ProviderDecision) else {})
         if isinstance(action, Finish):
-            return {"draft": action.draft, "termination": "completed"}
-        return {"action": action}
+            return {**stats, "draft": action.draft, "termination": "completed"}
+        return {**stats, "action": action}
 
     async def observe(state: State) -> State:
         observation = await asyncio.to_thread(repo.execute, state["sha"], state["action"])

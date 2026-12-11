@@ -10,7 +10,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.evaluate import evaluate, load_dataset
+from app.evaluate import evaluate, load_dataset, select_cases
 from app.git_tools import Repository
 from app.main import create_app
 from app.tracking import PROMPT_SHA256, Tracking
@@ -125,6 +125,23 @@ class TrackingTests(unittest.TestCase):
 
 
 class EvaluationTests(unittest.IsolatedAsyncioTestCase):
+    def test_case_selection_preserves_requested_order_and_rejects_invalid_ids(self):
+        cases, _ = load_dataset(CI_FIXTURE)
+        selected = select_cases(cases, ["ci-routing", "ci-rules"])
+        self.assertEqual([case.id for case in selected], ["ci-routing", "ci-rules"])
+        for ids in ([], ["missing"], ["ci-rules", "ci-rules"]):
+            with self.subTest(ids=ids), self.assertRaises(ValueError):
+                select_cases(cases, ids)
+
+    async def test_real_evaluation_checks_consent_and_size_before_launch(self):
+        settings = Settings(provider="openai", model="test-model", allow_external_llm=False)
+        with self.assertRaisesRegex(ValueError, "autorización"):
+            await evaluate(CI_FIXTURE, settings, ["ci-rules"])
+        settings.allow_external_llm = True
+        for ids in (None, ["one", "two", "three", "four"]):
+            with self.subTest(ids=ids), self.assertRaisesRegex(ValueError, "uno y tres"):
+                await evaluate(CI_FIXTURE, settings, ids)
+
     @unittest.skipUnless(DATASET.is_file(), "dataset oficial ausente; requiere el almacén DVC")
     def test_dataset_is_unchanged_and_matches_dvc_pointer(self):
         cases, digest = load_dataset(DATASET)

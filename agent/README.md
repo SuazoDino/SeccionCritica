@@ -46,15 +46,7 @@ Invoke-RestMethod http://127.0.0.1:8000/analyze -Method Post -ContentType 'appli
 - **`mock`** es el predeterminado. Busca un símbolo Java en CamelCase y, si encuentra evidencia, cita un fragmento real. Sirve para comprobar herramientas y flujo. Su salida está marcada explícitamente como simulada.
 - **`openai`** utiliza una API HTTP compatible con Chat Completions. Define `ARCH_MODEL` con el identificador que admita el endpoint y `ARCH_API_URL` con la URL completa de `chat/completions`. Configura `ARCH_API_KEY` si el servidor exige autenticación. La API debe aceptar `messages` y `max_tokens` y devolver el JSON del agente en `choices[0].message.content`. Este modo envía al proveedor la pregunta y los fragmentos recuperados de las rutas autorizadas.
 
-Para iniciar en modo real, establece las variables antes de arrancar Uvicorn:
-
-```powershell
-$env:ARCH_PROVIDER = 'openai'
-$env:ARCH_API_URL = 'https://api.openai.com/v1/chat/completions'
-$env:ARCH_MODEL = 'identificador-del-modelo'
-# Carga ARCH_API_KEY desde tu gestor de secretos si el endpoint lo requiere.
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+El modo real requiere autorización explícita. Para la API se configura `ARCH_ALLOW_EXTERNAL_LLM=true`. El evaluador exige `--allow-code-egress` y hasta tres IDs con `--case`. Consulta los [comandos del piloto para PowerShell y Docker](../docs/semana-15/validacion-llm.md) y el [índice de evidencias](../docs/semana-15/README.md).
 
 También puedes copiar [`.env.example`](.env.example) a `.env` y pasar `--env-file .env` a Uvicorn. `ARCH_REPO` permite apuntar a otra copia local de SeccionCritica. `ARCH_AUTHORIZED_REF` fija la punta autorizada y por defecto es `HEAD`. Cada análisis acepta esa punta mediante `HEAD` o un SHA hexadecimal de 7 a 40 caracteres que resuelva a un commit ancestro de la punta. Un SHA explícito en `ARCH_AUTHORIZED_REF` congela el alcance entre ejecuciones.
 

@@ -15,7 +15,7 @@ from pydantic import Field, StringConstraints, model_validator
 from .config import Settings
 from .main import create_app
 from .schemas import AnalyzeResponse, InputModel, Line, PathArg, Question
-from .tracking import Tracking
+from .tracking import MOCK_VERSION, Tracking
 
 SHA = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{40}$")]
 
@@ -50,18 +50,36 @@ def load_dataset(path: Path) -> tuple[list[EvaluationCase], str]:
     return cases, sha256(raw).hexdigest()
 
 
-async def evaluate(path: Path, settings: Settings) -> dict:
+def select_cases(cases: list[EvaluationCase], ids: list[str] | None) -> list[EvaluationCase]:
+    if ids is None:
+        return cases
+    by_id = {case.id: case for case in cases}
+    if not ids or len(set(ids)) != len(ids) or any(case_id not in by_id for case_id in ids):
+        raise ValueError("Indica IDs existentes y distintos en el dataset.")
+    return [by_id[case_id] for case_id in ids]
+
+
+async def evaluate(path: Path, settings: Settings, case_ids: list[str] | None = None) -> dict:
+    if settings.provider == "openai":
+        if not settings.allow_external_llm:
+            raise ValueError("La evaluación real requiere autorización explícita de envío.")
+        if not case_ids or len(case_ids) > 3:
+            raise ValueError("Selecciona entre uno y tres casos para una evaluación real.")
     cases, digest = load_dataset(path)
+    selected = select_cases(cases, case_ids)
     app = create_app(settings, dataset_sha256=digest)
     results = []
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://agent.test") as client:
-        for case in cases:
+        for case in selected:
             response = await client.post(
                 "/analyze", json={
                     "question": case.question, "revision": case.source_commit, "category": case.category,
                 },
             )
-            row = {"id": case.id, "category": case.category, "http_status": response.status_code}
+            row = {
+                "id": case.id, "category": case.category, "reference_status": case.review_status,
+                "source_commit": case.source_commit, "http_status": response.status_code,
+            }
             if response.is_success:
                 try:
                     report = AnalyzeResponse.model_validate_json(response.content)
@@ -73,7 +91,9 @@ async def evaluate(path: Path, settings: Settings) -> dict:
                         run_id=report.run_id, tracking_status=report.tracking_status,
                         validation_status=report.validation_status, termination=report.termination,
                         valid_citations=report.valid_citations, invalid_citations=report.invalid_citations,
-                        latency_ms=report.latency_ms,
+                        latency_ms=report.latency_ms, iterations=report.iterations,
+                        review_status=report.review_status, provider_calls=report.provider_calls,
+                        usage_reported_calls=report.usage_reported_calls, token_usage=report.token_usage,
                     )
             else:
                 row["response_structure"] = "not_available"
@@ -83,6 +103,7 @@ async def evaluate(path: Path, settings: Settings) -> dict:
     counts = Counter(row.get("validation_status", "no_response") for row in results)
     metrics = {
         "dataset_cases_valid": len(cases),
+        "selected_cases": len(selected),
         "structured_responses": len(latencies),
         "cases_with_valid_citations": counts["valid"],
         "cases_with_invalid_citations": counts["invalid_citations"],
@@ -92,12 +113,21 @@ async def evaluate(path: Path, settings: Settings) -> dict:
         "valid_citations": sum(row.get("valid_citations", 0) for row in results),
         "invalid_citations": sum(row.get("invalid_citations", 0) for row in results),
         "analyses_recorded": sum(row.get("tracking_status") == "recorded" for row in results),
+        "iterations": sum(row.get("iterations", 0) for row in results),
+        "provider_calls": sum(row.get("provider_calls", 0) for row in results),
+        "usage_reported_calls": sum(row.get("usage_reported_calls", 0) for row in results),
     }
+    for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        reported = [row["token_usage"][key] for row in results if key in row.get("token_usage", {})]
+        if reported:
+            metrics[key] = sum(reported)
     if latencies:
         metrics["latency_p50_ms"] = median(latencies)
     summary = {
         "dataset_sha256": digest,
         "provider": settings.provider,
+        "model": MOCK_VERSION if settings.provider == "mock" else settings.model,
+        "selected_case_ids": [case.id for case in selected],
         "semantic_quality": "pending_human_review",
         "metrics": metrics,
         "cases": results,
@@ -118,13 +148,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=Path(__file__).resolve().parents[1] / "datasets/evaluation.jsonl")
     parser.add_argument("--provider", choices=("mock", "openai"), default="mock")
+    parser.add_argument("--case", action="append", metavar="ID", help="ID del caso. Se puede repetir.")
+    parser.add_argument(
+        "--allow-code-egress", action="store_true",
+        help="Autoriza el envío de la pregunta y de fragmentos Git al endpoint configurado.",
+    )
     args = parser.parse_args()
-    settings = Settings(provider=args.provider, mlflow_enabled=True)
-    summary = asyncio.run(evaluate(args.dataset, settings))
+    if args.provider == "openai" and not args.allow_code_egress:
+        parser.error("La evaluación real requiere --allow-code-egress.")
+    settings = Settings(
+        provider=args.provider, mlflow_enabled=True, allow_external_llm=args.allow_code_egress,
+    )
+    try:
+        summary = asyncio.run(evaluate(args.dataset, settings, args.case))
+    except ValueError as exc:
+        parser.error(str(exc))
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     count = len(summary["cases"])
     if not summary["run_id"] or summary["metrics"]["analyses_recorded"] != count:
         parser.exit(1, "La evaluación no produjo todos los registros MLflow.\n")
+    if any(case.get("termination") != "completed" for case in summary["cases"]):
+        parser.exit(1, "Uno o más análisis terminaron de forma incompleta.\n")
 
 
 if __name__ == "__main__":

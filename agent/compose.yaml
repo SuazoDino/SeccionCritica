@@ -21,6 +21,8 @@ services:
       ARCH_API_URL: ${ARCH_API_URL:-https://api.openai.com/v1/chat/completions}
       ARCH_API_KEY: ${ARCH_API_KEY:-}
       ARCH_MODEL: ${ARCH_MODEL:-}
+      ARCH_ALLOW_EXTERNAL_LLM: ${ARCH_ALLOW_EXTERNAL_LLM:-false}
+      ARCH_PROVIDER_MAX_OUTPUT_TOKENS: ${ARCH_PROVIDER_MAX_OUTPUT_TOKENS:-1500}
       ARCH_REVIEW_TOKEN: ${ARCH_REVIEW_TOKEN:-}
       ARCH_REVIEW_DB: /var/lib/agent/reviews.sqlite3
       ARCH_MLFLOW_ENABLED: "true"

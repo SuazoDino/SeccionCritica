@@ -1,5 +1,6 @@
 import json
 import re
+from dataclasses import dataclass
 from typing import Literal, Protocol
 
 import httpx
@@ -14,17 +15,35 @@ MAX_RESPONSE_BYTES = 32000
 
 
 class ProviderError(Exception):
-    pass
+    def __init__(self, message: str, usage: dict[str, int] | None = None):
+        super().__init__(message)
+        self.usage = usage or {}
 
 
 class ProviderTimeout(ProviderError):
     pass
 
 
+@dataclass(frozen=True)
+class ProviderDecision:
+    action: Action
+    usage: dict[str, int]
+
+
+def token_usage(payload: dict) -> dict[str, int]:
+    usage = payload.get("usage")
+    if not isinstance(usage, dict):
+        return {}
+    return {
+        key: usage[key] for key in ("prompt_tokens", "completion_tokens", "total_tokens")
+        if type(usage.get(key)) is int and usage[key] >= 0
+    }
+
+
 class Provider(Protocol):
     name: Literal["mock", "openai"]
 
-    async def decide(self, question: str, sha: str, observations: list[dict]) -> Action:
+    async def decide(self, question: str, sha: str, observations: list[dict]) -> Action | ProviderDecision:
         ...
 
 
@@ -58,14 +77,16 @@ class OpenAICompatibleProvider:
     def __init__(self, settings: Settings):
         self.settings = settings
 
-    async def decide(self, question: str, sha: str, observations: list[dict]) -> Action:
+    async def decide(self, question: str, sha: str, observations: list[dict]) -> ProviderDecision:
         settings = self.settings
+        if not settings.allow_external_llm:
+            raise ProviderError("Envío al proveedor deshabilitado. Se requiere autorización explícita.")
         headers = {}
         if settings.api_key:
             headers["Authorization"] = "Bearer " + settings.api_key.get_secret_value()
         request = {
             "model": settings.model,
-            "max_tokens": 1500,
+            "max_tokens": settings.provider_max_output_tokens,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": json.dumps({
@@ -73,6 +94,7 @@ class OpenAICompatibleProvider:
                 }, ensure_ascii=False)},
             ],
         }
+        usage = {}
         try:
             async with httpx.AsyncClient(timeout=settings.provider_timeout_seconds) as client:
                 async with client.stream(
@@ -84,8 +106,12 @@ class OpenAICompatibleProvider:
                         if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
                             raise ProviderError("La respuesta del proveedor excedió el límite.")
                         body.extend(chunk)
-            content = json.loads(body)["choices"][0]["message"]["content"]
-            return ACTION_SCHEMA.validate_json(content)
+            payload = json.loads(body)
+            if not isinstance(payload, dict):
+                raise ValueError("Formato de respuesta inesperado.")
+            usage = token_usage(payload)
+            content = payload["choices"][0]["message"]["content"]
+            return ProviderDecision(ACTION_SCHEMA.validate_json(content), usage)
         except httpx.TimeoutException as exc:
             raise ProviderTimeout("El proveedor excedió su tiempo de respuesta.") from exc
         except httpx.HTTPStatusError as exc:
@@ -93,7 +119,7 @@ class OpenAICompatibleProvider:
         except httpx.HTTPError as exc:
             raise ProviderError("No se pudo comunicar con el proveedor.") from exc
         except (ValidationError, ValueError, TypeError, KeyError, IndexError) as exc:
-            raise ProviderError("El proveedor devolvió una acción inválida.") from exc
+            raise ProviderError("El proveedor devolvió una acción inválida.", usage) from exc
 
 
 def make_provider(settings: Settings) -> Provider:
