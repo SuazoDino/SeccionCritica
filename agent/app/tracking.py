@@ -1,7 +1,9 @@
+import json
 import logging
 from hashlib import sha256
 
 from .config import Settings
+from .observability import Features
 from .prompts import SYSTEM_PROMPT
 from .schemas import AnalyzeResponse, ReviewRecord
 
@@ -45,7 +47,7 @@ class Tracking:
             from time import time
 
             client = self._client()
-            run_id = client.create_run(self._experiment(client), tags=tags).info.run_id
+            run_id = client.create_run(self._experiment(client), tags={**tags, "recording_state": "writing"}).info.run_id
             stamp = int(time() * 1000)
             client.log_batch(
                 run_id,
@@ -54,18 +56,44 @@ class Tracking:
                 synchronous=True,
             )
             client.log_dict(run_id, artifact, artifact_name)
+            client.set_tag(run_id, "recording_state", "recorded")
             client.set_terminated(run_id, status=status)
             return run_id
         except Exception as exc:
             LOGGER.warning("No se pudo registrar en MLflow (%s)", type(exc).__name__)
             if client and run_id:
                 try:
+                    client.set_tag(run_id, "recording_state", "failed")
+                except Exception:
+                    LOGGER.warning("No se pudo marcar el registro parcial de MLflow.")
+                try:
                     client.set_terminated(run_id, status="FAILED")
                 except Exception:
                     LOGGER.warning("No se pudo cerrar el run parcial de MLflow.")
             return None
 
-    def record_analysis(self, report: AnalyzeResponse, dataset_sha256: str | None = None):
+    def analysis_runs(self):
+        if not (self.settings.mlflow_dir / "tracking.sqlite3").is_file():
+            return
+        client = self._client()
+        experiment = client.get_experiment_by_name(self.settings.mlflow_experiment)
+        if experiment is None:
+            return
+        token = None
+        while True:
+            page = client.search_runs(
+                [experiment.experiment_id], "tags.kind = 'analysis' AND attributes.status != 'RUNNING'",
+                max_results=500, page_token=token, order_by=["attributes.start_time DESC", "attributes.run_id ASC"],
+            )
+            yield from (run for run in page if run.data.tags.get("recording_state") in {None, "recorded"})
+            token = page.token
+            if not token:
+                return
+
+    def record_analysis(
+        self, report: AnalyzeResponse, dataset_sha256: str | None = None, *,
+        features: Features | None = None, timed_out: bool | None = None,
+    ):
         tags = {
             "kind": "analysis",
             "analysis_id": report.analysis_id,
@@ -75,6 +103,8 @@ class Tracking:
         }
         if report.termination != "completed":
             tags["error_type"] = report.termination
+        if timed_out is not None:
+            tags["timed_out"] = str(timed_out).lower()
         params = {
             "sha": report.sha,
             "provider": report.provider,
@@ -89,6 +119,16 @@ class Tracking:
             "valid_citations": report.valid_citations,
             "invalid_citations": report.invalid_citations,
         }
+        if features is not None:
+            if features.category is not None:
+                tags["question_category"] = features.category
+            if features.components is not None:
+                tags["components"] = json.dumps(features.components)
+            metrics.update({
+                key: value for key, value in {
+                    "question_chars": features.question_chars, "context_chars": features.context_chars,
+                }.items() if value is not None
+            })
         # Proyección estructural deliberada. Excluye pregunta, texto del modelo,
         # código, observaciones del revisor y mensajes de excepción.
         artifact = {
@@ -114,6 +154,13 @@ class Tracking:
         return self._record(
             {"kind": "evaluation", "semantic_quality": "pending"}, params, metrics,
             "evaluation.json", artifact,
+        )
+
+    def record_monitoring(self, kind: str, source: str, params: dict, metrics: dict, artifact: dict):
+        return self._record(
+            {"kind": kind, "source": source}, params,
+            {key: value for key, value in metrics.items() if value is not None},
+            f"{kind}.json", artifact,
         )
 
     def sync_review(self, record: ReviewRecord) -> bool:

@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     mlflow_experiment: str = "seccioncritica-arqueologia"
     review_db: Path = STATE_DIR / "reviews.sqlite3"
     review_token: SecretStr | None = None
+    drift_threshold: float = Field(default=0.30, gt=0, le=1)
+    drift_min_samples: int = Field(default=5, ge=2)
 
     @model_validator(mode="after")
     def require_model(self):

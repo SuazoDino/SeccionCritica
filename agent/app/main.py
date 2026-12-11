@@ -5,13 +5,14 @@ from secrets import compare_digest
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from langsmith import tracing_context
 
 from .config import Settings
 from .git_tools import GitError, InvalidRevision, Repository
 from .graph import build_graph
 from .llm import Provider, make_provider
+from .observability import MetricsFilters, analysis_features, load_samples, summarize
 from .reviews import ReviewStore
 from .schemas import AnalyzeRequest, AnalyzeResponse, Draft, ReviewDecision, ReviewRecord
 from .tracking import Tracking
@@ -67,6 +68,14 @@ def create_app(
     async def health():
         return {"status": "ok", "provider": provider.name}
 
+    @api.get("/metrics/summary")
+    def metrics_summary(filters: Annotated[MetricsFilters, Query()]):
+        try:
+            samples = load_samples(tracker, reviews, filters)
+        except Exception:
+            raise HTTPException(503, "La fuente de métricas no está disponible.") from None
+        return summarize(samples, filters, settings.drift_min_samples)
+
     @api.post("/analyze", response_model=AnalyzeResponse)
     async def analyze(request: AnalyzeRequest):
         started = time.monotonic()
@@ -116,7 +125,11 @@ def create_app(
             validation_status=status, termination=termination,
         )
         if settings.mlflow_enabled:
-            report.run_id = await asyncio.to_thread(tracker.record_analysis, report, dataset_sha256)
+            report.run_id = await asyncio.to_thread(
+                tracker.record_analysis, report, dataset_sha256,
+                features=analysis_features(request.category, len(request.question), result.get("observed", {})),
+                timed_out=termination == "timeout" or result.get("provider_timed_out", False),
+            )
             report.tracking_status = "recorded" if report.run_id else "failed"
             if not report.run_id:
                 report.warnings.append("MLflow no pudo registrar el análisis.")

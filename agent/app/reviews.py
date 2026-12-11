@@ -78,6 +78,16 @@ class ReviewStore:
         with self._connect() as db:
             return self._get(db, analysis_id)
 
+    def statuses(self) -> dict[str, str]:
+        if not self.path.is_file():
+            return {}
+        uri = self.path.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=5)) as db:
+            table = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'analysis_review'"
+            ).fetchone()
+            return dict(db.execute("SELECT analysis_id, status FROM analysis_review")) if table else {}
+
     def decide(
         self, analysis_id: str, decision: ReviewDecision, sync: Callable[[ReviewRecord], bool],
     ) -> ReviewRecord | None:

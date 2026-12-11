@@ -6,7 +6,7 @@ from langgraph.graph import END, START, StateGraph
 
 from .config import Settings
 from .git_tools import Repository, Snippet
-from .llm import Provider, ProviderError
+from .llm import Provider, ProviderError, ProviderTimeout
 from .schemas import Action, Draft, Evidence, Finish
 from .validation import CitationCounts, ValidationStatus, validate
 
@@ -18,6 +18,7 @@ class State(TypedDict, total=False):
     observed: dict[int, Snippet]
     action: Action
     iterations: int
+    provider_timed_out: bool
     valid_citations: int
     invalid_citations: int
     draft: Draft
@@ -33,7 +34,10 @@ def build_graph(repo: Repository, provider: Provider, settings: Settings):
                 action = await provider.decide(state["question"], state["sha"], state["observations"])
         except (ProviderError, TimeoutError) as exc:
             warning = str(exc) if isinstance(exc, ProviderError) else "Tiempo del proveedor agotado."
-            return {"draft": Draft(warnings=[warning]), "termination": "provider_error"}
+            return {
+                "draft": Draft(warnings=[warning]), "termination": "provider_error",
+                "provider_timed_out": isinstance(exc, (TimeoutError, ProviderTimeout)),
+            }
         if isinstance(action, Finish):
             return {"draft": action.draft, "termination": "completed"}
         return {"action": action}

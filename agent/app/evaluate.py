@@ -57,7 +57,9 @@ async def evaluate(path: Path, settings: Settings) -> dict:
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://agent.test") as client:
         for case in cases:
             response = await client.post(
-                "/analyze", json={"question": case.question, "revision": case.source_commit},
+                "/analyze", json={
+                    "question": case.question, "revision": case.source_commit, "category": case.category,
+                },
             )
             row = {"id": case.id, "category": case.category, "http_status": response.status_code}
             if response.is_success:

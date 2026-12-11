@@ -17,6 +17,10 @@ class ProviderError(Exception):
     pass
 
 
+class ProviderTimeout(ProviderError):
+    pass
+
+
 class Provider(Protocol):
     name: Literal["mock", "openai"]
 
@@ -83,7 +87,7 @@ class OpenAICompatibleProvider:
             content = json.loads(body)["choices"][0]["message"]["content"]
             return ACTION_SCHEMA.validate_json(content)
         except httpx.TimeoutException as exc:
-            raise ProviderError("El proveedor excedió su tiempo de respuesta.") from exc
+            raise ProviderTimeout("El proveedor excedió su tiempo de respuesta.") from exc
         except httpx.HTTPStatusError as exc:
             raise ProviderError(f"El proveedor devolvió HTTP {exc.response.status_code}.") from exc
         except httpx.HTTPError as exc:

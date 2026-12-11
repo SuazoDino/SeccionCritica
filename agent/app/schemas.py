@@ -18,6 +18,7 @@ class InputModel(BaseModel):
 class AnalyzeRequest(InputModel):
     question: Question
     revision: Revision
+    category: Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")] | None = None
 
 
 class Search(InputModel):

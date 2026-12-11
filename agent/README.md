@@ -67,6 +67,16 @@ Desde `agent/`, ejecuta la evaluación reproducible con el proveedor simulado:
 
 El evaluador registra cada análisis y un resumen agregado en MLflow. Informa estructura, citas y latencia. La evaluación semántica y las etiquetas del dataset siguen pendientes de revisión humana. Consulta los [comandos de MLflow, DVC y revisión](../docs/semana-15/mlops.md) y el [esquema del dataset](datasets/README.md).
 
+## Observabilidad y drift
+
+`GET /metrics/summary` consulta el historial de MLflow y las decisiones SQLite. Las métricas se agrupan por proveedor, modelo, prompt y SHA. Los filtros opcionales son `provider`, `model`, `prompt_sha256`, `sha` y `dataset_sha256`. Para registrar en MLflow un resumen, dos comparaciones de Data Drift y un cambio semántico sintético, ejecuta desde `agent/`:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.monitor demo --provider mock
+```
+
+La [guía de observabilidad](../docs/semana-15/observabilidad-drift.md) documenta la métrica, las ventanas reales, los resultados medidos y la demostración para el curso.
+
 ## Pruebas del agente
 
 Desde `agent/`:
