@@ -1,0 +1,83 @@
+name: seccioncritica-agent
+
+x-runtime: &runtime
+  image: seccioncritica-agent:local
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,nosuid,nodev,mode=1777"]
+
+services:
+  api:
+    <<: *runtime
+    build: .
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      ARCH_PROVIDER: ${ARCH_PROVIDER:-mock}
+      ARCH_AUTHORIZED_REF: ${ARCH_AUTHORIZED_REF:-HEAD}
+      ARCH_API_URL: ${ARCH_API_URL:-https://api.openai.com/v1/chat/completions}
+      ARCH_API_KEY: ${ARCH_API_KEY:-}
+      ARCH_MODEL: ${ARCH_MODEL:-}
+      ARCH_ALLOW_EXTERNAL_LLM: ${ARCH_ALLOW_EXTERNAL_LLM:-false}
+      ARCH_PROVIDER_MAX_OUTPUT_TOKENS: ${ARCH_PROVIDER_MAX_OUTPUT_TOKENS:-1500}
+      ARCH_REVIEW_TOKEN: ${ARCH_REVIEW_TOKEN:-}
+      ARCH_REVIEW_DB: /var/lib/agent/reviews.sqlite3
+      ARCH_MLFLOW_ENABLED: "true"
+      ARCH_MLFLOW_TRACKING_URI: &tracking_uri http://mlflow:5000
+      MLFLOW_TRACKING_URI: *tracking_uri
+      ARCH_MLFLOW_EXPERIMENT: ${ARCH_MLFLOW_EXPERIMENT:-seccioncritica-arqueologia}
+      ARCH_MAX_ITERATIONS: ${ARCH_MAX_ITERATIONS:-5}
+      ARCH_MAX_CONTEXT_CHARS: ${ARCH_MAX_CONTEXT_CHARS:-18000}
+      ARCH_TIMEOUT_SECONDS: ${ARCH_TIMEOUT_SECONDS:-30}
+      ARCH_PROVIDER_TIMEOUT_SECONDS: ${ARCH_PROVIDER_TIMEOUT_SECONDS:-10}
+      ARCH_DRIFT_THRESHOLD: ${ARCH_DRIFT_THRESHOLD:-0.30}
+      ARCH_DRIFT_MIN_SAMPLES: ${ARCH_DRIFT_MIN_SAMPLES:-5}
+      MLFLOW_HTTP_REQUEST_TIMEOUT: "10"
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: "0"
+    ports:
+      - "127.0.0.1:${ARCH_API_PORT:-8000}:8000"
+    volumes:
+      - agent_reviews:/var/lib/agent
+      - type: bind
+        source: ${ARCH_GIT_DIR:-../.git}
+        target: /repo/.git
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+
+  mlflow:
+    <<: *runtime
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      - --allowed-hosts=localhost,localhost:*,127.0.0.1,127.0.0.1:*,mlflow:5000
+      - --backend-store-uri=sqlite:////var/lib/mlflow/tracking.sqlite3
+      - --serve-artifacts
+      - --artifacts-destination=file:///var/lib/mlflow/artifacts
+      - --default-artifact-root=mlflow-artifacts:/
+    ports:
+      - "127.0.0.1:${ARCH_MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow_data:/var/lib/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  agent_reviews:
+  mlflow_data:

@@ -104,11 +104,12 @@ public class AdminService {
         if (secciones.existeNombre(datos.cursoId(), nombre))
             throw new DatosInvalidosException("El curso ya tiene una sección " + nombre + ".");
         var teoria = bloque(datos.teoriaDia(), datos.teoriaInicio(), datos.teoriaFin(), "La teoría");
-        int[] practica = datos.practicaDia() == null ? null
+        BloqueValidado practica = datos.practicaDia() == null ? null
                 : bloque(datos.practicaDia(), datos.practicaInicio(), datos.practicaFin(), "La práctica");
         long id = secciones.crear(datos.cursoId(), nombre, cupo);
-        secciones.crearSesion(id, TipoSesion.TEORIA, teoria[0], teoria[1], teoria[2]);
-        if (practica != null) secciones.crearSesion(id, TipoSesion.PRACTICA, practica[0], practica[1], practica[2]);
+        secciones.crearSesion(id, TipoSesion.TEORIA, teoria.dia(), teoria.inicio(), teoria.fin());
+        if (practica != null)
+            secciones.crearSesion(id, TipoSesion.PRACTICA, practica.dia(), practica.inicio(), practica.fin());
         log.info("evento=seccion_creada seccionId={} cursoId={} cupo={}", id, datos.cursoId(), cupo);
     }
 
@@ -154,12 +155,14 @@ public class AdminService {
         return valor;
     }
 
-    /** @return {dia, inicio, fin} con las horas en minutos desde las 00:00 */
-    private static int[] bloque(Integer dia, String inicio, String fin, String sesion) {
+    /** Día de la semana y horas en minutos desde las 00:00. */
+    private record BloqueValidado(int dia, int inicio, int fin) {}
+
+    private static BloqueValidado bloque(Integer dia, String inicio, String fin, String sesion) {
         int desde = minutos(inicio, sesion);
         int hasta = minutos(fin, sesion);
         validarFranja(desde, hasta, sesion);
-        return new int[]{dia(dia, sesion), desde, hasta};
+        return new BloqueValidado(dia(dia, sesion), desde, hasta);
     }
 
     private static int dia(Integer dia, String sesion) {

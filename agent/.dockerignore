@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!requirements-linux-py312.lock.txt
+!app/
+!app/**
+**/.env*
+**/__pycache__
+**/*.pyc
