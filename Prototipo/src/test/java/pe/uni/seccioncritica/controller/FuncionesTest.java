@@ -12,14 +12,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.seguridad.AdministradorSesion;
 
 /** Lista de espera, historial, constancia PDF y panel de administración, de punta a punta por HTTP. */
@@ -173,6 +179,78 @@ class FuncionesTest {
         mvc.perform(get("/admin/oferta").with(ADMIN)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("IA401")));
     }
+
+    @Test
+    @Transactional
+    void crearSeccionPersisteTeoriaYPracticaConDiaYMinutos() throws Exception {
+        mvc.perform(formularioSeccion(" caracterizacion ")
+                        .param("teoriaDia", "2").param("teoriaInicio", " 07:00 ").param("teoriaFin", "08:05")
+                        .param("practicaDia", "6").param("practicaInicio", "20:15").param("practicaFin", "22:00"))
+                .andExpect(redirectedUrl("/admin/oferta"))
+                .andExpect(flash().attribute("exito", "Sección creada y publicada en la oferta."));
+
+        assertEquals(List.of(new Horario("TEORIA", 2, 420, 485), new Horario("PRACTICA", 6, 1215, 1320)),
+                horariosCreados());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @Transactional
+    void crearSeccionSinDiaDePracticaSoloPersisteTeoria(boolean enviarHorasDePractica) throws Exception {
+        var solicitud = formularioSeccion("caracterizacion")
+                .param("teoriaDia", "7").param("teoriaInicio", "12:10").param("teoriaFin", "13:25");
+        if (enviarHorasDePractica) {
+            solicitud.param("practicaInicio", "inválida").param("practicaFin", "06:00");
+        }
+        mvc.perform(solicitud)
+                .andExpect(redirectedUrl("/admin/oferta"))
+                .andExpect(flash().attribute("exito", "Sección creada y publicada en la oferta."));
+
+        assertEquals(List.of(new Horario("TEORIA", 7, 730, 805)), horariosCreados());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            0 | ''    | 08:00 | 8 | 10:00 | ''    | La teoría necesita hora de inicio y de fin.
+            0 | 06:30 | 06:00 | 8 | 10:00 | ''    | La teoría debe estar entre las 07:00 y las 22:00.
+            0 | 09:00 | 08:00 | 8 | 10:00 | ''    | La teoría debe terminar después de empezar.
+            0 | 07:00 | 08:00 | 8 | 10:00 | ''    | La teoría necesita un día.
+            1 | 07:00 | 08:00 | 5 | 10:00 | ''    | La práctica necesita hora de inicio y de fin.
+            1 | 07:00 | 08:00 | 8 | 20:00 | 22:01 | La práctica debe estar entre las 07:00 y las 22:00.
+            1 | 07:00 | 08:00 | 8 | 11:00 | 11:00 | La práctica debe terminar después de empezar.
+            1 | 07:00 | 08:00 | 8 | 11:00 | 12:00 | La práctica necesita un día.
+            """)
+    @Transactional
+    void crearSeccionRechazaHorariosEnOrdenSinPersistir(String teoriaDia, String teoriaInicio, String teoriaFin,
+                                                        String practicaDia, String practicaInicio, String practicaFin,
+                                                        String error) throws Exception {
+        mvc.perform(formularioSeccion("caracterizacion")
+                        .param("teoriaDia", teoriaDia).param("teoriaInicio", teoriaInicio).param("teoriaFin", teoriaFin)
+                        .param("practicaDia", practicaDia).param("practicaInicio", practicaInicio)
+                        .param("practicaFin", practicaFin))
+                .andExpect(flash().attribute("error", error));
+
+        assertEquals(0, db.queryForObject(
+                "SELECT COUNT(*) FROM seccion WHERE curso_id = 1 AND nombre = 'CARACTERIZACION'", Integer.class));
+    }
+
+    private MockHttpServletRequestBuilder formularioSeccion(String nombre) {
+        return post("/admin/secciones").with(ADMIN).with(csrf())
+                .param("cursoId", "1").param("nombre", nombre).param("cupo", "23");
+    }
+
+    private List<Horario> horariosCreados() {
+        return db.query("""
+                SELECT h.tipo, h.dia, h.inicio, h.fin
+                FROM sesion h JOIN seccion s ON s.id = h.seccion_id
+                WHERE s.curso_id = 1 AND s.nombre = 'CARACTERIZACION'
+                  AND s.cupo_maximo = 23 AND s.cupo_disponible = 23
+                ORDER BY h.dia, h.inicio
+                """, (fila, numero) -> new Horario(
+                fila.getString("tipo"), fila.getInt("dia"), fila.getInt("inicio"), fila.getInt("fin")));
+    }
+
+    private record Horario(String tipo, int dia, int inicio, int fin) {}
 
     @Test
     void registrarAlumnoDejaSuCuentaPendiente() throws Exception {
