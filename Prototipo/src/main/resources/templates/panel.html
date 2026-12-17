@@ -78,7 +78,7 @@
                          th:attr="data-filtro=${c.filtro()},data-busqueda=${c.curso.codigo + ' ' + c.curso.nombre}">
                     <summary>
                         <span class="nombre-curso">
-                            <small th:text="${c.curso.codigo}"></small>
+                            <small th:text="${c.curso.codigo} + (${c.curso.electivo} ? ' · Electivo' : '')"></small>
                             <strong th:text="${c.curso.nombre}"></strong>
                         </span>
                         <span class="estado-curso matriculado" th:if="${c.matriculado()}" th:text="'✓ Matriculado · Sección ' + ${c.seccionMatriculada()}"></span>
@@ -294,7 +294,7 @@
                     <p class="vacio-corto" th:if="${#lists.isEmpty(a.porLlevar) and #lists.isEmpty(a.bloqueados)}">No te quedan cursos pendientes.</p>
                     <ul>
                         <li th:each="c : ${a.porLlevar}">
-                            <span class="nombre-curso"><small th:text="${c.codigo}"></small><strong th:text="${c.nombre}"></strong>
+                            <span class="nombre-curso"><small th:text="${c.codigo} + (${c.electivo} ? ' · Electivo' : (${c.ciclo} != null ? ' · Ciclo ' + ${c.ciclo} : ''))"></small><strong th:text="${c.nombre}"></strong>
                                 <span class="requisito libre">Ya puedes llevarlo</span></span>
                             <span class="datos-curso" th:text="${c.creditos} + ' cr.'"></span></li>
                         <li th:each="n : ${a.bloqueados}" class="bloqueado">

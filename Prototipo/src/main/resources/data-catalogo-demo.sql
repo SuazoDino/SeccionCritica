@@ -1,4 +1,5 @@
--- Catálogo del período: cursos, secciones y horarios. Se carga en todos los perfiles, también en producción.
+-- Catálogo de demostración (5 cursos, 8 secciones): perfiles demo y postgres, y las pruebas.
+-- En producción se carga data-plan-software.sql.
 -- Cada INSERT es idempotente: en PostgreSQL no repone cupos ya consumidos.
 
 INSERT INTO curso (id, codigo, nombre, creditos, prerrequisito) SELECT 1, 'CC101', 'Programación I', 4, CAST(NULL AS BIGINT) WHERE NOT EXISTS (SELECT 1 FROM curso WHERE id = 1);

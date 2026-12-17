@@ -126,6 +126,9 @@ CREATE INDEX IF NOT EXISTS idx_historial_estudiante ON historial (estudiante_id,
 -- Desactivar en vez de borrar: lo inactivo no se ofrece ni se puede matricular, pero conserva su historial.
 -- Solo se desactiva algo sin matriculados ni lista de espera (lo comprueba AdminService con la fila bloqueada).
 ALTER TABLE curso ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
+-- Ciclo del plan de estudios (nulo si no pertenece a un ciclo) y si es electivo.
+ALTER TABLE curso ADD COLUMN IF NOT EXISTS ciclo INT;
+ALTER TABLE curso ADD COLUMN IF NOT EXISTS electivo BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE seccion ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE estudiante ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
 

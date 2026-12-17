@@ -26,7 +26,7 @@ public class CursoRepository {
                   AND NOT EXISTS (SELECT 1 FROM aprobado a WHERE a.estudiante_id = :e AND a.curso_id = c.id)
                   AND (c.prerrequisito IS NULL
                        OR EXISTS (SELECT 1 FROM aprobado a WHERE a.estudiante_id = :e AND a.curso_id = c.prerrequisito))
-                ORDER BY c.codigo""")
+                ORDER BY c.electivo, c.ciclo, c.codigo""")
                 .param("e", estudianteId).query(Curso.class).list();
     }
 
@@ -44,6 +44,19 @@ public class CursoRepository {
                 """ + (soloOfrecidos ? "  AND EXISTS (SELECT 1 FROM seccion s WHERE s.curso_id = c.id AND s.activo)\n" : "")
                 + "ORDER BY c.codigo")
                 .param("e", estudianteId).query(CursoNoHabilitado.class).list();
+    }
+
+    /**
+     * Alumno regular: da por aprobados los cursos obligatorios activos de los ciclos anteriores al suyo.
+     * @return cuántos cursos se registraron como aprobados
+     */
+    public int aprobarCiclosAnteriores(long estudianteId, int ciclo) {
+        return db.sql("""
+                INSERT INTO aprobado (estudiante_id, curso_id)
+                SELECT :e, c.id FROM curso c
+                WHERE c.activo AND NOT c.electivo AND c.ciclo IS NOT NULL AND c.ciclo < :ciclo
+                  AND NOT EXISTS (SELECT 1 FROM aprobado a WHERE a.estudiante_id = :e AND a.curso_id = c.id)""")
+                .param("e", estudianteId).param("ciclo", ciclo).update();
     }
 
     public List<Curso> aprobadosPor(long estudianteId) {

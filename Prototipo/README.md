@@ -54,7 +54,7 @@ También se admiten `DB_URL`, `DB_USER`, `PORT`, `URL_PUBLICA` (base de los enla
 
 Tres servicios gratuitos, ninguno pide tarjeta: **Render** ejecuta la aplicación desde el `Dockerfile`, **Neon** guarda la base PostgreSQL (la de Render vence a los 30 días) y **Brevo** envía los correos por su API HTTP (Render gratis bloquea SMTP: puertos 25, 465 y 587). El `Dockerfile` sirve igual en Railway, Azure Container Apps o cualquier servidor con Docker.
 
-El perfil `prod` (lo activa el `Dockerfile`) usa PostgreSQL, carga **solo el catálogo de cursos** (`data-catalogo.sql`: sin Ana, Luis ni `admin/Matricula2026`), exige `URL_PUBLICA`, marca la cookie de sesión como `Secure` y respeta el HTTPS del proxy.
+El perfil `prod` (lo activa el `Dockerfile`) usa PostgreSQL, carga el **plan de estudios de Ingeniería de Software** (`data-plan-software.sql`, sin Ana, Luis ni `admin/Matricula2026`), exige `URL_PUBLICA`, marca la cookie de sesión como `Secure` y respeta el HTTPS del proxy.
 
 1. **Neon** (neon.tech): crea un proyecto en la región *AWS US East (N. Virginia)*. En *Connect* desactiva *Connection pooling* (la aplicación fija `lock_timeout` por conexión) y copia host, usuario y contraseña:
    `DB_URL=jdbc:postgresql://ep-xxxx.us-east-1.aws.neon.tech/neondb?sslmode=require`
@@ -84,6 +84,16 @@ docker build -t seccion-critica .
 docker run -p 8080:8080 -e DB_URL=... -e DB_USER=... -e DB_PASSWORD=... \
   -e URL_PUBLICA=http://localhost:8080 -e ADMIN_USUARIO=coordinacion -e ADMIN_CLAVE=una-clave-larga seccion-critica
 ```
+
+### Plan de estudios en producción
+
+`data-plan-software.sql` (generado del PDF en `docs/`) carga los 63 cursos obligatorios de los 10 ciclos y los 25 electivos, con su ciclo y prerrequisito. La oferta del período **2027-I** es para alumnos que pasan a **8.º ciclo**: los 6 cursos del ciclo (18 créditos; secciones A por la mañana y B por la tarde, cupo 8) y los 13 electivos que ya habilita haber aprobado hasta el 7.º ciclo (una sección, cupo 5). Con **24 créditos** como máximo, un alumno lleva su ciclo completo y dos electivos.
+
+- Al registrar un alumno, el formulario propone ciclo 8 y 24 créditos, y se le dan por aprobados los obligatorios de los ciclos anteriores (alumno regular).
+- Solo bloquea el cruce **entre prácticas**; teoría con teoría o con práctica se permite. Algunos electivos cruzan prácticas a propósito (SI807 y SW112 el miércoles 19–21, SI902 y SW113 el jueves 19–21, SW130 con HU801 A).
+- Los horarios no están en el plan: son una propuesta que se cambia desde *Cursos y secciones*.
+- El sistema guarda un prerrequisito por curso: si el plan pide dos, se usa el del ciclo más avanzado. El código SI605 está repetido en el plan, así que el electivo Arquitectura Empresarial es SI605E. SW111 pide SW-118, que no existe, y queda sin prerrequisito ni sección.
+- Si la base ya tenía el catálogo de demostración, al arrancar se desactiva (no se borra).
 
 ## Demostración
 
@@ -127,6 +137,7 @@ Para generar el árbol y ejecutar la auditoría bajo demanda:
 - `service/ReglasMatriculaTestBase` (H2 y PostgreSQL) también cubre la lista de espera: asignación al primero al liberarse la vacante, descarte de quien ya no cumple las reglas con paso al siguiente, reglas exigidas al entrar a la fila y salida automática al matricularse en otra sección del curso. `elRetiroNoEsperaAlCandidatoOcupadoYNoHayInterbloqueo` reproduce con dos hilos el cruce que antes interbloqueaba (el primero de la fila ocupado mientras otro se retira) y comprueba que el retiro termina sin esperar, que la vacante queda reservada y que el barrido la asigna. Con el bloqueo anterior esta prueba falla en H2 y en PostgreSQL.
 - `controller/FuncionesTest` recorre por HTTP la lista de espera, el historial, la constancia PDF (rechazo sin matrículas, tipo `application/pdf` y nombre del archivo), la separación de roles y el panel de administración: ocupación, detalle, cambio de cupo que atiende la fila, creación de cursos, secciones y alumnos con sus validaciones.
 - `service/NotificadorBrevoTest` envía contra un servidor de Brevo simulado: destinatario, remitente, asunto, enlace y nombre escapados en el HTML, que el correo salga recién al confirmarse la transacción, que un enlace que no sale se informe y que un aviso que falla no revierta el cambio de contraseña. `AdminServiceCorreoTest` prueba el dominio obligatorio (`@uni.pe`) y `CuentaServiceTest` que la activación dure 72 horas y la recuperación 30 minutos.
+- `controller/PlanSoftwareTest` carga el plan real en una base propia: 63 obligatorios y 25 electivos, un alumno de 8.º ciclo registrado desde el panel recibe 46 cursos aprobados y ve exactamente los 19 cursos esperados, puede llevar su ciclo completo en la mañana o en la tarde y completar 24 créditos con dos electivos (no 27), y solo el cruce entre prácticas bloquea.
 - `controller/EstudianteFuncionesTest` recorre por HTTP el cambio de sección (y su rechazo), la lista de cursos no habilitados con su motivo, la página de avance y el contenido del `.ics` (fechas de la primera semana, regla semanal, CRLF). `service/HorarioIcsTest` prueba el escape, el plegado a 75 octetos sin partir una tilde y el primer día de cada clase.
 - El cambio de sección también se prueba en `ReglasMatriculaTestBase` (H2 y PostgreSQL): mueve la vacante y el cupo, uno rechazado conserva la sección, valida origen y destino, el cruce no cuenta la sección propia pero sí otro curso, la vacante liberada pasa a la fila, y una **carrera** por la última vacante entre un cambio y una matrícula directa: gana exactamente uno y el estudiante que se cambia nunca queda sin sección.
 - `controller/AdminGestionTest` recorre por HTTP la eliminación (solo de lo que nunca se usó), la exportación CSV (formato, puestos de espera y escape de fórmulas), la bitácora (usuario, detalle y que un cambio rechazado no se anote), la edición y desactivación de cursos, secciones y alumnos (con sus rechazos cuando hay alumnos dentro, prerrequisito circular, correo repetido y créditos por debajo de lo matriculado), que lo inactivo desaparezca de la oferta y no se pueda matricular, que un alumno desactivado no pueda iniciar sesión, el desbloqueo y reenvío de enlace, la apertura y cierre de la matrícula (incluido "según el calendario") y la matrícula excepcional, que vale con la matrícula cerrada pero respeta el prerrequisito.

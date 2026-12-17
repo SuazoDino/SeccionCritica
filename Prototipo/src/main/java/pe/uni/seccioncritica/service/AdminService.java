@@ -450,7 +450,9 @@ public class AdminService {
             throw new DatosInvalidosException("Ese correo ya pertenece a otra cuenta.");
         long id = estudiantes.crear(codigo, nombre, maxCreditos, carrera, ciclo);
         cuentas.crearPendiente(id, correo);
-        bitacora.registrar(Objeto.ALUMNO, "Alumno registrado", codigo + " · " + nombre);
+        int aprobados = cursos.aprobarCiclosAnteriores(id, ciclo);
+        bitacora.registrar(Objeto.ALUMNO, "Alumno registrado", codigo + " · " + nombre
+                + (aprobados > 0 ? " · " + aprobados + " cursos aprobados (ciclos 1 a " + (ciclo - 1) + ")" : ""));
         log.info("evento=alumno_creado estudianteId={} codigo={}", id, codigo);
         // El enlace de activación sale al confirmarse el registro: el alumno no tiene que pedirlo.
         cuentaService.solicitarRecuperacion(codigo);

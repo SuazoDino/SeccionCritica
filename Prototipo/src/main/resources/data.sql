@@ -1,5 +1,5 @@
 -- Alumnos de prueba (Ana, Luis, María y Carla). No se cargan en el perfil prod: allí los registra la coordinación.
--- Va después de data-catalogo.sql porque los aprobados apuntan a cursos.
+-- Va después de data-catalogo-demo.sql porque los aprobados apuntan a cursos.
 
 INSERT INTO estudiante (id, nombre, codigo, max_creditos) SELECT 1, 'Ana Torres', '20230001A', 12 WHERE NOT EXISTS (SELECT 1 FROM estudiante WHERE id = 1);
 INSERT INTO estudiante (id, nombre, codigo, max_creditos) SELECT 2, 'Luis Ramos', '20230002B', 8 WHERE NOT EXISTS (SELECT 1 FROM estudiante WHERE id = 2);

@@ -322,7 +322,7 @@
         <section th:if="${vista == 'alumnos'}"
                  th:with="activas=${#lists.size(alumnos.?[activa])}, desactivados=${#lists.size(alumnos.?[!habilitado])}">
             <h1>Alumnos</h1>
-            <p class="intro">Al registrar un alumno le llega a su correo un enlace para crear su contraseña (vence en 72 horas). Si lo pierde, puede pedir otro desde "Activa tu cuenta" o puedes reenviarlo desde su ficha.</p>
+            <p class="intro">Al registrar un alumno le llega a su correo un enlace para crear su contraseña (vence en 72 horas). Si lo pierde, puede pedir otro desde "Activa tu cuenta" o puedes reenviarlo desde su ficha. Como alumno regular, se le dan por aprobados los cursos obligatorios de los ciclos anteriores al que indiques.</p>
 
             <div class="indicadores">
                 <div><small>REGISTRADOS</small><strong th:text="${#lists.size(alumnos)}"></strong></div>
@@ -343,13 +343,13 @@
                         <div><label for="al-correo">Correo institucional</label>
                             <input id="al-correo" name="correo" type="email" maxlength="120" placeholder="nombre@uni.pe" required></div>
                         <div><label for="al-creditos">Máx. créditos</label>
-                            <input id="al-creditos" name="maxCreditos" type="number" min="1" max="30" value="20" required></div>
+                            <input id="al-creditos" name="maxCreditos" type="number" min="1" max="30" th:value="${creditosSugeridos}" required></div>
                     </div>
                     <div class="campos-fila">
                         <div><label for="al-carrera">Carrera</label>
                             <input id="al-carrera" name="carrera" maxlength="80" value="Ingeniería de Software" required></div>
                         <div><label for="al-ciclo">Ciclo</label>
-                            <input id="al-ciclo" name="ciclo" type="number" min="1" max="12" value="1" required></div>
+                            <input id="al-ciclo" name="ciclo" type="number" min="1" max="12" th:value="${cicloSugerido}" required></div>
                     </div>
                     <button type="submit">Registrar alumno</button>
                 </form>

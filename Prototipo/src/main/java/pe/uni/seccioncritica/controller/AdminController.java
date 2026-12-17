@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -51,8 +52,14 @@ public class AdminController {
     private final CalendarioAcademico calendario;
     private final ReporteService reportes;
     private final Bitacora bitacora;
+    private final int creditosSugeridos;
+    private final int cicloSugerido;
 
-    public AdminController(AdminService admin, CalendarioAcademico calendario, ReporteService reportes, Bitacora bitacora) {
+    public AdminController(AdminService admin, CalendarioAcademico calendario, ReporteService reportes, Bitacora bitacora,
+                           @Value("${seccioncritica.alumnos.max-creditos:20}") int creditosSugeridos,
+                           @Value("${seccioncritica.alumnos.ciclo:1}") int cicloSugerido) {
+        this.creditosSugeridos = creditosSugeridos;
+        this.cicloSugerido = cicloSugerido;
         this.admin = admin;
         this.calendario = calendario;
         this.reportes = reportes;
@@ -218,6 +225,8 @@ public class AdminController {
     public String alumnos(Model model) {
         model.addAttribute("vista", "alumnos");
         model.addAttribute("alumnos", admin.alumnos());
+        model.addAttribute("creditosSugeridos", creditosSugeridos);
+        model.addAttribute("cicloSugerido", cicloSugerido);
         return "admin";
     }
 
