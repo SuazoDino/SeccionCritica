@@ -6,7 +6,7 @@ alembic==1.20.1
 amqp==5.4.2
 annotated-doc==0.0.7
 annotated-types==0.8.0
-antlr4-python3-runtime==4.9.3
+antlr4-python3-runtime==4.13.2
 anyio==4.16.0
 appdirs==1.4.4
 asyncssh==2.24.2
