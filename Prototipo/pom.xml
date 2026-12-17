@@ -187,6 +187,16 @@
                 ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage
               Reporte: target/pit-reports/index.html. Muta la lógica que tiene pruebas unitarias rápidas.
             -->
+            <!-- Las pruebas usan el catálogo de demostración (perfil demo); al ejecutar la aplicación, el perfil local. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <spring.profiles.default>demo</spring.profiles.default>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.pitest</groupId>
                 <artifactId>pitest-maven</artifactId>

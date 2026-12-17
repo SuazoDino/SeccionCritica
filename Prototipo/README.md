@@ -11,7 +11,7 @@ Set-Location C:\SeccionCritica\Prototipo
 .\mvnw.cmd spring-boot:run
 ```
 
-Abre http://localhost:8080. El perfil predeterminado `demo` usa H2 en memoria con compatibilidad PostgreSQL. Los datos se reinician al detener la aplicación. La aplicación abre directamente en el inicio de sesión. Cuentas de prueba (la pantalla no las muestra, como en un portal real):
+Abre http://localhost:8080. El perfil predeterminado `local` muestra **lo mismo que producción**: el plan de Ingeniería de Software y la oferta 2027-I de 8.º ciclo (ver "Plan de estudios en producción"), con alumnos de 8.º ciclo que ya aprobaron hasta 7.º y 24 créditos como máximo. Usa H2 en memoria con compatibilidad PostgreSQL. Los datos se reinician al detener la aplicación. La aplicación abre directamente en el inicio de sesión. Cuentas de prueba (la pantalla no las muestra, como en un portal real):
 
 | Código | Estudiante | Contraseña |
 |---|---|---|
@@ -21,7 +21,9 @@ Abre http://localhost:8080. El perfil predeterminado `demo` usa H2 en memoria co
 | `20230006F` | Carla Ríos | sin activar: prueba el primer acceso con "Activa tu cuenta" |
 | `admin` | Coordinación académica (administrador) | `Matricula2026` |
 
-La contraseña `Matricula2026` solo existe en el perfil `demo` (`data-demo.sql`). Con cualquier otro perfil las cuentas empiezan **sin activar** y cada estudiante crea su contraseña con el enlace que recibe en su correo.
+El perfil `demo` (`"-Dspring-boot.run.profiles=demo"`) conserva el catálogo pequeño de la demostración clásica (Programación I, Estructuras de datos…) que usan los pasos de "Demostración" y todas las pruebas automáticas (`pom.xml` fija `spring.profiles.default=demo` al ejecutarlas).
+
+La contraseña `Matricula2026` solo existe en los perfiles `local` y `demo` (`data-demo.sql`). Con cualquier otro perfil las cuentas empiezan **sin activar** y cada estudiante crea su contraseña con el enlace que recibe en su correo.
 
 ## PostgreSQL
 
@@ -96,6 +98,8 @@ docker run -p 8080:8080 -e DB_URL=... -e DB_USER=... -e DB_PASSWORD=... \
 - Si la base ya tenía el catálogo de demostración, al arrancar se desactiva (no se borra).
 
 ## Demostración
+
+Con el perfil `demo` (catálogo pequeño):
 
 1. Ana: matricular Construcción de software (una sola vacante).
 2. Cerrar sesión, ingresar como Luis e intentar el mismo curso: rechazo por cupo.
