@@ -1,6 +1,6 @@
 # MLOps y revisión humana · Semana 15
 
-La API y el evaluador funcionan con Git y almacenamiento local. Java y el sistema de matrícula pueden permanecer apagados. La instalación validada usa Windows x64, Python 3.12, MLflow 3.5.1 y DVC 3.63.0.
+La API y el evaluador funcionan con Git y almacenamiento local. Java y el sistema de matrícula pueden permanecer apagados. La instalación validada usa Python 3.12, MLflow 3.18.2 y DVC 3.67.1 (Linux x64 y Docker; el lock de Windows x64 se resolvió con uv para esa plataforma).
 
 ## Iniciar la API
 

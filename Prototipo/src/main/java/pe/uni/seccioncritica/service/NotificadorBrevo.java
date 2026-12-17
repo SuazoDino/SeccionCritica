@@ -28,7 +28,7 @@ import pe.uni.seccioncritica.model.Cuenta;
  */
 @Component
 @ConditionalOnProperty(name = "seccioncritica.correo.proveedor", havingValue = "brevo")
-public class NotificadorBrevo implements Notificador {
+public final class NotificadorBrevo implements Notificador {
     static final String API = "https://api.brevo.com";
     private static final Logger log = LoggerFactory.getLogger(NotificadorBrevo.class);
 
@@ -69,16 +69,17 @@ public class NotificadorBrevo implements Notificador {
         var boton = activacion ? "Crear mi contraseña" : "Cambiar mi contraseña";
         var html = """
                 <div style="font-family:Arial,sans-serif;max-width:520px;color:#1d2b27;line-height:1.5">
-                  <p>Hola, %s:</p>
-                  <p>%s</p>
-                  <p style="margin:28px 0"><a href="%s" style="background:#155c4b;color:#ffffff;padding:12px 22px;\
-                border-radius:6px;text-decoration:none;font-weight:bold">%s</a></p>
-                  <p>Tu usuario es tu código de alumno: <b>%s</b>.</p>
-                  <p style="color:#5b6b64;font-size:13px">%s y solo puede usarse una vez. Si el botón no funciona, \
-                copia esta dirección en tu navegador:<br>%s</p>
+                  <p>Hola, {nombre}:</p>
+                  <p>{intro}</p>
+                  <p style="margin:28px 0"><a href="{enlace}" style="background:#155c4b;color:#ffffff;padding:12px 22px;\
+                border-radius:6px;text-decoration:none;font-weight:bold">{boton}</a></p>
+                  <p>Tu usuario es tu código de alumno: <b>{codigo}</b>.</p>
+                  <p style="color:#5b6b64;font-size:13px">{vigencia} y solo puede usarse una vez. Si el botón no funciona, \
+                copia esta dirección en tu navegador:<br>{enlace}</p>
                   <p style="color:#5b6b64;font-size:13px">Si no esperabas este correo, ignóralo: tu cuenta no cambia.</p>
-                </div>""".formatted(e(primerNombre(cuenta.nombre())), e(intro), e(enlace), e(boton), e(cuenta.codigo()),
-                e(vigencia), e(enlace));
+                </div>""".replace("{nombre}", e(primerNombre(cuenta.nombre()))).replace("{intro}", e(intro))
+                .replace("{boton}", e(boton)).replace("{codigo}", e(cuenta.codigo())).replace("{vigencia}", e(vigencia))
+                .replace("{enlace}", e(enlace));
         var texto = "Hola, " + primerNombre(cuenta.nombre()) + ":\n\n" + intro + "\n\n" + enlace + "\n\nTu usuario es tu código de alumno: "
                 + cuenta.codigo() + ".\n" + vigencia + " y solo puede usarse una vez.\n\nSi no esperabas este correo, ignóralo.";
         despuesDelCommit(() -> enviar(cuenta, asunto, html, texto, true));

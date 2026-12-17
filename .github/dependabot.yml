@@ -1,0 +1,31 @@
+# Propone actualizaciones de seguridad y versiones cada semana. Los PR pasan por las mismas puertas de CI.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /Prototipo
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /agent
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      acciones:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directory: /Prototipo
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /agent
+    schedule:
+      interval: weekly

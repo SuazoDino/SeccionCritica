@@ -20,17 +20,33 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Descargar código e historial
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Instalar Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
       - name: Comprobar Docker para Testcontainers
         run: docker info > /dev/null
+      - name: Caché de la distribución de Maven
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('Prototipo/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Preparar Maven con reintentos
+        working-directory: Prototipo
+        # Una descarga fallida de Maven Central no debe tumbar el pipeline: se reintenta antes de compilar.
+        run: |
+          for intento in 1 2 3; do
+            ./mvnw -B -ntp -v && exit 0
+            echo "Descarga de Maven fallida (intento $intento); reintento en 15 s"
+            sleep 15
+          done
+          exit 1
       - name: Determinar commit base
         id: base
         env:
@@ -49,13 +65,16 @@ jobs:
           git cat-file -e "$base^{commit}"
           echo "sha=$base" >> "$GITHUB_OUTPUT"
       - name: Descargar commit base
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.base.outputs.sha }}
           path: baseline
+          persist-credentials: false
       - name: Medir cobertura base
         working-directory: baseline/Prototipo
-        run: ./mvnw -B -ntp clean verify
+        # Solo se mide la cobertura del commit anterior: si ese commit tenía una prueba fallida, eso ya no
+        # se puede corregir allí y no debe bloquear al candidato, que sí se verifica sin excepciones abajo.
+        run: ./mvnw -B -ntp clean verify -Dmaven.test.failure.ignore=true -Djacoco.haltOnFailure=false
       - name: Compilar y verificar candidato
         working-directory: Prototipo
         run: ./mvnw -B -ntp clean verify
@@ -80,7 +99,7 @@ jobs:
             echo 'SONAR_TOKEN no disponible; SonarCloud omitido.'
           fi
       - name: Caché de datos OWASP
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/seccioncritica-dependency-check-12.2.2
           key: dependency-check-12.2.2-${{ runner.os }}-${{ github.run_id }}
@@ -126,14 +145,14 @@ jobs:
           [ "$ready" = true ] || { cat target/arranque.log; exit 1; }
           (cd target/entrega && sha256sum *.jar > SHA256SUMS)
       - name: Publicar JAR y checksum
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aplicacion-${{ github.sha }}
           path: Prototipo/target/entrega/
           if-no-files-found: error
       - name: Publicar reportes diagnósticos
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reportes-calidad
           path: |

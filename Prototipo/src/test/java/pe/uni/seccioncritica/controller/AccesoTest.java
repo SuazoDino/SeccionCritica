@@ -284,4 +284,19 @@ class AccesoTest {
                 .andReturn().getFlashMap();
         return (String) flash.get("enlaceDemo");
     }
+
+    @Test
+    void todasLasPaginasEnvianCabecerasDeSeguridad() throws Exception {
+        for (var ruta : new String[]{"/login", "/activar"}) {
+            mvc.perform(get(ruta))
+                    .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self';")))
+                    .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
+                    .andExpect(header().string("Content-Security-Policy", not(containsString("unsafe-eval"))))
+                    .andExpect(header().string("Permissions-Policy", containsString("camera=()")))
+                    .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                    .andExpect(header().string("X-Frame-Options", "DENY"))
+                    .andExpect(header().string("Referrer-Policy", "same-origin"));
+        }
+    }
 }

@@ -20,6 +20,12 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 
 @Configuration
 public class SeguridadConfig {
+    /** Content-Security-Policy de todas las páginas: recursos propios y la tipografía de Google Fonts. */
+    static final String POLITICA_CONTENIDO = "default-src 'self'; script-src 'self'; "
+            + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+            + "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
+            + "frame-ancestors 'none'";
+
     @Bean
     SecurityFilterChain cadenaSeguridad(HttpSecurity http,
                                         @Value("${seccioncritica.recordarme-clave}") String claveRecordarme)
@@ -42,8 +48,15 @@ public class SeguridadConfig {
                         .tokenValiditySeconds(7 * 24 * 60 * 60))
                 .sessionManagement(s -> s.invalidSessionStrategy(new SesionVencida()))
                 .logout(l -> l.logoutSuccessUrl("/login?salida").deleteCookies("JSESSIONID"))
-                // El enlace de recuperación lleva el token en la URL: no debe filtrarse a otros sitios.
-                .headers(h -> h.referrerPolicy(r -> r.policy(ReferrerPolicy.SAME_ORIGIN)));
+                .headers(h -> h
+                        // El enlace de recuperación lleva el token en la URL: no debe filtrarse a otros sitios.
+                        .referrerPolicy(r -> r.policy(ReferrerPolicy.SAME_ORIGIN))
+                        // Solo scripts propios (sin inline ni eval): un texto inyectado no puede ejecutar código.
+                        // Los estilos inline los usan las barras de progreso y SweetAlert2.
+                        .contentSecurityPolicy(c -> c.policyDirectives(POLITICA_CONTENIDO))
+                        .permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=(), payment=(), usb=()"))
+                        .crossOriginOpenerPolicy(c -> c.policy(
+                                org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy.SAME_ORIGIN)));
         return http.build();
     }
 

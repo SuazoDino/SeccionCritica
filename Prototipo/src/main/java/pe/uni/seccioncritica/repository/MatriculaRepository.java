@@ -74,13 +74,13 @@ public class MatriculaRepository {
 
     private static final String LISTADO = """
             SELECT c.codigo AS codigo_curso, c.nombre AS curso, s.nombre AS seccion, e.codigo, e.nombre, cu.correo
-            FROM %s x
+            FROM {tabla} x
             JOIN estudiante e ON e.id = x.estudiante_id
             JOIN seccion s ON s.id = x.seccion_id
             JOIN curso c ON c.id = s.curso_id
             LEFT JOIN cuenta cu ON cu.estudiante_id = e.id
-            %s
-            ORDER BY c.codigo, s.nombre, %s""";
+            {filtro}
+            ORDER BY c.codigo, s.nombre, {orden}""";
 
     /** Matriculados de una sección (o de todas si es nula), por curso, sección y nombre. */
     public List<FilaListado> listadoMatriculados(Long seccionId) {
@@ -93,7 +93,9 @@ public class MatriculaRepository {
     }
 
     private List<FilaListado> listado(String tabla, String orden, Long seccionId) {
-        var sql = LISTADO.formatted(tabla, seccionId == null ? "" : "WHERE s.id = :s", orden);
+        // tabla y orden son constantes de esta clase, nunca datos del usuario; la sección va como parámetro.
+        var sql = LISTADO.replace("{tabla}", tabla).replace("{filtro}", seccionId == null ? "" : "WHERE s.id = :s")
+                .replace("{orden}", orden);
         var consulta = db.sql(sql);
         if (seccionId != null) consulta = consulta.param("s", seccionId);
         return consulta.query(FilaListado.class).list();

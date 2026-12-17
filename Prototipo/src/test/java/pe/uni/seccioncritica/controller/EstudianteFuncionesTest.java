@@ -73,9 +73,11 @@ class EstudianteFuncionesTest {
     @Test
     void elAvanceSeparaAprobadosEnCursoYPendientes() throws Exception {
         matricular(1, 4);
+        // Otras pruebas del mismo contexto pueden haber creado cursos: el total sale de la base, no de una constante.
+        int cursos = db.queryForObject("SELECT COUNT(*) FROM curso WHERE activo", Integer.class);
         mvc.perform(get("/avance").with(PaginasTest.sesion(1))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Mi avance")))
-                .andExpect(content().string(containsString("1 de 5")))
+                .andExpect(content().string(containsString("1 de " + cursos)))
                 .andExpect(content().string(containsString("4 créditos aprobados")))
                 .andExpect(content().string(containsString("5 créditos en curso")))
                 .andExpect(content().string(containsString("Ya puedes llevarlo")));
