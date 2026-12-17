@@ -262,7 +262,7 @@
             <plugin>
                 <groupId>org.owasp</groupId>
                 <artifactId>dependency-check-maven</artifactId>
-                <version>12.2.2</version>
+                <version>13.1.0</version>
                 <configuration>
                     <failBuildOnCVSS>7.0</failBuildOnCVSS>
                     <failOnError>true</failOnError>
