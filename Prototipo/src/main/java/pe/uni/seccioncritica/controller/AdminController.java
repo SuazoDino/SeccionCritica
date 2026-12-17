@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pe.uni.seccioncritica.exception.CorreoNoEnviadoException;
 import pe.uni.seccioncritica.exception.DatosInvalidosException;
 import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
 import pe.uni.seccioncritica.exception.ServicioExternoNoDisponibleException;
@@ -222,8 +223,13 @@ public class AdminController {
 
     @PostMapping("/alumnos")
     public String crearAlumno(@ModelAttribute NuevoAlumno alumno, RedirectAttributes flash) {
-        return guardar(() -> admin.crearAlumno(alumno),
-                "Alumno registrado. Debe activar su cuenta desde \"Activa tu cuenta\" con su código.", "/admin/alumnos", flash);
+        try {
+            return guardar(() -> admin.crearAlumno(alumno),
+                    "Alumno registrado. Le enviamos a su correo el enlace para crear su contraseña.", "/admin/alumnos", flash);
+        } catch (CorreoNoEnviadoException e) {
+            flash.addFlashAttribute("error", "Alumno registrado, pero el correo no salió. Reenvía el enlace desde su ficha.");
+            return "redirect:/admin/alumnos";
+        }
     }
 
     @GetMapping("/alumnos/{id}")
@@ -267,8 +273,8 @@ public class AdminController {
     @PostMapping("/alumnos/{id}/enlace")
     public String reenviarEnlace(@PathVariable long id, RedirectAttributes flash) {
         try {
-            flash.addFlashAttribute("exito", "Enlace enviado a " + admin.reenviarEnlace(id) + ". Vence en 30 minutos.");
-        } catch (DatosInvalidosException e) {
+            flash.addFlashAttribute("exito", "Enlace enviado a " + admin.reenviarEnlace(id) + ".");
+        } catch (DatosInvalidosException | CorreoNoEnviadoException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:" + ficha(id);

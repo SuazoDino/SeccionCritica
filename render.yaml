@@ -1,0 +1,41 @@
+# Blueprint de Render: crea el servicio web desde el Dockerfile de Prototipo/.
+# La base de datos va aparte (Neon) para que no venza a los 30 días como la PostgreSQL gratuita de Render.
+services:
+  - type: web
+    name: seccion-critica
+    runtime: docker
+    plan: free
+    # Misma región que la base en Neon (AWS us-east-1) para que cada consulta no cruce el continente.
+    region: virginia
+    rootDir: Prototipo
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: URL_PUBLICA
+        sync: false
+      - key: ADMIN_USUARIO
+        sync: false
+      - key: ADMIN_CLAVE
+        sync: false
+      - key: RECORDARME_CLAVE
+        generateValue: true
+      - key: CORREO_PROVEEDOR
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: CORREO_REMITENTE
+        sync: false
+      - key: CORREO_REMITENTE_NOMBRE
+        value: Matrícula UNI
+      - key: CORREO_DOMINIO
+        value: uni.pe

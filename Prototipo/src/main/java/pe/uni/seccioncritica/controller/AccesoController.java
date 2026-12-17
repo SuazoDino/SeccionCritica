@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import pe.uni.seccioncritica.exception.CorreoNoEnviadoException;
 import pe.uni.seccioncritica.exception.ClaveInvalidaException;
 import pe.uni.seccioncritica.exception.EnlaceInvalidoException;
 import pe.uni.seccioncritica.service.CuentaService;
@@ -62,7 +63,13 @@ public class AccesoController {
             return "redirect:/" + modo;
         }
         // Misma respuesta exista o no la cuenta: la página no confirma qué códigos están registrados.
-        var enlace = cuentas.solicitarRecuperacion(codigo);
+        // Si el correo no sale se responde igual (no confirma que el código existe); el fallo queda en el registro.
+        java.util.Optional<String> enlace;
+        try {
+            enlace = cuentas.solicitarRecuperacion(codigo);
+        } catch (CorreoNoEnviadoException e) {
+            enlace = java.util.Optional.empty();
+        }
         flash.addFlashAttribute("enviado", true);
         if (demo) enlace.ifPresent(e -> flash.addFlashAttribute("enlaceDemo", e));
         return "redirect:/" + modo;

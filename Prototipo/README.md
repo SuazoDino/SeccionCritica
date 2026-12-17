@@ -50,12 +50,47 @@ También se admiten `DB_URL`, `DB_USER`, `PORT`, `URL_PUBLICA` (base de los enla
 4. Con H2 basta reiniciar la aplicación para volver a los datos iniciales. Con PostgreSQL: `docker compose down -v` y volver a levantar.
 5. Sin internet la página funciona igual: solo cambia la tipografía por la del sistema.
 
+## Despliegue (Render + Neon + Brevo, gratis)
+
+Tres servicios gratuitos, ninguno pide tarjeta: **Render** ejecuta la aplicación desde el `Dockerfile`, **Neon** guarda la base PostgreSQL (la de Render vence a los 30 días) y **Brevo** envía los correos por su API HTTP (Render gratis bloquea SMTP: puertos 25, 465 y 587). El `Dockerfile` sirve igual en Railway, Azure Container Apps o cualquier servidor con Docker.
+
+El perfil `prod` (lo activa el `Dockerfile`) usa PostgreSQL, carga **solo el catálogo de cursos** (`data-catalogo.sql`: sin Ana, Luis ni `admin/Matricula2026`), exige `URL_PUBLICA`, marca la cookie de sesión como `Secure` y respeta el HTTPS del proxy.
+
+1. **Neon** (neon.tech): crea un proyecto en la región *AWS US East (N. Virginia)*. En *Connect* desactiva *Connection pooling* (la aplicación fija `lock_timeout` por conexión) y copia host, usuario y contraseña:
+   `DB_URL=jdbc:postgresql://ep-xxxx.us-east-1.aws.neon.tech/neondb?sslmode=require`
+2. **Brevo** (brevo.com): en *Senders* agrega y verifica el correo remitente (por ejemplo un Gmail tuyo); en *SMTP & API → API keys* genera una clave. El plan gratis envía 300 correos al día.
+3. **Render** (render.com): *New → Blueprint*, elige este repositorio. Lee `render.yaml` y pide las variables marcadas. Tras el primer despliegue copia la dirección (`https://seccion-critica-xxxx.onrender.com`) en `URL_PUBLICA` y vuelve a desplegar.
+4. Entra con `ADMIN_USUARIO` / `ADMIN_CLAVE`, revisa el calendario y registra a los alumnos con su correo `@uni.pe`: a cada uno le llega el enlace para crear su contraseña (vence en 72 horas; si se vence, lo piden otra vez en "Activa tu cuenta" o lo reenvías desde su ficha).
+
+| Variable | Valor |
+|---|---|
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Los de Neon (`DB_URL` en formato `jdbc:postgresql://…?sslmode=require`) |
+| `URL_PUBLICA` | Dirección pública con `https://`, sin `/` final. Sin ella no arranca |
+| `ADMIN_USUARIO`, `ADMIN_CLAVE` | Primer administrador (clave de 12 caracteres o más) |
+| `CORREO_PROVEEDOR` | `brevo` (con `registro` los enlaces solo se escriben en el log) |
+| `BREVO_API_KEY`, `CORREO_REMITENTE` | Clave de Brevo y remitente verificado |
+| `CORREO_REMITENTE_NOMBRE` | Nombre que ve el alumno, por ejemplo `Matrícula UNI` |
+| `CORREO_DOMINIO` | `uni.pe`: el panel rechaza correos de otro dominio |
+| `RECORDARME_CLAVE` | La genera Render; mantiene válida "Mantener la sesión iniciada" tras reinicios |
+
+**Antes de entregar las cuentas:** registra primero tu propio alumno y comprueba que el correo llega a tu bandeja `@uni.pe` (revisa *Spam* u *Otros*). El plan gratis de Render **se duerme tras 15 minutos sin visitas** y tarda cerca de un minuto en despertar: ábrelo unos minutos antes de la prueba.
+
+**Si algo falla**, en *Logs* de Render: `Could not resolve placeholder 'URL_PUBLICA'` (falta la variable), `evento=correo_fallido` (clave de Brevo o remitente sin verificar), `Connection refused` o `password authentication failed` (revisa `DB_URL`, `DB_USER`, `DB_PASSWORD`).
+
+Probar la imagen en tu máquina, igual que en Render:
+
+```bash
+docker build -t seccion-critica .
+docker run -p 8080:8080 -e DB_URL=... -e DB_USER=... -e DB_PASSWORD=... \
+  -e URL_PUBLICA=http://localhost:8080 -e ADMIN_USUARIO=coordinacion -e ADMIN_CLAVE=una-clave-larga seccion-critica
+```
+
 ## Demostración
 
 1. Ana: matricular Construcción de software (una sola vacante).
 2. Cerrar sesión, ingresar como Luis e intentar el mismo curso: rechazo por cupo.
 3. Ana: retirar el curso; Luis puede matricularlo después.
-4. Luis: Estructuras de datos exige Programación I aprobada (no aparece en su oferta).
+4. Luis: Estructuras de datos exige Programación I aprobada (aparece al final de la oferta, en "Aún no puedes llevar", con el motivo).
 5. Luis: matricular Programación I A y luego Matemática discreta: cruce entre prácticas del miércoles.
 6. Luis: con Programación I (4 créditos), Construcción de software (5) excede su máximo de 8, si el cupo está libre.
 7. Programación I B tampoco puede matricularse si ya se tiene la sección A.
@@ -91,6 +126,7 @@ Para generar el árbol y ejecutar la auditoría bajo demanda:
 - `controller/AccesoTest` cubre el inicio de sesión (correcto, incorrecto, código en minúsculas), el cierre de sesión, que un POST sin token CSRF no se procese, la redirección al login sin sesión y la recuperación de contraseña completa: validaciones de la clave nueva, enlace de un solo uso, enlace vencido o inventado y anulación del enlace anterior al pedir uno nuevo. También la activación de una cuenta nueva, el bloqueo tras 5 fallos (incluso con la clave correcta, sin afectar otras cuentas, y su fin al vencer o al recuperar la contraseña) y "Mi cuenta": datos con el correo oculto y cambio de contraseña con la actual.
 - `service/ReglasMatriculaTestBase` (H2 y PostgreSQL) también cubre la lista de espera: asignación al primero al liberarse la vacante, descarte de quien ya no cumple las reglas con paso al siguiente, reglas exigidas al entrar a la fila y salida automática al matricularse en otra sección del curso. `elRetiroNoEsperaAlCandidatoOcupadoYNoHayInterbloqueo` reproduce con dos hilos el cruce que antes interbloqueaba (el primero de la fila ocupado mientras otro se retira) y comprueba que el retiro termina sin esperar, que la vacante queda reservada y que el barrido la asigna. Con el bloqueo anterior esta prueba falla en H2 y en PostgreSQL.
 - `controller/FuncionesTest` recorre por HTTP la lista de espera, el historial, la constancia PDF (rechazo sin matrículas, tipo `application/pdf` y nombre del archivo), la separación de roles y el panel de administración: ocupación, detalle, cambio de cupo que atiende la fila, creación de cursos, secciones y alumnos con sus validaciones.
+- `service/NotificadorBrevoTest` envía contra un servidor de Brevo simulado: destinatario, remitente, asunto, enlace y nombre escapados en el HTML, que el correo salga recién al confirmarse la transacción, que un enlace que no sale se informe y que un aviso que falla no revierta el cambio de contraseña. `AdminServiceCorreoTest` prueba el dominio obligatorio (`@uni.pe`) y `CuentaServiceTest` que la activación dure 72 horas y la recuperación 30 minutos.
 - `controller/EstudianteFuncionesTest` recorre por HTTP el cambio de sección (y su rechazo), la lista de cursos no habilitados con su motivo, la página de avance y el contenido del `.ics` (fechas de la primera semana, regla semanal, CRLF). `service/HorarioIcsTest` prueba el escape, el plegado a 75 octetos sin partir una tilde y el primer día de cada clase.
 - El cambio de sección también se prueba en `ReglasMatriculaTestBase` (H2 y PostgreSQL): mueve la vacante y el cupo, uno rechazado conserva la sección, valida origen y destino, el cruce no cuenta la sección propia pero sí otro curso, la vacante liberada pasa a la fila, y una **carrera** por la última vacante entre un cambio y una matrícula directa: gana exactamente uno y el estudiante que se cambia nunca queda sin sección.
 - `controller/AdminGestionTest` recorre por HTTP la eliminación (solo de lo que nunca se usó), la exportación CSV (formato, puestos de espera y escape de fórmulas), la bitácora (usuario, detalle y que un cambio rechazado no se anote), la edición y desactivación de cursos, secciones y alumnos (con sus rechazos cuando hay alumnos dentro, prerrequisito circular, correo repetido y créditos por debajo de lo matriculado), que lo inactivo desaparezca de la oferta y no se pueda matricular, que un alumno desactivado no pueda iniciar sesión, el desbloqueo y reenvío de enlace, la apertura y cierre de la matrícula (incluido "según el calendario") y la matrícula excepcional, que vale con la matrícula cerrada pero respeta el prerrequisito.
@@ -166,4 +202,4 @@ Los identificadores de lo que crea el administrador salen de secuencias (`seq_*`
 
 ## Pendientes
 
-Migraciones versionadas, envío real de correos, reglas intercambiables (`ReglaMatricula`) y métricas de carga. La verificación académica externa ya cuenta con timeout, reintentos y circuit breaker en v1.0. La licencia Apache 2.0 está en [`LICENSE`](../LICENSE).
+Migraciones versionadas, reglas intercambiables (`ReglaMatricula`) y métricas de carga. La verificación académica externa ya cuenta con timeout, reintentos y circuit breaker en v1.0. La licencia Apache 2.0 está en [`LICENSE`](../LICENSE).

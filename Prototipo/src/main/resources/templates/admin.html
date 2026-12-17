@@ -322,7 +322,7 @@
         <section th:if="${vista == 'alumnos'}"
                  th:with="activas=${#lists.size(alumnos.?[activa])}, desactivados=${#lists.size(alumnos.?[!habilitado])}">
             <h1>Alumnos</h1>
-            <p class="intro">Al registrar un alumno su cuenta queda sin contraseña. La crea él mismo desde "Activa tu cuenta", con un enlace que llega a su correo.</p>
+            <p class="intro">Al registrar un alumno le llega a su correo un enlace para crear su contraseña (vence en 72 horas). Si lo pierde, puede pedir otro desde "Activa tu cuenta" o puedes reenviarlo desde su ficha.</p>
 
             <div class="indicadores">
                 <div><small>REGISTRADOS</small><strong th:text="${#lists.size(alumnos)}"></strong></div>
@@ -579,7 +579,7 @@
                     <h2>Cuenta</h2>
                     <div class="accion-cuenta" th:if="${a.habilitado}">
                         <div><strong th:text="${a.activa} ? 'Enviar enlace para cambiar contraseña' : 'Reenviar enlace de activación'"></strong>
-                            <small>Llega a su correo y vence en 30 minutos. Los enlaces anteriores dejan de servir.</small></div>
+                            <small>Llega a su correo. El de activación vence en 72 horas y el de cambio de contraseña en 30 minutos; los anteriores dejan de servir.</small></div>
                         <form method="post" th:action="@{/admin/alumnos/{id}/enlace(id=${a.id})}"
                               data-confirmar-titulo="¿Enviar el enlace?" data-confirmar-boton="Sí, enviar"
                               th:attr="data-confirmar='Se enviará un enlace a ' + ${a.correo} + '.'">

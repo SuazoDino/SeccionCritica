@@ -140,4 +140,22 @@ class CuentaServiceTest {
                 () -> servicio.cambiarClave(1, "Actual123", clave, confirmacion));
         assertTrue(error.getMessage().contains(esperado), error.getMessage());
     }
+
+    @Test
+    void elEnlaceDeActivacionDuraMasQueElDeRecuperacion() {
+        when(cuentas.buscarPorCodigo("20230006F")).thenReturn(Optional.of(PENDIENTE));
+        when(cuentas.buscarPorCodigo("20230001A")).thenReturn(Optional.of(ANA));
+        var antes = java.time.OffsetDateTime.now();
+
+        servicio.solicitarRecuperacion("20230006F");
+        servicio.solicitarRecuperacion("20230001A");
+
+        var vencimientos = org.mockito.ArgumentCaptor.forClass(java.time.OffsetDateTime.class);
+        verify(cuentas, times(2)).registrarRecuperacion(anyString(), anyLong(), vencimientos.capture());
+        var activacion = vencimientos.getAllValues().get(0);
+        var recuperacion = vencimientos.getAllValues().get(1);
+        assertTrue(activacion.isAfter(antes.plusHours(71)), "la activación vence en 72 horas");
+        assertTrue(recuperacion.isBefore(antes.plusMinutes(31)), "la recuperación vence en 30 minutos");
+        verify(notificador).enviarRecuperacion(eq(PENDIENTE), startsWith("https://portal.uni.pe/restablecer?token="));
+    }
 }

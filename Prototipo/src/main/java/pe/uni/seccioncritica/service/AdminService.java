@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.exception.DatosInvalidosException;
@@ -66,10 +67,15 @@ public class AdminService {
     private final CuentaService cuentaService;
     private final Bitacora bitacora;
 
+    /** Dominio obligatorio de los correos de alumnos (por ejemplo uni.pe); vacío acepta cualquiera. */
+    private final String dominioCorreo;
+
     public AdminService(SeccionRepository secciones, CursoRepository cursos, EstudianteRepository estudiantes,
                         CuentaRepository cuentas, MatriculaRepository matriculas, EsperaRepository esperas,
                         HistorialRepository historial, MatriculaCommandService comandos, MatriculaService matricula,
-                        CuentaService cuentaService, Bitacora bitacora) {
+                        CuentaService cuentaService, Bitacora bitacora,
+                        @Value("${seccioncritica.correo.dominio:}") String dominioCorreo) {
+        this.dominioCorreo = dominioCorreo.strip().toLowerCase().replaceFirst("^@", "");
         this.secciones = secciones;
         this.cursos = cursos;
         this.estudiantes = estudiantes;
@@ -426,7 +432,10 @@ public class AdminService {
         log.info("evento=seccion_creada seccionId={} cursoId={} cupo={}", id, datos.cursoId(), cupo);
     }
 
-    /** El alumno queda con su cuenta pendiente: crea su contraseña desde "Activa tu cuenta". */
+    /**
+     * El alumno queda con su cuenta pendiente y recibe en su correo el enlace para crear su contraseña.
+     * Si el correo no sale, el alumno igual queda registrado ({@link pe.uni.seccioncritica.exception.CorreoNoEnviadoException}).
+     */
     @Transactional
     public void crearAlumno(NuevoAlumno datos) {
         var codigo = codigo(datos.codigo(), "del alumno").toUpperCase();
@@ -443,12 +452,18 @@ public class AdminService {
         cuentas.crearPendiente(id, correo);
         bitacora.registrar(Objeto.ALUMNO, "Alumno registrado", codigo + " · " + nombre);
         log.info("evento=alumno_creado estudianteId={} codigo={}", id, codigo);
+        // El enlace de activación sale al confirmarse el registro: el alumno no tiene que pedirlo.
+        cuentaService.solicitarRecuperacion(codigo);
     }
 
-    private static String correo(String valor) {
+    private String correo(String valor) { return correo(valor, dominioCorreo); }
+
+    static String correo(String valor, String dominio) {
         var correo = valor == null ? "" : valor.strip().toLowerCase();
         if (correo.length() > 120 || !CORREO.matcher(correo).matches())
             throw new DatosInvalidosException("Ingresa un correo válido.");
+        if (!dominio.isEmpty() && !correo.endsWith("@" + dominio))
+            throw new DatosInvalidosException("Usa el correo institucional del alumno (@" + dominio + ").");
         return correo;
     }
 

@@ -25,7 +25,10 @@ import pe.uni.seccioncritica.repository.CuentaRepository;
 /** Activación, recuperación y cambio de contraseña. Los enlaces son de un solo uso. */
 @Service
 public class CuentaService {
+    /** Recuperación: la pide el propio estudiante, que está esperando el correo. */
     public static final Duration VIGENCIA_ENLACE = Duration.ofMinutes(30);
+    /** Activación: la envía la coordinación y el alumno puede tardar en revisar su correo. */
+    public static final Duration VIGENCIA_ACTIVACION = Duration.ofHours(72);
     private static final SecureRandom AZAR = new SecureRandom();
 
     private final CuentaRepository cuentas;
@@ -50,7 +53,8 @@ public class CuentaService {
         return cuentas.buscarPorCodigo(codigo.strip()).map(cuenta -> {
             var token = nuevoToken();
             cuentas.anularRecuperaciones(cuenta.estudianteId());
-            cuentas.registrarRecuperacion(hash(token), cuenta.estudianteId(), ahora().plus(VIGENCIA_ENLACE));
+            cuentas.registrarRecuperacion(hash(token), cuenta.estudianteId(),
+                    ahora().plus(cuenta.activa() ? VIGENCIA_ENLACE : VIGENCIA_ACTIVACION));
             var enlace = urlPublica + "/restablecer?token=" + token;
             notificador.enviarRecuperacion(cuenta, enlace);
             return enlace;

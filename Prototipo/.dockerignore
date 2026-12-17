@@ -1,0 +1,8 @@
+target/
+metricas/
+Capturas.zip
+*.md
+.env
+.idea/
+.vscode/
+src/main/resources/static/img/matriucla_login.jpeg
