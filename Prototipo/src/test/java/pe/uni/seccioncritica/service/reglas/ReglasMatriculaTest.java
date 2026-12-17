@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -109,26 +110,28 @@ class ReglasMatriculaTest {
     }
 
     @Test
-    void elPlazoDeMatriculaSeAplicaSoloSiSeConfigura() {
-        var inicio = LocalDate.of(2026, 11, 16);
-        var fin = LocalDate.of(2026, 12, 11);
+    void elPlazoDeMatriculaLoDecideElCalendario() {
         var lima = ZoneId.of("America/Lima");
         var enero = Clock.fixed(LocalDate.of(2027, 1, 5).atStartOfDay(lima).toInstant(), lima);
-        var conPlazo = new ReglasMatricula(new DentroDelPlazo(inicio, fin, enero));
+        PlazoMatricula cerrada = hoy -> hoy.isAfter(LocalDate.of(2026, 12, 11))
+                ? Optional.of("La matrícula cerró el 2026-12-11.") : Optional.empty();
+        var conPlazo = new ReglasMatricula(new DentroDelPlazo(cerrada, enero));
         assertEquals(7, conPlazo.cantidad());
 
         var directa = pedir(NUEVO, PROGRAMACION, LIBRE, List.of(), 0, Origen.DIRECTA);
-        var cerrada = conPlazo.primero(directa).orElseThrow();
-        assertEquals(EstadoSeccion.FUERA_DE_PLAZO, cerrada.estado());
-        assertEquals("La matrícula cerró el 2026-12-11.", cerrada.motivo());
+        var impedimento = conPlazo.primero(directa).orElseThrow();
+        assertEquals(EstadoSeccion.FUERA_DE_PLAZO, impedimento.estado());
+        assertEquals("La matrícula cerró el 2026-12-11.", impedimento.motivo());
         // Quien pidió a tiempo y estaba en la fila sí recibe su vacante después del cierre.
         assertTrue(conPlazo.primero(pedir(NUEVO, PROGRAMACION, LIBRE, List.of(), 0, Origen.DESDE_ESPERA)).isEmpty());
+        // La coordinación puede matricular con la matrícula cerrada...
+        assertTrue(conPlazo.primero(pedir(NUEVO, PROGRAMACION, LIBRE, List.of(), 0, Origen.POR_COORDINACION)).isEmpty());
+        // ...pero no saltarse la lista de espera ni el cupo.
+        assertEquals(EstadoSeccion.LLENA, conPlazo.primero(pedir(NUEVO, PROGRAMACION, LIBRE, List.of(), 2, Origen.POR_COORDINACION))
+                .orElseThrow().estado());
 
         var noviembre = Clock.fixed(LocalDate.of(2026, 11, 20).atStartOfDay(lima).toInstant(), lima);
-        assertTrue(new ReglasMatricula(new DentroDelPlazo(inicio, fin, noviembre)).primero(directa).isEmpty());
-        var octubre = Clock.fixed(LocalDate.of(2026, 10, 1).atStartOfDay(lima).toInstant(), lima);
-        assertTrue(new ReglasMatricula(new DentroDelPlazo(inicio, fin, octubre)).primero(directa).orElseThrow()
-                .motivo().startsWith("La matrícula aún no empieza"));
+        assertTrue(new ReglasMatricula(new DentroDelPlazo(cerrada, noviembre)).primero(directa).isEmpty());
     }
 
     private <T extends MatriculaRechazadaException> T assertExcepcion(Class<T> tipo, Solicitud solicitud) {

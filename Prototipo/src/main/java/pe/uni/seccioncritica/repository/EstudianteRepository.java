@@ -50,10 +50,46 @@ public class EstudianteRepository {
                        COALESCE((SELECT SUM(cu.creditos) FROM matricula m
                                  JOIN seccion s ON s.id = m.seccion_id
                                  JOIN curso cu ON cu.id = s.curso_id
-                                 WHERE m.estudiante_id = e.id), 0) AS creditos
+                                 WHERE m.estudiante_id = e.id), 0) AS creditos,
+                       e.activo AS habilitado
                 FROM estudiante e LEFT JOIN cuenta c ON c.estudiante_id = e.id
                 ORDER BY e.codigo""")
                 .query(AlumnoResumen.class).list();
+    }
+
+    public Optional<AlumnoResumen> resumen(long id) {
+        return resumenes().stream().filter(a -> a.id() == id).findFirst();
+    }
+
+    public void actualizar(long id, String nombre, int maxCreditos, String carrera, int ciclo) {
+        db.sql("UPDATE estudiante SET nombre = ?, max_creditos = ?, carrera = ?, ciclo = ? WHERE id = ?")
+                .params(nombre, maxCreditos, carrera, ciclo, id).update();
+    }
+
+    /** El alumno tiene matrículas, esperas, movimientos o cursos aprobados. */
+    public boolean tieneHistoria(long id) {
+        return db.sql("""
+                SELECT (SELECT COUNT(*) FROM matricula WHERE estudiante_id = :e)
+                     + (SELECT COUNT(*) FROM lista_espera WHERE estudiante_id = :e)
+                     + (SELECT COUNT(*) FROM historial WHERE estudiante_id = :e)
+                     + (SELECT COUNT(*) FROM aprobado WHERE estudiante_id = :e)""")
+                .param("e", id).query(Integer.class).single() > 0;
+    }
+
+    /** Borra al alumno con su cuenta y sus enlaces. Solo para alumnos sin historia. */
+    public void eliminar(long id) {
+        db.sql("DELETE FROM recuperacion WHERE estudiante_id = ?").param(id).update();
+        db.sql("DELETE FROM cuenta WHERE estudiante_id = ?").param(id).update();
+        db.sql("DELETE FROM estudiante WHERE id = ?").param(id).update();
+    }
+
+    public void cambiarActivo(long id, boolean activo) {
+        db.sql("UPDATE estudiante SET activo = ? WHERE id = ?").params(activo, id).update();
+    }
+
+    /** Leerlo con el estudiante bloqueado evita carreras con su desactivación. */
+    public boolean activo(long id) {
+        return db.sql("SELECT COUNT(*) FROM estudiante WHERE id = ? AND activo").param(id).query(Integer.class).single() > 0;
     }
 
     /**

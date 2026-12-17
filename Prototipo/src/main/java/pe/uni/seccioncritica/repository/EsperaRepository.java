@@ -92,6 +92,10 @@ public class EsperaRepository {
                 .param(estudianteId).query(EsperaActiva.class).list();
     }
 
+    public int delEstudiante(long estudianteId) {
+        return db.sql("SELECT COUNT(*) FROM lista_espera WHERE estudiante_id = ?").param(estudianteId).query(Integer.class).single();
+    }
+
     public int cantidad(long seccionId) {
         return db.sql("SELECT COUNT(*) FROM lista_espera WHERE seccion_id = ?").param(seccionId).query(Integer.class).single();
     }

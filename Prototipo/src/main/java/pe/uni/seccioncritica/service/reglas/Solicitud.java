@@ -22,6 +22,11 @@ public record Solicitud(ContextoEstudiante contexto, Curso curso, Seccion seccio
         /** La lista de espera le entrega la vacante: ya es su turno. */
         DESDE_ESPERA,
         /** Quiere entrar a la fila: el cupo no se exige, el resto de reglas sí. */
-        UNIRSE_A_ESPERA
+        UNIRSE_A_ESPERA,
+        /**
+         * Matrícula excepcional hecha por la coordinación: vale aunque la matrícula esté cerrada; cupo, lista de
+         * espera, prerrequisito, créditos y cruces se exigen igual que a un pedido directo.
+         */
+        POR_COORDINACION
     }
 }

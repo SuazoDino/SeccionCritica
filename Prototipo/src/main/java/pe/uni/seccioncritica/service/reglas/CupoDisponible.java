@@ -14,7 +14,7 @@ class CupoDisponible implements ReglaMatricula {
         if (s.origen() == Solicitud.Origen.UNIRSE_A_ESPERA) return Optional.empty();
         if (s.seccion().agotada())
             return Optional.of(new Impedimento(EstadoSeccion.LLENA, null, new CupoNoDisponibleException()));
-        if (s.origen() == Solicitud.Origen.DIRECTA && s.enEspera() > 0)
+        if ((s.origen() == Solicitud.Origen.DIRECTA || s.origen() == Solicitud.Origen.POR_COORDINACION) && s.enEspera() > 0)
             return Optional.of(new Impedimento(EstadoSeccion.LLENA, null, new CupoNoDisponibleException(
                     "Las vacantes de esta sección están reservadas para su lista de espera. Únete a la fila.")));
         return Optional.empty();

@@ -22,6 +22,7 @@ import pe.uni.seccioncritica.seguridad.UsuarioSesion;
 import java.time.ZonedDateTime;
 import pe.uni.seccioncritica.model.Movimiento;
 import pe.uni.seccioncritica.service.ConstanciaService;
+import pe.uni.seccioncritica.service.HorarioIcs;
 import pe.uni.seccioncritica.service.InicioService;
 import pe.uni.seccioncritica.service.MatriculaService;
 
@@ -32,11 +33,14 @@ public class MatriculaController {
     private final MatriculaService service;
     private final ConstanciaService constancias;
     private final InicioService inicios;
+    private final HorarioIcs horarioIcs;
 
-    public MatriculaController(MatriculaService service, ConstanciaService constancias, InicioService inicios) {
+    public MatriculaController(MatriculaService service, ConstanciaService constancias, InicioService inicios,
+                               HorarioIcs horarioIcs) {
         this.service = service;
         this.constancias = constancias;
         this.inicios = inicios;
+        this.horarioIcs = horarioIcs;
     }
 
     @GetMapping("/")
@@ -57,7 +61,42 @@ public class MatriculaController {
         long estudiante = usuario.estudianteId();
         cargarPanel(estudiante, model, "oferta");
         model.addAttribute("cursos", service.oferta(estudiante));
+        model.addAttribute("noHabilitados", service.noHabilitados(estudiante));
         return "panel";
+    }
+
+    @GetMapping("/avance")
+    public String avance(@AuthenticationPrincipal UsuarioSesion usuario, Model model) {
+        long estudiante = usuario.estudianteId();
+        cargarPanel(estudiante, model, "avance");
+        model.addAttribute("avance", service.avance(estudiante));
+        return "panel";
+    }
+
+    /** Horario en iCalendar para el calendario del celular, Google Calendar u Outlook. */
+    @GetMapping("/horario.ics")
+    public Object horarioIcs(@AuthenticationPrincipal UsuarioSesion usuario, RedirectAttributes flash) {
+        try {
+            var ics = horarioIcs.generar(usuario.estudianteId(), ZonedDateTime.now(Movimiento.ZONA));
+            return ResponseEntity.ok()
+                    .contentType(new MediaType("text", "calendar", java.nio.charset.StandardCharsets.UTF_8))
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            ContentDisposition.attachment().filename("horario-" + usuario.getUsername() + ".ics").build().toString())
+                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                    .body(ics);
+        } catch (DatosInvalidosException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/matriculas";
+        }
+    }
+
+    @PostMapping("/cambiar")
+    public String cambiarSeccion(@AuthenticationPrincipal UsuarioSesion usuario, @RequestParam long desde,
+                                 @RequestParam long hacia, RedirectAttributes flash) {
+        long estudiante = usuario.estudianteId();
+        ejecutar(() -> service.cambiarSeccion(estudiante, desde, hacia), "cambiar de sección", estudiante, hacia,
+                "Cambio de sección confirmado. Tu nueva vacante está reservada.", flash);
+        return "redirect:/oferta";
     }
 
     @GetMapping("/matriculas")

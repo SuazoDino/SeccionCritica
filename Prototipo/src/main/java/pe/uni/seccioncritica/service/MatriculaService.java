@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
 import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
+import pe.uni.seccioncritica.model.Avance;
 import pe.uni.seccioncritica.model.Curso;
+import pe.uni.seccioncritica.model.CursoNoHabilitado;
 import pe.uni.seccioncritica.model.CursoOferta;
 import pe.uni.seccioncritica.model.Estudiante;
 import pe.uni.seccioncritica.model.EstadoSeccion;
@@ -88,9 +90,14 @@ public class MatriculaService {
                         .toList())).toList();
     }
 
-    /** Estado de la sección para el estudiante. Si ya espera en ella, eso prima sobre "llena" o "excede". */
+    /**
+     * Estado de la sección para el estudiante. Si ya espera en ella, eso prima sobre "llena" o "excede". Si está
+     * matriculado en otra sección del curso, se evalúa si podría cambiarse a esta.
+     */
     private SeccionOferta evaluar(Solicitud solicitud, Integer posicion) {
         var impedimento = reglas.paraLaOferta(solicitud);
+        if (impedimento.isPresent() && impedimento.get().estado() == EstadoSeccion.OTRA_SECCION)
+            return evaluarCambio(solicitud, impedimento.get().motivo());
         boolean yaEnElCurso = impedimento.map(i -> i.estado() == EstadoSeccion.MATRICULADO
                 || i.estado() == EstadoSeccion.OTRA_SECCION || i.estado() == EstadoSeccion.YA_APROBADO).orElse(false);
         EstadoSeccion estado;
@@ -104,6 +111,33 @@ public class MatriculaService {
             estado = EstadoSeccion.DISPONIBLE;
         }
         return new SeccionOferta(solicitud.seccion(), solicitud.sesiones(), solicitud.enEspera(), posicion, estado, motivo);
+    }
+
+    /** Las mismas reglas del cambio de sección ({@code MatriculaCommandService#cambiarSeccion}), para la oferta. */
+    private SeccionOferta evaluarCambio(Solicitud solicitud, String yaEsta) {
+        var cambio = new Solicitud(solicitud.contexto().sinCurso(solicitud.curso().id()), solicitud.curso(),
+                solicitud.seccion(), solicitud.sesiones(), solicitud.enEspera(), Solicitud.Origen.DIRECTA);
+        var impedimento = reglas.paraLaOferta(cambio);
+        if (impedimento.isEmpty())
+            return new SeccionOferta(solicitud.seccion(), solicitud.sesiones(), solicitud.enEspera(), null,
+                    EstadoSeccion.CAMBIO_POSIBLE, null);
+        var motivo = impedimento.get().estado() == EstadoSeccion.LLENA
+                ? yaEsta + " Esta no tiene vacantes libres para cambiarte."
+                : yaEsta + " No puedes cambiarte: " + impedimento.get().motivo();
+        return new SeccionOferta(solicitud.seccion(), solicitud.sesiones(), solicitud.enEspera(), null,
+                EstadoSeccion.OTRA_SECCION, motivo);
+    }
+
+    /** Cursos de la oferta que el estudiante aún no puede llevar, con el motivo: así sabe por qué no aparecen. */
+    public List<CursoNoHabilitado> noHabilitados(long estudianteId) { return cursos.noHabilitadosPara(estudianteId, true); }
+
+    @Transactional(readOnly = true)
+    public Avance avance(long estudianteId) {
+        var inscripciones = matriculas.inscripciones(estudianteId);
+        var enCurso = inscripciones.stream().map(Inscripcion::cursoId).toList();
+        var porLlevar = cursos.habilitadosPara(estudianteId).stream().filter(c -> !enCurso.contains(c.id())).toList();
+        return new Avance(cursos.aprobadosPor(estudianteId), inscripciones, porLlevar,
+                cursos.noHabilitadosPara(estudianteId, false));
     }
 
     public List<Inscripcion> inscripciones(long estudianteId) { return matriculas.inscripciones(estudianteId); }
@@ -139,6 +173,44 @@ public class MatriculaService {
         }
         log.info("evento=retiro_confirmado estudianteId={} seccionId={} asignadosDesdeEspera={}",
                 estudianteId, seccionId, asignados);
+    }
+
+    /**
+     * Matrícula excepcional desde la ficha del alumno: pasa por la verificación académica y por las mismas
+     * reglas y bloqueos que la del estudiante; solo no exige que la matrícula esté abierta.
+     */
+    public void matricularPorCoordinacion(long estudianteId, long seccionId) {
+        requerirId("el estudiante", estudianteId);
+        requerirId("la sección", seccionId);
+        verificacion.verificar(estudianteId);
+        comandos.matricularPorCoordinacion(estudianteId, seccionId);
+        log.info("evento=matricula_por_coordinacion estudianteId={} seccionId={}", estudianteId, seccionId);
+    }
+
+    public void retirarPorCoordinacion(long estudianteId, long seccionId) {
+        requerirId("el estudiante", estudianteId);
+        requerirId("la sección", seccionId);
+        var asignados = comandos.retirarPorCoordinacion(estudianteId, seccionId);
+        log.info("evento=retiro_por_coordinacion estudianteId={} seccionId={} asignadosDesdeEspera={}",
+                estudianteId, seccionId, asignados);
+    }
+
+    /** Cambio de sección atómico: o queda en la nueva sección, o conserva la que tenía. */
+    public void cambiarSeccion(long estudianteId, long desde, long hacia) {
+        requerirId("el estudiante", estudianteId);
+        requerirId("la sección", desde);
+        requerirId("la sección", hacia);
+        List<Long> asignados;
+        try {
+            verificacion.verificar(estudianteId);
+            asignados = comandos.cambiarSeccion(estudianteId, desde, hacia);
+        } catch (MatriculaRechazadaException e) {
+            log.warn("evento=cambio_rechazado estudianteId={} desde={} hacia={} regla={} motivo={}",
+                    estudianteId, desde, hacia, e.getClass().getSimpleName(), e.getMessage());
+            throw e;
+        }
+        log.info("evento=cambio_confirmado estudianteId={} desde={} hacia={} asignadosDesdeEspera={}",
+                estudianteId, desde, hacia, asignados);
     }
 
     /** La verificación académica externa se hace al entrar a la fila: la asignación posterior es automática. */

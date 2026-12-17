@@ -4,6 +4,14 @@
     --fondo: #f6f7f2;
     --linea: #dce2d8;
     --suave: #e9eee4;
+    /* Colores con significado: rojo = salir o deshacer, ámbar = atención, azul = información. */
+    --rojo: #b42318;
+    --rojo-suave: #fef3f2;
+    --rojo-borde: #f4c7c1;
+    --ambar: #a15c07;
+    --ambar-suave: #fffaeb;
+    --azul: #175cd3;
+    --azul-suave: #eff6ff;
 }
 
 * {
@@ -57,7 +65,7 @@ header {
 .badge {
     padding: 8px 12px;
     background: var(--suave);
-    border-radius: 20px;
+    border-radius: 8px;
     font-size: 12px;
 }
 
@@ -141,7 +149,7 @@ nav {
 
 nav a {
     padding: 14px;
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 14px;
     display: flex;
     justify-content: space-between;
@@ -154,7 +162,7 @@ nav a.activo {
 
 .carga {
     background: #e9eee1;
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 20px;
 }
 
@@ -196,8 +204,9 @@ progress {
 }
 
 .contenido h1 {
-    font-size: clamp(32px, 3.4vw, 46px);
-    letter-spacing: -1.8px;
+    font-size: clamp(26px, 2.4vw, 32px);
+    letter-spacing: -.5px;
+    margin: 8px 0 6px;
 }
 
 .contenido .intro {
@@ -231,7 +240,7 @@ progress {
 .curso {
     background: white;
     border: 1px solid var(--linea);
-    border-radius: 15px;
+    border-radius: 8px;
     padding: 24px;
 }
 
@@ -252,7 +261,7 @@ progress {
     background: #edf3df;
     color: #3c631c;
     font-size: 11px;
-    border-radius: 20px;
+    border-radius: 8px;
     padding: 6px 10px;
 }
 
@@ -288,7 +297,7 @@ button,
     color: white;
     font: 600 13px 'DM Sans', system-ui, sans-serif;
     padding: 13px 20px;
-    border-radius: 8px;
+    border-radius: 6px;
     cursor: pointer;
 }
 
@@ -320,7 +329,7 @@ button:disabled {
 
 .alerta {
     padding: 16px 20px;
-    border-radius: 9px;
+    border-radius: 6px;
     margin: 24px 0;
     font-size: 14px;
 }
@@ -331,15 +340,20 @@ button:disabled {
 }
 
 .error {
-    background: #f8e7e1;
-    color: #893c2a;
+    background: var(--rojo-suave);
+    color: var(--rojo);
+    border-left: 3px solid var(--rojo);
+}
+
+.alerta.exito {
+    border-left: 3px solid #3c7a2a;
 }
 
 .vacio {
     text-align: center;
     padding: 60px 25px;
     border: 1px dashed #bccabd;
-    border-radius: 14px;
+    border-radius: 8px;
     margin-top: 20px;
 }
 
@@ -356,7 +370,7 @@ button:disabled {
     padding: 24px;
     background: white;
     border: 1px solid var(--linea);
-    border-radius: 14px;
+    border-radius: 8px;
     margin-top: 18px;
 }
 
@@ -476,20 +490,31 @@ button:disabled {
 }
 
 /* Acceso: login, recuperar y restablecer contraseña */
+/* Pantallas de acceso: la foto del campus ocupa toda la pantalla, con un velo verde claro,
+   y el formulario va en un panel blanco que flota a la derecha. */
 .acceso {
     min-height: 100vh;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    background:
+        linear-gradient(90deg, #0f4a3ee0 0%, #1f6f5c99 35%, #2a7f6a4d 65%, #0f4a3e66 100%),
+        linear-gradient(0deg, #6fb59a33, #6fb59a33),
+        url("img/matricula-login.webp") center 35% / cover no-repeat fixed,
+        var(--verde);
 }
 
 .acceso-marca {
-    background: var(--verde);
     color: #fff;
+    text-shadow: 0 1px 12px #0a2a2280;
     padding: 48px 7%;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     gap: 40px;
+}
+
+/* El mensaje queda centrado en el alto disponible, debajo del logo. */
+.acceso-marca > div {
+    margin-block: auto;
 }
 
 .acceso-marca .marca span {
@@ -517,14 +542,27 @@ button:disabled {
 }
 
 .acceso-panel {
-    display: grid;
-    place-items: center;
-    padding: 48px 6%;
+    align-self: center;
+    width: min(540px, calc(100vw - 48px));
+    margin: 32px clamp(24px, 6vw, 96px) 32px 0;
+    padding: 56px 56px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 20px 60px #0a2a2238;
+    animation: entrar-panel .6s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@keyframes entrar-panel {
+    from { opacity: 0; transform: translateX(40px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .acceso-panel { animation: none; }
 }
 
 .acceso-tarjeta {
     width: 100%;
-    max-width: 440px;
 }
 
 .acceso-tarjeta h2 {
@@ -576,7 +614,7 @@ button:disabled {
     color: var(--tinta);
     background: #fff;
     border: 1px solid #c5cfc6;
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 13px 14px;
 }
 
@@ -683,27 +721,54 @@ header .salir button {
     padding: 10px 16px;
 }
 
-@media (max-width:900px) {
+/* Tablet y celular: patrón habitual de login móvil. La foto queda de fondo, arriba solo el logo
+   y debajo el formulario en una tarjeta blanca centrada. El titular de marketing se omite. */
+@media (max-width:1100px) {
     .acceso {
-        grid-template-columns: 1fr;
-        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        justify-items: center;
+        align-content: center;
+        gap: 28px;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 32px 20px;
+        background:
+            linear-gradient(180deg, #0f4a3ed9 0%, #1f6f5c99 50%, #0f4a3ecc 100%),
+            linear-gradient(0deg, #6fb59a33, #6fb59a33),
+            url("img/matricula-login.webp") center 30% / cover no-repeat,
+            var(--verde);
     }
     .acceso-marca {
-        padding: 24px 20px;
-        gap: 20px;
+        padding: 0;
+        gap: 0;
+        align-items: center;
     }
-    .acceso-marca h1 {
-        font-size: 30px;
-        letter-spacing: -1px;
-        margin: 10px 0;
-    }
-    .acceso-marca p:not(.eyebrow),
-    .acceso-marca small {
+    .acceso-marca > div {
         display: none;
     }
     .acceso-panel {
-        padding: 32px 20px 48px;
-        place-items: start center;
+        align-self: start;
+        width: 100%;
+        max-width: 480px;
+        margin: 0;
+        padding: 36px 32px;
+    }
+}
+
+@media (max-width:560px) {
+    .acceso {
+        gap: 22px;
+        padding: 24px 14px;
+    }
+    .acceso-marca .marca .logo {
+        height: 48px;
+    }
+    .acceso-panel {
+        padding: 28px 20px;
+    }
+    .acceso-tarjeta h2 {
+        font-size: 26px;
     }
 }
 
@@ -760,3 +825,31 @@ header .salir button {
     font-weight: 700;
 }
 
+
+/* Acciones de salida o que deshacen algo (cerrar sesión, retirarse, salir de la fila). */
+.secundario.peligro,
+button.enlace.peligro {
+    color: var(--rojo);
+    border-color: var(--rojo-borde);
+}
+
+.secundario.peligro:hover {
+    background: var(--rojo-suave);
+    border-color: var(--rojo);
+}
+
+button.enlace.peligro:hover {
+    background: none;
+    text-decoration: underline;
+}
+
+.meta {
+    margin: 0;
+    font-size: 13px;
+    color: #63746b;
+}
+
+.texto-aviso,
+.texto-aviso strong {
+    color: var(--ambar) !important;
+}

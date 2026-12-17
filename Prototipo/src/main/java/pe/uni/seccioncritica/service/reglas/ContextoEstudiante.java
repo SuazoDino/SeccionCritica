@@ -21,4 +21,17 @@ public record ContextoEstudiante(Estudiante estudiante, Set<Long> aprobados,
         agenda = List.copyOf(agenda);
     }
     public int creditosLibres() { return estudiante.maxCreditos() - creditos; }
+
+    /**
+     * La situación como si el estudiante no estuviera en el curso: sin su matrícula, sus créditos ni sus clases.
+     * Sirve para evaluar un cambio de sección con las mismas reglas que una matrícula nueva.
+     */
+    public ContextoEstudiante sinCurso(long cursoId) {
+        var inscripcion = inscripcionPorCurso.get(cursoId);
+        if (inscripcion == null) return this;
+        var resto = new java.util.HashMap<>(inscripcionPorCurso);
+        resto.remove(cursoId);
+        return new ContextoEstudiante(estudiante, aprobados, resto, creditos - inscripcion.creditos(),
+                agenda.stream().filter(e -> e.cursoId() != cursoId).toList());
+    }
 }

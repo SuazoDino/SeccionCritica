@@ -20,6 +20,7 @@ public record Movimiento(OffsetDateTime fecha, String accion, String detalle, St
             case Accion.SALIDA_ESPERA -> "Salida de lista de espera";
             case Accion.ASIGNADA -> "Vacante asignada desde la lista de espera";
             case Accion.DESCARTADA -> "Retirado de la lista de espera";
+            case Accion.CAMBIO -> "Cambio de sección";
             default -> accion;
         };
     }
@@ -32,6 +33,7 @@ public record Movimiento(OffsetDateTime fecha, String accion, String detalle, St
         public static final String SALIDA_ESPERA = "SALIDA_ESPERA";
         public static final String ASIGNADA = "ASIGNADA";
         public static final String DESCARTADA = "DESCARTADA";
+        public static final String CAMBIO = "CAMBIO";
 
         private Accion() { }
     }

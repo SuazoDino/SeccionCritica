@@ -20,6 +20,11 @@ public interface BloqueHorario {
     /** Solo el rango de horas: "08:00–10:00". */
     default String horas() { return hora(inicio()) + "–" + hora(fin()); }
 
+    /** Hora de inicio en formato HH:MM, para rellenar un campo de hora. */
+    default String inicioTexto() { return hora(inicio()); }
+
+    default String finTexto() { return hora(fin()); }
+
     static String formatear(int dia, int inicio, int fin) {
         return DIAS.get(dia) + " · " + hora(inicio) + "–" + hora(fin);
     }

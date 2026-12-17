@@ -1,13 +1,20 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragmentos :: head('Revisa la solicitud', false)}"></head>
+<head th:replace="~{fragmentos :: head('Revisa la solicitud', true)}"></head>
 <body>
 <header th:replace="~{fragmentos :: marca}"></header>
-<main class="contenido">
-    <p class="eyebrow">SECCIÓN CRÍTICA</p>
-    <h1>No pudimos completar la solicitud.</h1>
-    <p th:text="${mensaje ?: 'Vuelve al inicio e intenta nuevamente.'}">Vuelve al inicio e intenta nuevamente.</p>
-    <a class="boton" th:href="@{/}">Volver al inicio</a>
+<main class="pagina-error" th:with="codigo=${estado ?: status}">
+    <div class="error-tarjeta">
+        <p class="error-codigo" th:if="${codigo}" th:text="${codigo}">404</p>
+        <h1 th:text="${codigo == 403} ? 'No tienes acceso a esta página.'
+                   : (${codigo == 404} ? 'No encontramos lo que buscas.'
+                   : (${codigo == 503} ? 'El servicio está ocupado.' : 'No pudimos completar la solicitud.'))">No pudimos completar la solicitud.</h1>
+        <p th:text="${mensaje ?: (codigo == 403 ? 'Tu cuenta no tiene permiso para ver esta sección del portal.' : 'Vuelve al inicio e intenta nuevamente.')}">Vuelve al inicio e intenta nuevamente.</p>
+        <div class="error-acciones">
+            <a class="boton" th:href="@{/}">Volver al inicio</a>
+            <button type="button" class="secundario" data-regresar hidden>← Regresar</button>
+        </div>
+    </div>
 </main>
 </body>
 </html>

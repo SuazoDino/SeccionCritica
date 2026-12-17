@@ -12,6 +12,15 @@ public record CursoOferta(Curso curso, List<SeccionOferta> secciones) {
 
     public boolean matriculado() { return seccionMatriculada() != null; }
 
+    /** Id de la sección en la que está matriculado, o {@code null}: el origen de un cambio de sección. */
+    public Long seccionMatriculadaId() {
+        return secciones.stream().filter(s -> s.estado() == EstadoSeccion.MATRICULADO)
+                .map(s -> s.seccion().id()).findFirst().orElse(null);
+    }
+
+    /** Está matriculado y hay otra sección del curso a la que puede cambiarse ahora. */
+    public boolean cambioPosible() { return secciones.stream().anyMatch(s -> s.estado() == EstadoSeccion.CAMBIO_POSIBLE); }
+
     public boolean disponible() { return secciones.stream().anyMatch(s -> s.estado() == EstadoSeccion.DISPONIBLE); }
 
     public boolean enEspera() { return secciones.stream().anyMatch(SeccionOferta::esperando); }

@@ -9,8 +9,10 @@ public enum EstadoSeccion {
     DISPONIBLE("Disponible"),
     /** Es la sección en la que está matriculado. */
     MATRICULADO("Tu sección"),
-    /** Está matriculado en otra sección del mismo curso. */
+    /** Está matriculado en otra sección del mismo curso y no podría cambiarse a esta (el motivo lo explica). */
     OTRA_SECCION("Ya matriculado"),
+    /** Está matriculado en otra sección del mismo curso y puede cambiarse a esta sin perder su vacante. */
+    CAMBIO_POSIBLE("Puedes cambiarte"),
     /** Ya aprobó el curso (la oferta normalmente lo oculta). */
     YA_APROBADO("Curso aprobado"),
     /** Le falta aprobar el prerrequisito (la oferta normalmente lo oculta). */

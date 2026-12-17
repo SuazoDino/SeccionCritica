@@ -7,28 +7,23 @@ import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
 import pe.uni.seccioncritica.model.EstadoSeccion;
 
 /**
- * Solo se pide matrícula o lista de espera dentro de las fechas del calendario académico. La asignación desde
- * la lista de espera sí ocurre después del cierre: el estudiante pidió a tiempo.
+ * Solo se pide matrícula o lista de espera mientras la matrícula está abierta. Dos excepciones: la asignación
+ * desde la lista de espera (el estudiante pidió a tiempo) y la matrícula excepcional que hace la coordinación.
  */
 class DentroDelPlazo implements ReglaMatricula {
-    private final LocalDate inicio;
-    private final LocalDate fin;
+    private final PlazoMatricula plazo;
     private final Clock reloj;
 
-    DentroDelPlazo(LocalDate inicio, LocalDate fin, Clock reloj) {
-        this.inicio = inicio;
-        this.fin = fin;
+    DentroDelPlazo(PlazoMatricula plazo, Clock reloj) {
+        this.plazo = plazo;
         this.reloj = reloj;
     }
 
     @Override
     public Optional<Impedimento> evaluar(Solicitud s) {
-        var hoy = LocalDate.now(reloj);
-        if (s.origen() == Solicitud.Origen.DESDE_ESPERA || (!hoy.isBefore(inicio) && !hoy.isAfter(fin)))
+        if (s.origen() == Solicitud.Origen.DESDE_ESPERA || s.origen() == Solicitud.Origen.POR_COORDINACION)
             return Optional.empty();
-        var mensaje = hoy.isBefore(inicio)
-                ? "La matrícula aún no empieza: abre el " + inicio + "."
-                : "La matrícula cerró el " + fin + ".";
-        return Optional.of(new Impedimento(EstadoSeccion.FUERA_DE_PLAZO, mensaje, new MatriculaRechazadaException(mensaje)));
+        return plazo.motivoCierre(LocalDate.now(reloj)).map(mensaje ->
+                new Impedimento(EstadoSeccion.FUERA_DE_PLAZO, mensaje, new MatriculaRechazadaException(mensaje)));
     }
 }

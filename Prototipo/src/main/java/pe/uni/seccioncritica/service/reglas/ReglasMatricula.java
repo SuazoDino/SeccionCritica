@@ -1,13 +1,11 @@
 package pe.uni.seccioncritica.service.reglas;
 
 import java.time.Clock;
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,13 +17,11 @@ public class ReglasMatricula {
     private final List<ReglaMatricula> reglas;
 
     @Autowired
-    public ReglasMatricula(@Value("${seccioncritica.calendario.aplicar-plazo:false}") boolean aplicarPlazo,
-                           @Value("${seccioncritica.calendario.matricula-inicio}") LocalDate inicio,
-                           @Value("${seccioncritica.calendario.matricula-fin}") LocalDate fin) {
-        this(aplicarPlazo ? new DentroDelPlazo(inicio, fin, Clock.system(ZoneId.of("America/Lima"))) : null);
+    public ReglasMatricula(PlazoMatricula plazo) {
+        this(new DentroDelPlazo(plazo, Clock.system(ZoneId.of("America/Lima"))));
     }
 
-    /** @param plazo regla de fechas, o {@code null} si el calendario es solo informativo */
+    /** @param plazo regla de apertura de la matrícula, o {@code null} para evaluar solo las demás reglas */
     ReglasMatricula(ReglaMatricula plazo) {
         var lista = new ArrayList<ReglaMatricula>();
         if (plazo != null) lista.add(plazo);

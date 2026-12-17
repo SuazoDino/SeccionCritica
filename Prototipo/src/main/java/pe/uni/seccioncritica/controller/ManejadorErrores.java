@@ -66,6 +66,7 @@ public class ManejadorErrores {
     private static ModelAndView pagina(HttpStatusCode estado, String mensaje) {
         var vista = new ModelAndView("error", estado);
         vista.addObject("mensaje", mensaje);
+        vista.addObject("estado", estado.value());
         return vista;
     }
 }

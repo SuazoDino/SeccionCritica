@@ -19,9 +19,12 @@ public class CuentaRepository {
             JOIN estudiante e ON e.id = c.estudiante_id
             """;
 
-    /** El código no distingue mayúsculas: 20230001a y 20230001A son la misma cuenta. */
+    /**
+     * El código no distingue mayúsculas: 20230001a y 20230001A son la misma cuenta. Un alumno desactivado
+     * no aparece: no puede iniciar sesión ni pedir un enlace.
+     */
     public Optional<Cuenta> buscarPorCodigo(String codigo) {
-        return db.sql(SELECCION + "WHERE UPPER(e.codigo) = UPPER(?)").param(codigo).query(Cuenta.class).optional();
+        return db.sql(SELECCION + "WHERE UPPER(e.codigo) = UPPER(?) AND e.activo").param(codigo).query(Cuenta.class).optional();
     }
 
     public Optional<Cuenta> buscar(long estudianteId) {
@@ -82,6 +85,22 @@ public class CuentaRepository {
         if (consumidos == 0) return Optional.empty();
         return db.sql("SELECT estudiante_id FROM recuperacion WHERE token_hash = ?")
                 .param(tokenHash).query(Long.class).optional();
+    }
+
+    /** Levanta el bloqueo por intentos fallidos. */
+    public void desbloquear(long estudianteId) {
+        db.sql("UPDATE cuenta SET intentos_fallidos = 0, bloqueada_hasta = NULL WHERE estudiante_id = ?")
+                .param(estudianteId).update();
+    }
+
+    public void cambiarCorreo(long estudianteId, String correo) {
+        db.sql("UPDATE cuenta SET correo = ? WHERE estudiante_id = ?").params(correo, estudianteId).update();
+    }
+
+    /** Otra cuenta ya usa ese correo. */
+    public boolean existeCorreo(String correo, long excepto) {
+        return db.sql("SELECT COUNT(*) FROM cuenta WHERE LOWER(correo) = LOWER(?) AND estudiante_id <> ?")
+                .params(correo, excepto).query(Integer.class).single() > 0;
     }
 
     public boolean existeCorreo(String correo) {

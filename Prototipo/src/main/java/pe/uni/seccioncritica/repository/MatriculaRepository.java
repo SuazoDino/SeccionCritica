@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import pe.uni.seccioncritica.model.Estudiante;
+import pe.uni.seccioncritica.model.FilaListado;
 import pe.uni.seccioncritica.model.EventoAgenda;
 import pe.uni.seccioncritica.model.Inscripcion;
 
@@ -69,6 +70,41 @@ public class MatriculaRepository {
                 SELECT e.* FROM matricula m JOIN estudiante e ON e.id = m.estudiante_id
                 WHERE m.seccion_id = ? ORDER BY e.nombre""")
                 .param(seccionId).query(Estudiante.class).list();
+    }
+
+    private static final String LISTADO = """
+            SELECT c.codigo AS codigo_curso, c.nombre AS curso, s.nombre AS seccion, e.codigo, e.nombre, cu.correo
+            FROM %s x
+            JOIN estudiante e ON e.id = x.estudiante_id
+            JOIN seccion s ON s.id = x.seccion_id
+            JOIN curso c ON c.id = s.curso_id
+            LEFT JOIN cuenta cu ON cu.estudiante_id = e.id
+            %s
+            ORDER BY c.codigo, s.nombre, %s""";
+
+    /** Matriculados de una sección (o de todas si es nula), por curso, sección y nombre. */
+    public List<FilaListado> listadoMatriculados(Long seccionId) {
+        return listado("matricula", "e.nombre", seccionId);
+    }
+
+    /** Lista de espera de una sección (o de todas si es nula), en orden de llegada. */
+    public List<FilaListado> listadoEspera(Long seccionId) {
+        return listado("lista_espera", "x.id", seccionId);
+    }
+
+    private List<FilaListado> listado(String tabla, String orden, Long seccionId) {
+        var sql = LISTADO.formatted(tabla, seccionId == null ? "" : "WHERE s.id = :s", orden);
+        var consulta = db.sql(sql);
+        if (seccionId != null) consulta = consulta.param("s", seccionId);
+        return consulta.query(FilaListado.class).list();
+    }
+
+    public int enSeccion(long seccionId) {
+        return db.sql("SELECT COUNT(*) FROM matricula WHERE seccion_id = ?").param(seccionId).query(Integer.class).single();
+    }
+
+    public int delEstudiante(long estudianteId) {
+        return db.sql("SELECT COUNT(*) FROM matricula WHERE estudiante_id = ?").param(estudianteId).query(Integer.class).single();
     }
 
     public int total() {

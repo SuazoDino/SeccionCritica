@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.model.Aviso;
@@ -85,14 +86,15 @@ public class InicioService {
         var avisos = new ArrayList<Aviso>();
         var hoy = ahora.toLocalDate();
         if (calendario.matriculaAbierta(hoy) && creditos == 0)
-            avisos.add(new Aviso("alerta", "Aún no te has matriculado",
-                    "La matrícula del período " + calendario.periodo() + " cierra el " + cierreMatricula(hoy) + ".",
+            avisos.add(new Aviso("alerta", "Aún no te has matriculado", "La matrícula del período " + calendario.periodo()
+                    + cierreMatricula(hoy).map(c -> " cierra el " + c + ".").orElse(" está abierta."),
                     "/oferta", "Ir a matrícula"));
         avisos.addAll(avisosDeLaFila(historial, ahora));
         avisos.addAll(avisosDeEspera(estudianteId));
         if (calendario.matriculaAbierta(hoy) && creditos > 0 && libres > 0)
             avisos.add(new Aviso("info", "Te quedan " + libres + " créditos",
-                    "Puedes sumar más cursos hasta el cierre de matrícula, el " + cierreMatricula(hoy) + ".",
+                    cierreMatricula(hoy).map(c -> "Puedes sumar más cursos hasta el cierre de matrícula, el " + c + ".")
+                            .orElse("Puedes sumar más cursos mientras la matrícula siga abierta."),
                     "/oferta", "Ver cursos disponibles"));
         return avisos;
     }
@@ -124,11 +126,12 @@ public class InicioService {
                 .toList();
     }
 
-    /** "11 de diciembre (en 14 días)" */
-    private String cierreMatricula(LocalDate hoy) {
-        long dias = ChronoUnit.DAYS.between(hoy, calendario.matriculaFin());
-        return calendario.matriculaFin().format(FECHA_CORTA)
-                + (dias == 0 ? " (hoy)" : dias == 1 ? " (mañana)" : " (en " + dias + " días)");
+    /** "11 de diciembre (en 14 días)", o vacío si no hay una fecha de cierre por delante. */
+    private Optional<String> cierreMatricula(LocalDate hoy) {
+        return calendario.cierre(hoy).map(fin -> {
+            long dias = ChronoUnit.DAYS.between(hoy, fin);
+            return fin.format(FECHA_CORTA) + (dias == 0 ? " (hoy)" : dias == 1 ? " (mañana)" : " (en " + dias + " días)");
+        });
     }
 
     private static String capitalizar(String texto) {

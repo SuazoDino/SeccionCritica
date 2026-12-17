@@ -23,7 +23,7 @@ public class SeccionRepository {
 
     public List<Seccion> deCursos(Collection<Long> cursoIds) {
         if (cursoIds.isEmpty()) return List.of();
-        return db.sql("SELECT * FROM seccion WHERE curso_id IN (:ids) ORDER BY nombre")
+        return db.sql("SELECT * FROM seccion WHERE curso_id IN (:ids) AND activo ORDER BY nombre")
                 .param("ids", cursoIds).query(Seccion.class).list();
     }
 
@@ -54,7 +54,8 @@ public class SeccionRepository {
         return db.sql("""
                 SELECT s.id AS seccion_id, c.codigo, c.nombre AS curso, s.nombre AS seccion,
                        s.cupo_maximo, s.cupo_disponible,
-                       (SELECT COUNT(*) FROM lista_espera e WHERE e.seccion_id = s.id) AS en_espera
+                       (SELECT COUNT(*) FROM lista_espera e WHERE e.seccion_id = s.id) AS en_espera,
+                       CASE WHEN s.activo AND c.activo THEN TRUE ELSE FALSE END AS activa
                 FROM seccion s JOIN curso c ON c.id = s.curso_id
                 ORDER BY c.codigo, s.nombre""")
                 .query(OcupacionSeccion.class).list();
@@ -71,6 +72,62 @@ public class SeccionRepository {
         long id = db.sql("SELECT nextval('seq_sesion')").query(Long.class).single();
         db.sql("INSERT INTO sesion (id, seccion_id, tipo, dia, inicio, fin) VALUES (?, ?, ?, ?, ?, ?)")
                 .params(id, seccionId, tipo.name(), dia, inicio, fin).update();
+    }
+
+    /** La sección y su curso están activos. Leerlo con la sección bloqueada evita carreras con su desactivación. */
+    public boolean ofrecida(long id) {
+        return db.sql("""
+                SELECT COUNT(*) FROM seccion s JOIN curso c ON c.id = s.curso_id
+                WHERE s.id = ? AND s.activo AND c.activo""")
+                .param(id).query(Integer.class).single() > 0;
+    }
+
+    /** Bloquea todas las secciones del curso, en orden de id, hasta el fin de la transacción. */
+    public List<Seccion> bloquearDeCurso(long cursoId) {
+        return db.sql("SELECT * FROM seccion WHERE curso_id = ? ORDER BY id FOR UPDATE")
+                .param(cursoId).query(Seccion.class).list();
+    }
+
+    public boolean activa(long id) {
+        return db.sql("SELECT COUNT(*) FROM seccion WHERE id = ? AND activo").param(id).query(Integer.class).single() > 0;
+    }
+
+    public void cambiarActivo(long id, boolean activo) {
+        db.sql("UPDATE seccion SET activo = ? WHERE id = ?").params(activo, id).update();
+    }
+
+    /** Todas las secciones del curso, activas o no. */
+    public List<Long> idsDeCurso(long cursoId) {
+        return db.sql("SELECT id FROM seccion WHERE curso_id = ? ORDER BY id").param(cursoId).query(Long.class).list();
+    }
+
+    /** La sección tiene matriculados, lista de espera o movimientos en algún historial. */
+    public boolean tieneHistoria(long id) {
+        return db.sql("""
+                SELECT (SELECT COUNT(*) FROM matricula WHERE seccion_id = :s)
+                     + (SELECT COUNT(*) FROM lista_espera WHERE seccion_id = :s)
+                     + (SELECT COUNT(*) FROM historial WHERE seccion_id = :s)""")
+                .param("s", id).query(Integer.class).single() > 0;
+    }
+
+    /** Borra la sección y su horario. Solo para secciones sin historia (ver {@link #tieneHistoria}). */
+    public void eliminar(long id) {
+        borrarSesiones(id);
+        db.sql("DELETE FROM seccion WHERE id = ?").param(id).update();
+    }
+
+    public void renombrar(long id, String nombre) {
+        db.sql("UPDATE seccion SET nombre = ? WHERE id = ?").params(nombre, id).update();
+    }
+
+    public void borrarSesiones(long seccionId) {
+        db.sql("DELETE FROM sesion WHERE seccion_id = ?").param(seccionId).update();
+    }
+
+    /** Otra sección del mismo curso ya usa ese nombre. */
+    public boolean existeNombre(long cursoId, String nombre, long excepto) {
+        return db.sql("SELECT COUNT(*) FROM seccion WHERE curso_id = ? AND UPPER(nombre) = UPPER(?) AND id <> ?")
+                .params(cursoId, nombre, excepto).query(Integer.class).single() > 0;
     }
 
     public boolean existeNombre(long cursoId, String nombre) {

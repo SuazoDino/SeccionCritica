@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.ZonedDateTime;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,11 +33,15 @@ class InicioServiceTest {
 
     @BeforeEach
     void reiniciar() {
+        db.update("DELETE FROM calendario");
         db.update("DELETE FROM matricula");
         db.update("DELETE FROM lista_espera");
         db.update("DELETE FROM historial");
         db.update("UPDATE seccion SET cupo_disponible = cupo_maximo");
     }
+
+    @AfterEach
+    void limpiarCalendario() { db.update("DELETE FROM calendario"); }
 
     @Test
     void sinMatriculasAvisaQueFaltaMatricularse() {
@@ -78,6 +83,10 @@ class InicioServiceTest {
 
     @Test
     void fueraDelPeriodoDeMatriculaNoAvisaSobreCreditos() {
+        // Sin configuración guardada la demo deja la matrícula abierta; aquí rige el calendario.
+        db.update("""
+                INSERT INTO calendario (id, modo, matricula_inicio, matricula_fin, retiro_limite, clases_inicio)
+                VALUES (1, 'SEGUN_CALENDARIO', DATE '2026-11-16', DATE '2026-12-11', DATE '2026-12-18', DATE '2027-01-11')""");
         var enero = ZonedDateTime.of(2027, 1, 20, 9, 0, 0, 0, Movimiento.ZONA);
         var inicio = inicios.inicio(1, enero);
         assertEquals("Matrícula cerrada", inicio.estadoMatricula());

@@ -114,7 +114,7 @@ class FuncionesTest {
         mvc.perform(post("/espera").with(PaginasTest.sesion(3)).with(csrf()).param("seccion", "4"));
         mvc.perform(get("/admin").with(ADMIN))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Así va la matrícula.")))
+                .andExpect(content().string(containsString("Ocupación de cupos")))
                 .andExpect(content().string(containsString("Construcción de software")))
                 .andExpect(content().string(containsString("Llena")));
         mvc.perform(get("/admin/secciones/4").with(ADMIN))

@@ -21,6 +21,7 @@ import pe.uni.seccioncritica.exception.MatriculaRechazadaException;
 import pe.uni.seccioncritica.exception.PrerrequisitoNoCumplidoException;
 import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
 import pe.uni.seccioncritica.model.EstadoSeccion;
+import pe.uni.seccioncritica.model.Movimiento;
 
 /**
  * Reglas y carreras de matrícula. Se ejecutan con transacciones reales: las pruebas no envuelven
@@ -306,7 +307,7 @@ abstract class ReglasMatriculaTestBase {
             motivos.put(o.seccion().id(), o.motivo());
         }));
         assertEquals(EstadoSeccion.MATRICULADO, estados.get(1L));
-        assertEquals(EstadoSeccion.OTRA_SECCION, estados.get(6L));
+        assertEquals(EstadoSeccion.CAMBIO_POSIBLE, estados.get(6L), "Programación I B no cruza: puede cambiarse");
         assertEquals(EstadoSeccion.CRUCE, estados.get(3L));
         assertTrue(motivos.get(3L).contains("Programación I"));
         assertEquals(EstadoSeccion.EXCEDE_CREDITOS, estados.get(4L));
@@ -320,6 +321,131 @@ abstract class ReglasMatriculaTestBase {
         service.unirseEspera(2, 5);
         assertEquals(EstadoSeccion.EN_ESPERA, service.oferta(2).stream().flatMap(c -> c.secciones().stream())
                 .filter(o -> o.seccion().id() == 5).findFirst().orElseThrow().estado());
+    }
+
+    // ---------------------------------------------------------------- cambio de sección
+
+    @Test
+    void elCambioDeSeccionMueveLaVacanteEnUnSoloPaso() {
+        service.matricular(2, 1);                       // Luis: Programación I A
+        service.cambiarSeccion(2, 1, 6);                // → Programación I B
+        assertEquals(List.of(6L), db.queryForList("SELECT seccion_id FROM matricula WHERE estudiante_id = 2", Long.class));
+        assertEquals(3, cupos(1), "la vacante de A se liberó");
+        assertEquals(1, cupos(6), "B tiene una vacante menos");
+        assertEquals(4, service.creditos(2), "los créditos no cambian");
+        assertEquals(Movimiento.Accion.CAMBIO, acciones(2).get(0));
+        assertEquals("Desde la sección A", service.historial(2).get(0).detalle());
+        assertEquals("Cambio de sección", service.historial(2).get(0).etiqueta());
+    }
+
+    @Test
+    void unCambioRechazadoConservaLaSeccionActual() {
+        service.matricular(2, 1);
+        db.update("UPDATE seccion SET cupo_disponible = 0 WHERE id = 6");
+        var b = service.oferta(2).stream().flatMap(c -> c.secciones().stream())
+                .filter(o -> o.seccion().id() == 6).findFirst().orElseThrow();
+        assertEquals(EstadoSeccion.OTRA_SECCION, b.estado());
+        assertEquals("Ya estás en la sección A. Esta no tiene vacantes libres para cambiarte.", b.motivo());
+
+        assertThrows(CupoNoDisponibleException.class, () -> service.cambiarSeccion(2, 1, 6));
+        assertEquals(List.of(1L), db.queryForList("SELECT seccion_id FROM matricula WHERE estudiante_id = 2", Long.class));
+        assertEquals(2, cupos(1), "conserva su vacante en A");
+        assertEquals(0, cupos(6));
+        assertEquals(List.of(Movimiento.Accion.MATRICULA), acciones(2));
+    }
+
+    @Test
+    void elCambioValidaOrigenYDestino() {
+        service.matricular(2, 1);
+        assertEquals("Ya estás en esa sección.",
+                assertThrows(MatriculaRechazadaException.class, () -> service.cambiarSeccion(2, 1, 1)).getMessage());
+        assertEquals("Solo puedes cambiarte a otra sección del mismo curso.",
+                assertThrows(MatriculaRechazadaException.class, () -> service.cambiarSeccion(2, 1, 3)).getMessage());
+        assertEquals("Ya no estás matriculado en la sección B.",
+                assertThrows(MatriculaRechazadaException.class, () -> service.cambiarSeccion(2, 6, 1)).getMessage());
+        assertThrows(RecursoNoEncontradoException.class, () -> service.cambiarSeccion(2, 1, 999_999));
+        assertThrows(RecursoNoEncontradoException.class, () -> service.cambiarSeccion(2, 0, 6));
+        assertEquals(2, cupos(1));
+        assertEquals(2, cupos(6));
+    }
+
+    @Test
+    void elCambioEvaluaElCruceSinContarLaSeccionPropia() {
+        try {
+            // La práctica de Programación I B pasa al mismo horario que la de A (miércoles 10–12).
+            db.update("UPDATE sesion SET dia = 3, inicio = 600, fin = 720 WHERE id = 61");
+            service.matricular(2, 1);
+            var b = service.oferta(2).stream().flatMap(c -> c.secciones().stream())
+                    .filter(o -> o.seccion().id() == 6).findFirst().orElseThrow();
+            assertEquals(EstadoSeccion.CAMBIO_POSIBLE, b.estado(), "su propia práctica no cuenta como cruce");
+            service.cambiarSeccion(2, 1, 6);
+            assertEquals(List.of(6L), db.queryForList("SELECT seccion_id FROM matricula WHERE estudiante_id = 2", Long.class));
+
+            // Con otro curso sí cuenta: Bases de datos A tiene práctica martes 10–12.
+            service.cambiarSeccion(2, 6, 1);
+            service.matricular(2, 5);
+            db.update("UPDATE sesion SET dia = 2, inicio = 600, fin = 720 WHERE id = 61");
+            assertThrows(CruceDeHorarioException.class, () -> service.cambiarSeccion(2, 1, 6));
+            assertEquals(List.of(1L, 5L), db.queryForList(
+                    "SELECT seccion_id FROM matricula WHERE estudiante_id = 2 ORDER BY seccion_id", Long.class));
+        } finally {
+            db.update("UPDATE sesion SET dia = 6, inicio = 480, fin = 600 WHERE id = 61");
+        }
+    }
+
+    @Test
+    void laVacanteQueDejaElCambioPasaALaFila() {
+        try {
+            service.matricular(2, 1);
+            db.update("UPDATE seccion SET cupo_maximo = 1, cupo_disponible = 0 WHERE id = 1");
+            service.unirseEspera(4, 1);
+            service.cambiarSeccion(2, 1, 6);
+            assertEquals(List.of(1L), db.queryForList("SELECT seccion_id FROM matricula WHERE estudiante_id = 4", Long.class));
+            assertEquals(Movimiento.Accion.ASIGNADA, acciones(4).get(0));
+            assertEquals(0, enEspera(1));
+        } finally {
+            db.update("UPDATE seccion SET cupo_maximo = 3 WHERE id = 1");
+        }
+    }
+
+    /**
+     * Carrera por la última vacante de B: Luis se cambia desde A mientras otro estudiante se matricula en B.
+     * Gana uno solo, y si pierde Luis conserva su vacante en A: nunca queda sin sección.
+     */
+    @Test
+    void elCambioCompiteLimpioPorLaUltimaVacante() throws Exception {
+        for (int ronda = 0; ronda < 5; ronda++) {
+            reiniciar();
+            service.matricular(2, 1);
+            db.update("UPDATE seccion SET cupo_disponible = 1 WHERE id = 6");
+            var listos = new CountDownLatch(2);
+            var salida = new CountDownLatch(1);
+            try (var executor = Executors.newFixedThreadPool(2)) {
+                var cambio = executor.submit(() -> intentar(listos, salida, () -> service.cambiarSeccion(2, 1, 6)));
+                var directa = executor.submit(() -> intentar(listos, salida, () -> service.matricular(4, 6)));
+                assertTrue(listos.await(10, TimeUnit.SECONDS));
+                salida.countDown();
+                boolean cambio_ok = cambio.get(15, TimeUnit.SECONDS);
+                boolean directa_ok = directa.get(15, TimeUnit.SECONDS);
+                assertTrue(cambio_ok ^ directa_ok, "exactamente uno obtiene la vacante");
+                assertEquals(0, cupos(6));
+                assertEquals(1, db.queryForObject("""
+                        SELECT COUNT(*) FROM matricula m JOIN seccion s ON s.id = m.seccion_id
+                        WHERE m.estudiante_id = 2 AND s.curso_id = 1""", Integer.class), "Luis sigue en una sección");
+                assertEquals(cambio_ok ? 3 : 2, cupos(1));
+            }
+        }
+    }
+
+    private static boolean intentar(CountDownLatch listos, CountDownLatch salida, Runnable accion) throws Exception {
+        listos.countDown();
+        if (!salida.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("No se inició la carrera");
+        try {
+            accion.run();
+            return true;
+        } catch (MatriculaRechazadaException e) {
+            return false;
+        }
     }
 
     private int enEspera(long seccion) {

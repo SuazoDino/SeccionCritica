@@ -27,6 +27,8 @@ import pe.uni.seccioncritica.service.reglas.Solicitudes;
 class MatriculaCommandService {
     private static final Logger log = LoggerFactory.getLogger(MatriculaCommandService.class);
     static final int CUPO_MAXIMO_PERMITIDO = 500;
+    /** Detalle del historial cuando la matrícula o el retiro los hace la coordinación. */
+    static final String POR_COORDINACION = "Por la coordinación académica";
 
     private final EstudianteRepository estudiantes;
     private final SeccionRepository secciones;
@@ -65,12 +67,24 @@ class MatriculaCommandService {
      */
     @Transactional(timeout = 10)
     void matricular(long estudianteId, long seccionId) {
+        matricular(estudianteId, seccionId, Origen.DIRECTA, null);
+    }
+
+    /**
+     * Matrícula excepcional de la coordinación: el mismo contrato que {@link #matricular(long, long)}, pero vale
+     * con la matrícula cerrada. Cupo, lista de espera, prerrequisito, créditos y cruces se exigen igual.
+     */
+    @Transactional(timeout = 10)
+    void matricularPorCoordinacion(long estudianteId, long seccionId) {
+        matricular(estudianteId, seccionId, Origen.POR_COORDINACION, POR_COORDINACION);
+    }
+
+    private void matricular(long estudianteId, long seccionId, Origen origen, String detalle) {
         var estudiante = bloquearEstudiante(estudianteId);
-        var seccion = secciones.bloquear(seccionId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
-        var solicitud = solicitudes.de(solicitudes.contexto(estudiante), seccion, Origen.DIRECTA);
+        var seccion = bloquearOfrecida(seccionId);
+        var solicitud = solicitudes.de(solicitudes.contexto(estudiante), seccion, origen);
         reglas.exigir(solicitud);
-        inscribir(estudianteId, seccion, solicitud.curso(), Accion.MATRICULA, null);
+        inscribir(estudianteId, seccion, solicitud.curso(), Accion.MATRICULA, detalle);
     }
 
     /**
@@ -85,14 +99,67 @@ class MatriculaCommandService {
      */
     @Transactional(timeout = 10)
     List<Long> retirar(long estudianteId, long seccionId) {
+        return retirar(estudianteId, seccionId, null);
+    }
+
+    /** Retiro hecho por la coordinación: el mismo contrato; el historial anota quién lo hizo. */
+    @Transactional(timeout = 10)
+    List<Long> retirarPorCoordinacion(long estudianteId, long seccionId) {
+        return retirar(estudianteId, seccionId, POR_COORDINACION);
+    }
+
+    private List<Long> retirar(long estudianteId, long seccionId, String detalle) {
         bloquearEstudiante(estudianteId);
         secciones.bloquear(seccionId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
         if (!matriculas.eliminar(estudianteId, seccionId))
             throw new MatriculaRechazadaException("La matrícula ya no está activa; no se liberó otro cupo.");
         secciones.ajustarCupo(seccionId, +1);
-        historial.registrar(estudianteId, seccionId, Accion.RETIRO, null);
+        historial.registrar(estudianteId, seccionId, Accion.RETIRO, detalle);
         return asignarDesdeEspera(seccionId);
+    }
+
+    /**
+     * Contrato del cambio de sección: pasar de {@code desde} a {@code hacia}, del mismo curso, sin perder la vacante.
+     * <ul>
+     *   <li><b>Pre:</b> el estudiante está matriculado en {@code desde}; {@code hacia} es otra sección activa del
+     *       mismo curso.</li>
+     *   <li><b>Post (éxito):</b> está matriculado en {@code hacia} y ya no en {@code desde}; el cupo de {@code hacia}
+     *       bajó en 1 y el de {@code desde} subió en 1, y esa vacante pasa a su lista de espera si la hay.</li>
+     *   <li><b>Post (rechazo):</b> no cambia nada: el estudiante conserva su sección y su vacante.</li>
+     *   <li><b>Reglas:</b> las mismas de una matrícula nueva (plazo, cupo y fila, cruces) evaluadas como si ya no
+     *       estuviera en el curso, así su propia sección no cuenta como cruce ni como "ya matriculado".</li>
+     *   <li><b>Sin interbloqueos:</b> se bloquea al estudiante y después las dos secciones en orden de id. Todas las
+     *       demás operaciones bloquean estudiante → una sección, así que el orden sigue siendo total.</li>
+     * </ul>
+     * Retirarse y matricularse por separado dejaría un instante en el que otro estudiante podría tomar la vacante
+     * de {@code hacia}, o la de {@code desde}, y quedarse sin ninguna: aquí todo pasa en una transacción.
+     * @return estudiantes que recibieron la vacante liberada en {@code desde} desde su lista de espera
+     */
+    @Transactional(timeout = 10)
+    List<Long> cambiarSeccion(long estudianteId, long desde, long hacia) {
+        var estudiante = bloquearEstudiante(estudianteId);
+        if (desde == hacia) throw new MatriculaRechazadaException("Ya estás en esa sección.");
+        var primera = secciones.bloquear(Math.min(desde, hacia));
+        var segunda = secciones.bloquear(Math.max(desde, hacia));
+        var origen = (desde < hacia ? primera : segunda)
+                .orElseThrow(() -> new RecursoNoEncontradoException("la sección", desde));
+        var destino = (desde < hacia ? segunda : primera)
+                .orElseThrow(() -> new RecursoNoEncontradoException("la sección", hacia));
+        if (origen.cursoId() != destino.cursoId())
+            throw new MatriculaRechazadaException("Solo puedes cambiarte a otra sección del mismo curso.");
+        if (!secciones.ofrecida(hacia))
+            throw new MatriculaRechazadaException("Esta sección ya no se ofrece en el período.");
+        var contexto = solicitudes.contexto(estudiante);
+        var actual = contexto.inscripcionPorCurso().get(origen.cursoId());
+        if (actual == null || actual.seccionId() != desde)
+            throw new MatriculaRechazadaException("Ya no estás matriculado en la sección " + origen.nombre() + ".");
+        var solicitud = solicitudes.de(contexto.sinCurso(origen.cursoId()), destino, Origen.DIRECTA);
+        reglas.exigir(solicitud);
+        matriculas.eliminar(estudianteId, desde);
+        secciones.ajustarCupo(desde, +1);
+        inscribir(estudianteId, destino, solicitud.curso(), Accion.CAMBIO, "Desde la sección " + origen.nombre());
+        return asignarDesdeEspera(desde);
     }
 
     /**
@@ -102,8 +169,7 @@ class MatriculaCommandService {
     @Transactional(timeout = 10)
     void unirseEspera(long estudianteId, long seccionId) {
         var estudiante = bloquearEstudiante(estudianteId);
-        var seccion = secciones.buscar(seccionId)
-                .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
+        var seccion = bloquearOfrecida(seccionId);
         if (!seccion.agotada() && !esperas.hayEspera(seccionId))
             throw new MatriculaRechazadaException("La sección tiene vacantes: matricúlate directamente.");
         if (esperas.esperaEnCurso(estudianteId, seccion.cursoId()))
@@ -194,8 +260,27 @@ class MatriculaCommandService {
         historial.registrar(estudianteId, seccion.id(), accion, detalle);
     }
 
+    /**
+     * Bloquea al estudiante (siempre antes que la sección). Un estudiante desactivado no puede matricularse,
+     * esperar ni retirarse: se desactiva solo sin matrículas ni esperas, así que no tiene nada que retirar.
+     */
     private Estudiante bloquearEstudiante(long estudianteId) {
-        return estudiantes.bloquear(estudianteId)
+        var estudiante = estudiantes.bloquear(estudianteId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("el estudiante", estudianteId));
+        if (!estudiantes.activo(estudianteId))
+            throw new MatriculaRechazadaException("La cuenta del estudiante está desactivada.");
+        return estudiante;
+    }
+
+    /**
+     * Bloquea la sección y exige que ella y su curso sigan activos. La desactivación también bloquea la sección,
+     * así que nadie se matricula ni entra a la fila de una sección que se está desactivando.
+     */
+    private Seccion bloquearOfrecida(long seccionId) {
+        var seccion = secciones.bloquear(seccionId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("la sección", seccionId));
+        if (!secciones.ofrecida(seccionId))
+            throw new MatriculaRechazadaException("Esta sección ya no se ofrece en el período.");
+        return seccion;
     }
 }

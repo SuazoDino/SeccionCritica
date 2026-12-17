@@ -64,7 +64,7 @@ class PaginasTest {
                 .andExpect(flash().attribute("error", containsString("no tiene vacantes")));
         mvc.perform(get("/oferta").with(sesion(2)))
                 .andExpect(content().string(containsString("Unirme a la lista de espera")))
-                .andExpect(content().string(containsString("Elige tus cursos.")))
+                .andExpect(content().string(containsString("Matrícula 2026-II")))
                 .andExpect(content().string(containsString("Buscar por nombre o código")));
         mvc.perform(get("/oferta").with(sesion(1)))
                 .andExpect(content().string(containsString("✓ Matriculado · Sección A")))

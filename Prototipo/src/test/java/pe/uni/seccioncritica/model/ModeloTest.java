@@ -104,11 +104,11 @@ class ModeloTest {
 
     @Test
     void indicadoresDeOcupacionEInicio() {
-        var ocupacion = new OcupacionSeccion(1, "SW301", "Construcción", "A", 4, 1, 2);
+        var ocupacion = new OcupacionSeccion(1, "SW301", "Construcción", "A", 4, 1, 2, true);
         assertEquals(3, ocupacion.ocupados());
         assertEquals(75, ocupacion.porcentaje());
         assertFalse(ocupacion.llena());
-        assertTrue(new OcupacionSeccion(1, "SW301", "Construcción", "A", 4, 0, 0).llena());
+        assertTrue(new OcupacionSeccion(1, "SW301", "Construcción", "A", 4, 0, 0, true).llena());
         var ana = new Estudiante(1, "Ana Torres", "20230001A", 12, "Software", 5);
         var inicio = new Inicio(ana, 9, "", 0, List.of(), List.of(), null, null, "", true, List.of(), List.of(), List.of());
         assertEquals(3, inicio.creditosLibres());
