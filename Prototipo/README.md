@@ -36,7 +36,7 @@ docker compose up -d db
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=postgres"
 ```
 
-Así las cuentas quedan sin activar, como en producción: pide el enlace en "Activa tu cuenta" y cópialo del registro de la aplicación (línea `Correo de activación para …`). Para usar PostgreSQL con las cuentas y la contraseña de demostración, activa los dos perfiles en este orden: `"-Dspring-boot.run.profiles=demo,postgres"`.
+Así las cuentas quedan sin activar, como en producción. Sin servidor de correo el enlace no se envía ni se escribe en el registro (lleva un token que da acceso a la cuenta): para verlo en pantalla agrega `--seccioncritica.demo=true`, o configura Brevo como en "Despliegue". Para usar PostgreSQL con las cuentas y la contraseña de demostración, activa los dos perfiles en este orden: `"-Dspring-boot.run.profiles=demo,postgres"`.
 
 En la nube, el primer administrador se crea al arrancar con `ADMIN_USUARIO` y `ADMIN_CLAVE` (mínimo 12 caracteres). Solo se crea si no existe, así que las variables pueden quedarse configuradas.
 
@@ -69,7 +69,7 @@ El perfil `prod` (lo activa el `Dockerfile`) usa PostgreSQL, carga el **plan de 
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | Los de Neon (`DB_URL` en formato `jdbc:postgresql://…?sslmode=require`) |
 | `URL_PUBLICA` | Dirección pública con `https://`, sin `/` final. Sin ella no arranca |
 | `ADMIN_USUARIO`, `ADMIN_CLAVE` | Primer administrador (clave de 12 caracteres o más) |
-| `CORREO_PROVEEDOR` | `brevo` (con `registro` los enlaces solo se escriben en el log) |
+| `CORREO_PROVEEDOR` | `brevo` (valor por omisión en `prod`; sin `BREVO_API_KEY` y `CORREO_REMITENTE` la aplicación no arranca) |
 | `BREVO_API_KEY`, `CORREO_REMITENTE` | Clave de Brevo y remitente verificado |
 | `CORREO_REMITENTE_NOMBRE` | Nombre que ve el alumno, por ejemplo `Matrícula UNI` |
 | `CORREO_DOMINIO` | `uni.pe`: el panel rechaza correos de otro dominio |

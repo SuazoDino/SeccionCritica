@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import pe.uni.seccioncritica.model.Cuenta;
 
 /**
- * El prototipo no tiene servidor de correo: los avisos quedan en el registro de la aplicación.
+ * Sin servidor de correo: el registro anota a quién iba el aviso, nunca el enlace con su token.
  * En producción se usa {@link NotificadorBrevo} con {@code CORREO_PROVEEDOR=brevo}.
  */
 @Component
@@ -17,8 +17,10 @@ public class NotificadorRegistro implements Notificador {
 
     @Override
     public void enviarRecuperacion(Cuenta cuenta, String enlace) {
-        log.info("Correo de {} para {} <{}>: {}", cuenta.activa() ? "recuperación" : "activación",
-                cuenta.codigo(), cuenta.correoOculto(), enlace);
+        // El enlace lleva un token que da acceso a la cuenta: nunca va al registro. En los perfiles local y demo
+        // la pantalla "Activa tu cuenta" lo muestra; en producción se envía por correo (NotificadorBrevo).
+        log.info("Correo de {} para {} <{}>: enlace generado (sin servidor de correo, no se envió)",
+                cuenta.activa() ? "recuperación" : "activación", cuenta.codigo(), cuenta.correoOculto());
     }
 
     @Override

@@ -54,7 +54,9 @@ class MockProvider:
 
     async def decide(self, question: str, sha: str, observations: list[dict]) -> Action:
         if not observations:
-            symbol = re.search(r"\b[A-Z][a-z]+(?:[A-Z][A-Za-z]+)+\b", question)
+            # Cada tramo empieza con una mayúscula seguida solo de minúsculas o dígitos: sin ambigüedad, no hay
+            # retroceso exponencial (ReDoS) aunque la pregunta sea larga o maliciosa.
+            symbol = re.search(r"\b[A-Z][a-z]+(?:[A-Z][a-z0-9]*)+\b", question[:2000])
             if symbol:
                 return Search(tool="search", symbol=symbol.group()[:80])
         for observation in observations:
