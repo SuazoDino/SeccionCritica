@@ -3454,3 +3454,63 @@ select:disabled {
         padding-left: 12px;
     }
 }
+
+/* Mi avance: aprobados plegados por ciclo para no bajar por 40 cursos. */
+.ciclo-avance {
+    border-top: 1px solid var(--linea);
+}
+
+.ciclo-avance summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 2px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.ciclo-avance summary::-webkit-details-marker {
+    display: none;
+}
+
+.ciclo-avance summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-left: 4px;
+    border-right: 2px solid #63746b;
+    border-bottom: 2px solid #63746b;
+    transform: rotate(45deg);
+    transition: transform .15s;
+}
+
+.ciclo-avance[open] summary::after {
+    transform: rotate(-135deg);
+}
+
+.ciclo-avance summary small {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 400;
+    color: #63746b;
+}
+
+.ciclo-avance ul {
+    padding-bottom: 8px;
+}
+
+.ciclo-avance li {
+    padding: 8px 2px;
+}
+
+.ciclo-avance li + li {
+    margin-top: 0;
+    border-top: 1px dashed var(--linea);
+}
+
+.ciclo-avance .nombre-curso {
+    gap: 2px;
+}

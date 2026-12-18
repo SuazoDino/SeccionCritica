@@ -959,4 +959,17 @@
         background: #524320;
         color: #ecba6f;
     }
+    .ciclo-avance {
+        border-top: 1px solid var(--linea);
+    }
+    .ciclo-avance summary::after {
+        border-right: 2px solid #8d9e95;
+        border-bottom: 2px solid #8d9e95;
+    }
+    .ciclo-avance summary small {
+        color: #8d9e95;
+    }
+    .ciclo-avance li + li {
+        border-top: 1px dashed var(--linea);
+    }
 }

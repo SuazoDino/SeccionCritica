@@ -280,11 +280,15 @@
                 <section class="grupo-avance">
                     <h2>Aprobados <span class="badge" th:text="${#lists.size(a.aprobados)}"></span></h2>
                     <p class="vacio-corto" th:if="${#lists.isEmpty(a.aprobados)}">Aún no tienes cursos aprobados.</p>
-                    <ul>
-                        <li th:each="c : ${a.aprobados}" class="aprobado">
-                            <span class="nombre-curso"><small th:text="${c.codigo}"></small><strong th:text="${c.nombre}"></strong></span>
-                            <span class="datos-curso" th:text="${c.creditos} + ' cr.'"></span></li>
-                    </ul>
+                    <details class="ciclo-avance" th:each="g : ${a.aprobadosPorCiclo()}">
+                        <summary><span th:text="${g.titulo}"></span>
+                            <small th:text="${#lists.size(g.cursos)} + (${#lists.size(g.cursos)} == 1 ? ' curso' : ' cursos') + ' · ' + ${g.creditos()} + ' cr.'"></small></summary>
+                        <ul>
+                            <li th:each="c : ${g.cursos}" class="aprobado">
+                                <span class="nombre-curso"><small th:text="${c.codigo}"></small><strong th:text="${c.nombre}"></strong></span>
+                                <span class="datos-curso" th:text="${c.creditos} + ' cr.'"></span></li>
+                        </ul>
+                    </details>
                 </section>
                 <section class="grupo-avance">
                     <h2>En curso <span class="badge" th:text="${#lists.size(a.enCurso)}"></span></h2>
@@ -298,16 +302,26 @@
                 <section class="grupo-avance">
                     <h2>Pendientes <span class="badge" th:text="${#lists.size(a.porLlevar) + #lists.size(a.bloqueados)}"></span></h2>
                     <p class="vacio-corto" th:if="${#lists.isEmpty(a.porLlevar) and #lists.isEmpty(a.bloqueados)}">No te quedan cursos pendientes.</p>
-                    <ul>
-                        <li th:each="c : ${a.porLlevar}">
-                            <span class="nombre-curso"><small th:text="${c.codigo} + (${c.electivo} ? ' · Electivo' : (${c.ciclo} != null ? ' · Ciclo ' + ${c.ciclo} : ''))"></small><strong th:text="${c.nombre}"></strong>
-                                <span class="requisito libre">Ya puedes llevarlo</span></span>
-                            <span class="datos-curso" th:text="${c.creditos} + ' cr.'"></span></li>
-                        <li th:each="n : ${a.bloqueados}" class="bloqueado">
-                            <span class="nombre-curso"><small th:text="${n.codigo}"></small><strong th:text="${n.nombre}"></strong>
-                                <span class="requisito" th:text="${n.motivo()}"></span></span>
-                            <span class="datos-curso" th:text="${n.creditos} + ' cr.'"></span></li>
-                    </ul>
+                    <details class="ciclo-avance" th:each="g, it : ${a.porLlevarPorCiclo()}" th:open="${it.first}">
+                        <summary><span th:text="${g.titulo}"></span>
+                            <small th:text="${#lists.size(g.cursos)} + (${#lists.size(g.cursos)} == 1 ? ' curso' : ' cursos') + ' · ' + ${g.creditos()} + ' cr.'"></small></summary>
+                        <ul>
+                            <li th:each="c : ${g.cursos}">
+                                <span class="nombre-curso"><small th:text="${c.codigo}"></small><strong th:text="${c.nombre}"></strong>
+                                    <span class="requisito libre">Ya puedes llevarlo</span></span>
+                                <span class="datos-curso" th:text="${c.creditos} + ' cr.'"></span></li>
+                        </ul>
+                    </details>
+                    <details class="ciclo-avance" th:unless="${#lists.isEmpty(a.bloqueados)}">
+                        <summary><span>Con prerrequisito pendiente</span>
+                            <small th:text="${#lists.size(a.bloqueados)} + (${#lists.size(a.bloqueados)} == 1 ? ' curso' : ' cursos')"></small></summary>
+                        <ul>
+                            <li th:each="n : ${a.bloqueados}" class="bloqueado">
+                                <span class="nombre-curso"><small th:text="${n.codigo}"></small><strong th:text="${n.nombre}"></strong>
+                                    <span class="requisito" th:text="${n.motivo()}"></span></span>
+                                <span class="datos-curso" th:text="${n.creditos} + ' cr.'"></span></li>
+                        </ul>
+                    </details>
                 </section>
             </div>
         </section>
