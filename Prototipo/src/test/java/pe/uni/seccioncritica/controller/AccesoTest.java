@@ -218,6 +218,9 @@ class AccesoTest {
         enviarDesde("http://localhost/login", invalido, "/");
         enviarDesde("http://localhost/%zz", invalido, "/");
         enviarDesde("http://localhost/oferta?x=<script>", invalido, "/");
+        enviarDesde("http://localhost/admin/secciones/101", invalido, "/admin/secciones/101");
+        enviarDesde("http://localhost/admin/secciones/abc", invalido, "/");
+        enviarDesde("http://localhost/otra-pagina", invalido, "/");
         mvc.perform(post("/matricular").with(PaginasTest.sesion(1)).with(invalido).param("seccion", "4"))
                 .andExpect(redirectedUrl("/"));
 

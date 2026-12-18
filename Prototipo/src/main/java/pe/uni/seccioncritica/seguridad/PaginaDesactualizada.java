@@ -42,20 +42,49 @@ class PaginaDesactualizada implements AccessDeniedHandler {
         response.sendRedirect(request.getContextPath() + origen(request));
     }
 
-    /** Ruta de la página que envió el formulario, solo si es de este mismo sitio; si no, la portada del rol. */
+    /**
+     * Página que envió el formulario, elegida de una lista fija de páginas del portal: el destino nunca se arma con
+     * texto del Referer, así que no sirve para redirigir a otro sitio. Si no es una de ellas, la portada del rol.
+     */
     static String origen(HttpServletRequest request) {
         String referer = request.getHeader("Referer");
         if (referer == null) return "/";
         try {
             var uri = URI.create(referer);
             String ruta = uri.getRawPath();
-            if (!request.getServerName().equalsIgnoreCase(uri.getHost()) || ruta == null) return "/";
+            if (ruta == null || !request.getServerName().equalsIgnoreCase(uri.getHost())) return "/";
             ruta = ruta.substring(Math.min(request.getContextPath().length(), ruta.length()));
-            // Solo rutas simples del portal: nada de "//otro-sitio" ni caracteres raros.
-            if (!ruta.matches("/[A-Za-z0-9/._-]*") || ruta.startsWith("//") || ruta.equals("/login")) return "/";
-            return ruta;
+            return switch (ruta) {
+                case "/inicio" -> "/inicio";
+                case "/oferta" -> "/oferta";
+                case "/matriculas" -> "/matriculas";
+                case "/avance" -> "/avance";
+                case "/historial" -> "/historial";
+                case "/cuenta" -> "/cuenta";
+                case "/admin" -> "/admin";
+                case "/admin/oferta" -> "/admin/oferta";
+                case "/admin/alumnos" -> "/admin/alumnos";
+                case "/admin/calendario" -> "/admin/calendario";
+                case "/admin/bitacora" -> "/admin/bitacora";
+                default -> ficha(ruta);
+            };
         } catch (IllegalArgumentException e) {
             return "/";
         }
+    }
+
+    /** Ficha de una sección, alumno o curso: el prefijo es fijo y el identificador se vuelve a escribir como número. */
+    private static String ficha(String ruta) {
+        for (String prefijo : new String[] {"/admin/secciones/", "/admin/alumnos/", "/admin/cursos/"}) {
+            if (ruta.startsWith(prefijo)) {
+                String resto = ruta.substring(prefijo.length());
+                if (resto.matches("\\d{1,12}")) return switch (prefijo) {
+                    case "/admin/secciones/" -> "/admin/secciones/" + Long.parseLong(resto);
+                    case "/admin/alumnos/" -> "/admin/alumnos/" + Long.parseLong(resto);
+                    default -> "/admin/cursos/" + Long.parseLong(resto);
+                };
+            }
+        }
+        return "/";
     }
 }

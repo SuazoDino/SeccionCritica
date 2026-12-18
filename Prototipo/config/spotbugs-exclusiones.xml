@@ -5,6 +5,9 @@
     <Match><Class name="pe.uni.seccioncritica.seguridad.UsuarioSesion"/><Bug pattern="EQ_DOESNT_OVERRIDE_EQUALS"/></Match>
     <!-- La ruta se restringe a PUBLICAS; la consulta no admite controles. El contexto es del contenedor. -->
     <Match><Class name="pe.uni.seccioncritica.seguridad.SesionVencida"/><Method name="onInvalidSessionDetected"/><Bug pattern="UNVALIDATED_REDIRECT"/></Match>
+    <!-- El destino sale de origen(): una lista fija de páginas del portal escritas en el código (las fichas se rearman
+         con prefijo fijo + número). Del Referer solo se compara; nunca se copia texto suyo a la redirección. -->
+    <Match><Class name="pe.uni.seccioncritica.seguridad.PaginaDesactualizada"/><Method name="volver"/><Bug pattern="UNVALIDATED_REDIRECT"/></Match>
     <!-- El id, cupo y elementos de asignados son exclusivamente long/Integer/Long. -->
     <Match><Class name="pe.uni.seccioncritica.service.AdminService"/><Method name="cambiarCupo"/><Bug pattern="CRLF_INJECTION_LOGS"/></Match>
     <!-- Se conserva la excepción concreta para lanzarla con su subtipo y mensaje en ReglasMatricula. -->
