@@ -314,8 +314,8 @@
                         <div><label for="al-codigo">Código</label>
                             <input id="al-codigo" name="codigo" maxlength="9" pattern="[0-9]{8}[A-Za-z]"
                                    title="8 dígitos y una letra, por ejemplo 20231324K" placeholder="Ej. 20231324K" required></div>
-                        <div><label for="al-nombre">Nombre completo</label>
-                            <input id="al-nombre" name="nombre" maxlength="120" required></div>
+                        <div><label for="al-nombre">Apellidos y nombres</label>
+                            <input id="al-nombre" name="nombre" maxlength="120" placeholder="Ej. Torres Ríos, Ana Lucía" title="Primero los apellidos, una coma y luego los nombres" required></div>
                         <div><label for="al-correo">Correo institucional</label>
                             <input id="al-correo" name="correo" type="email" maxlength="120" placeholder="nombre@uni.pe o @gmail.com" required></div>
                         <div><label for="al-creditos">Máx. créditos</label>
@@ -534,8 +534,8 @@
             <div class="dos-columnas">
                 <form class="formulario tarjeta-formulario" method="post" th:action="@{/admin/alumnos/{id}(id=${a.id})}">
                     <h2>Datos del alumno</h2>
-                    <label for="fa-nombre">Nombre completo</label>
-                    <input id="fa-nombre" name="nombre" maxlength="120" th:value="${a.nombre}" required>
+                    <label for="fa-nombre">Apellidos y nombres</label>
+                    <input id="fa-nombre" name="nombre" maxlength="120" th:value="${a.nombre}" placeholder="Ej. Torres Ríos, Ana Lucía" title="Primero los apellidos, una coma y luego los nombres" required>
                     <label for="fa-correo">Correo institucional</label>
                     <input id="fa-correo" name="correo" type="email" maxlength="120" th:value="${a.correo}" required>
                     <div class="campos-fila">

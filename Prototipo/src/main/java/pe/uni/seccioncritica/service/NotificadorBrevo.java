@@ -18,6 +18,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.HtmlUtils;
 import pe.uni.seccioncritica.exception.CorreoNoEnviadoException;
 import pe.uni.seccioncritica.model.Cuenta;
+import pe.uni.seccioncritica.model.NombrePersona;
 
 /**
  * Envía los correos con la API HTTP de Brevo (puerto 443). No usa SMTP porque muchos servicios gratuitos
@@ -166,9 +167,7 @@ public final class NotificadorBrevo implements Notificador {
     }
 
     private static String primerNombre(String nombre) {
-        var limpio = nombre == null ? "" : nombre.strip();
-        int espacio = limpio.indexOf(' ');
-        return espacio > 0 ? limpio.substring(0, espacio) : limpio;
+        return NombrePersona.primerNombre(nombre);
     }
 
     private static String e(String texto) { return HtmlUtils.htmlEscape(texto, "UTF-8"); }
