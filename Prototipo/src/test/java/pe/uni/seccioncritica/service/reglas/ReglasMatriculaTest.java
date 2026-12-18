@@ -113,7 +113,7 @@ class ReglasMatriculaTest {
     void elPlazoDeMatriculaLoDecideElCalendario() {
         var lima = ZoneId.of("America/Lima");
         var enero = Clock.fixed(LocalDate.of(2027, 1, 5).atStartOfDay(lima).toInstant(), lima);
-        PlazoMatricula cerrada = hoy -> hoy.isAfter(LocalDate.of(2026, 12, 11))
+        PlazoMatricula cerrada = ahora -> ahora.toLocalDate().isAfter(LocalDate.of(2026, 12, 11))
                 ? Optional.of("La matrícula cerró el 2026-12-11.") : Optional.empty();
         var conPlazo = new ReglasMatricula(new DentroDelPlazo(cerrada, enero));
         assertEquals(7, conPlazo.cantidad());

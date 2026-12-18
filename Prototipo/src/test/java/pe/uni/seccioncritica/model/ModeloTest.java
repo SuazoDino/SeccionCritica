@@ -127,4 +127,16 @@ class ModeloTest {
     static SeccionOferta oferta(EstadoSeccion estado) {
         return new SeccionOferta(SECCION, List.of(), 0, null, estado, null);
     }
+
+    @Test
+    void elCalendarioAbreYCierraALaHoraExacta() {
+        var dia = java.time.LocalDate.of(2026, 12, 19);
+        var c = new ConfiguracionCalendario(ModoMatricula.SEGUN_CALENDARIO, dia, dia.plusDays(5), dia.plusDays(6),
+                dia.plusDays(9), java.time.LocalTime.of(10, 0), null);
+        assertEquals(dia.atTime(10, 0), c.apertura());
+        // Sin hora de cierre rige 23:59, y el último minuto cuenta completo.
+        assertEquals(dia.plusDays(5).atTime(23, 59, 59), c.cierre());
+        var sinHoras = new ConfiguracionCalendario(ModoMatricula.ABIERTA, dia, dia, dia, dia);
+        assertEquals(dia.atStartOfDay(), sinHoras.apertura());
+    }
 }

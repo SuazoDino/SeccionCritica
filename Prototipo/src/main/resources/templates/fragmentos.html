@@ -109,5 +109,19 @@
         <p>Consulta la oferta académica, organiza tu horario y asegura tu sección en tiempo real.</p>
     </div>
 </section>
+
+<!-- Opciones de una lista de horas (24 h, cada 30 min). "desde" y "hasta" van en medias horas: 14 = 07:00,
+     44 = 22:00, 47 = 23:30; 48 agrega además 23:59 (fin del día). "elegida" (texto HH:mm) queda seleccionada; si
+     no cae en la lista (ej. 10:15) se agrega igual para no perderla. "vacio": texto de la opción sin hora. -->
+<th:block th:fragment="opciones-hora(desde, hasta, elegida, vacio)"
+          th:with="finDelDia=${hasta >= 48}, enLista=${elegida == null or elegida == '' or elegida.endsWith(':00')
+                   or elegida.endsWith(':30') or (hasta >= 48 and elegida == '23:59')}">
+    <option th:if="${vacio != null}" value="" th:text="${vacio}" th:selected="${elegida == null or elegida == ''}"></option>
+    <option th:unless="${enLista}" th:value="${elegida}" th:text="${elegida}" selected></option>
+    <option th:each="m : ${#numbers.sequence(desde, hasta >= 48 ? 47 : hasta)}"
+            th:with="h=${#numbers.formatInteger(m / 2, 2)} + ':' + (${m % 2 == 0} ? '00' : '30')"
+            th:value="${h}" th:text="${h}" th:selected="${h == elegida}"></option>
+    <option th:if="${finDelDia}" value="23:59" th:selected="${elegida == '23:59'}">23:59 (fin del día)</option>
+</th:block>
 </body>
 </html>

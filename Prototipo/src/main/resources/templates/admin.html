@@ -158,28 +158,34 @@
                     <fieldset>
                         <legend>Teoría</legend>
                         <div class="campos-fila tres">
-                            <select name="teoriaDia" aria-label="Día de la teoría" required>
-                                <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}" th:selected="${teo != null and teo.dia == d}"
-                                        th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
-                            </select>
-                            <input name="teoriaInicio" type="time" min="07:00" max="22:00" aria-label="Inicio de la teoría"
-                                   th:value="${teo?.inicioTexto()}" required>
-                            <input name="teoriaFin" type="time" min="07:00" max="22:00" aria-label="Fin de la teoría"
-                                   th:value="${teo?.finTexto()}" required>
+                            <div><label for="ed-teoria-dia">Día</label>
+                                <select id="ed-teoria-dia" name="teoriaDia" required>
+                                    <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}" th:selected="${teo != null and teo.dia == d}"
+                                            th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
+                                </select></div>
+                            <div><label for="ed-teoria-inicio">Desde</label>
+                                <select id="ed-teoria-inicio" name="teoriaInicio" required
+                                        th:insert="~{fragmentos :: opciones-hora(14, 43, ${teo?.inicioTexto()}, 'Elige')}"></select></div>
+                            <div><label for="ed-teoria-fin">Hasta</label>
+                                <select id="ed-teoria-fin" name="teoriaFin" required
+                                        th:insert="~{fragmentos :: opciones-hora(15, 44, ${teo?.finTexto()}, 'Elige')}"></select></div>
                         </div>
                     </fieldset>
                     <fieldset class="practica-opcional">
                         <legend>Práctica (opcional)</legend>
                         <div class="campos-fila tres">
-                            <select name="practicaDia" aria-label="Día de la práctica">
-                                <option value="">Sin práctica</option>
-                                <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}" th:selected="${pra != null and pra.dia == d}"
-                                        th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
-                            </select>
-                            <input name="practicaInicio" type="time" min="07:00" max="22:00" aria-label="Inicio de la práctica"
-                                   th:value="${pra?.inicioTexto()}">
-                            <input name="practicaFin" type="time" min="07:00" max="22:00" aria-label="Fin de la práctica"
-                                   th:value="${pra?.finTexto()}">
+                            <div><label for="ed-practica-dia">Día</label>
+                                <select id="ed-practica-dia" name="practicaDia">
+                                    <option value="">Sin práctica</option>
+                                    <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}" th:selected="${pra != null and pra.dia == d}"
+                                            th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
+                                </select></div>
+                            <div><label for="ed-practica-inicio">Desde</label>
+                                <select id="ed-practica-inicio" name="practicaInicio"
+                                        th:insert="~{fragmentos :: opciones-hora(14, 43, ${pra?.inicioTexto()}, '—')}"></select></div>
+                            <div><label for="ed-practica-fin">Hasta</label>
+                                <select id="ed-practica-fin" name="practicaFin"
+                                        th:insert="~{fragmentos :: opciones-hora(15, 44, ${pra?.finTexto()}, '—')}"></select></div>
                         </div>
                     </fieldset>
                     <button type="submit">Guardar cambios</button>
@@ -255,24 +261,34 @@
                     <fieldset>
                         <legend>Teoría</legend>
                         <div class="campos-fila tres">
-                            <select name="teoriaDia" aria-label="Día de la teoría" required>
-                                <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}"
-                                        th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
-                            </select>
-                            <input name="teoriaInicio" type="time" min="07:00" max="22:00" aria-label="Inicio de la teoría" required>
-                            <input name="teoriaFin" type="time" min="07:00" max="22:00" aria-label="Fin de la teoría" required>
+                            <div><label for="sec-teoria-dia">Día</label>
+                                <select id="sec-teoria-dia" name="teoriaDia" required>
+                                    <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}"
+                                            th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
+                                </select></div>
+                            <div><label for="sec-teoria-inicio">Desde</label>
+                                <select id="sec-teoria-inicio" name="teoriaInicio" required
+                                        th:insert="~{fragmentos :: opciones-hora(14, 43, null, 'Elige')}"></select></div>
+                            <div><label for="sec-teoria-fin">Hasta</label>
+                                <select id="sec-teoria-fin" name="teoriaFin" required
+                                        th:insert="~{fragmentos :: opciones-hora(15, 44, null, 'Elige')}"></select></div>
                         </div>
                     </fieldset>
                     <fieldset class="practica-opcional">
                         <legend>Práctica (opcional)</legend>
                         <div class="campos-fila tres">
-                            <select name="practicaDia" aria-label="Día de la práctica">
-                                <option value="">Sin práctica</option>
-                                <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}"
-                                        th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
-                            </select>
-                            <input name="practicaInicio" type="time" min="07:00" max="22:00" aria-label="Inicio de la práctica">
-                            <input name="practicaFin" type="time" min="07:00" max="22:00" aria-label="Fin de la práctica">
+                            <div><label for="sec-practica-dia">Día</label>
+                                <select id="sec-practica-dia" name="practicaDia">
+                                    <option value="">Sin práctica</option>
+                                    <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}"
+                                            th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
+                                </select></div>
+                            <div><label for="sec-practica-inicio">Desde</label>
+                                <select id="sec-practica-inicio" name="practicaInicio"
+                                        th:insert="~{fragmentos :: opciones-hora(14, 43, null, '—')}"></select></div>
+                            <div><label for="sec-practica-fin">Hasta</label>
+                                <select id="sec-practica-fin" name="practicaFin"
+                                        th:insert="~{fragmentos :: opciones-hora(15, 44, null, '—')}"></select></div>
                         </div>
                     </fieldset>
                     <button type="submit">Crear sección</button>
@@ -705,18 +721,31 @@
                     </label>
                 </fieldset>
                 <fieldset>
-                    <legend>Fechas</legend>
+                    <legend>Matrícula</legend>
                     <div class="campos-fila fechas">
-                        <div><label for="ca-inicio">Inicio de matrícula</label>
+                        <div><label for="ca-inicio">Abre el</label>
                             <input id="ca-inicio" name="matriculaInicio" type="date" th:value="${calendario.matriculaInicio}" required></div>
-                        <div><label for="ca-fin">Cierre de matrícula</label>
+                        <div><label for="ca-hora-apertura">A las</label>
+                            <select id="ca-hora-apertura" name="horaApertura" required
+                                    th:insert="~{fragmentos :: opciones-hora(0, 47, ${calendario.horaApertura.toString()}, null)}"></select></div>
+                        <div><label for="ca-fin">Cierra el</label>
                             <input id="ca-fin" name="matriculaFin" type="date" th:value="${calendario.matriculaFin}" required></div>
+                        <div><label for="ca-hora-cierre">A las</label>
+                            <select id="ca-hora-cierre" name="horaCierre" required
+                                    th:insert="~{fragmentos :: opciones-hora(0, 48, ${calendario.horaCierre.toString()}, null)}"></select></div>
+                    </div>
+                    <small class="ayuda">Hora de Lima. Con "Según el calendario", la matrícula abre y cierra sola en ese momento exacto,
+                        como en la UNI: antes de la hora de apertura los alumnos ven la oferta pero no pueden matricularse.</small>
+                </fieldset>
+                <fieldset>
+                    <legend>Otras fechas</legend>
+                    <div class="campos-fila">
                         <div><label for="ca-retiro">Último día de retiro</label>
                             <input id="ca-retiro" name="retiroLimite" type="date" th:value="${calendario.retiroLimite}" required></div>
                         <div><label for="ca-clases">Inicio de clases</label>
                             <input id="ca-clases" name="clasesInicio" type="date" th:value="${calendario.clasesInicio}" required></div>
                     </div>
-                    <small class="ayuda">Con "Según el calendario", la matrícula abre y cierra sola en estas fechas. Los alumnos las ven en su página de inicio.</small>
+                    <small class="ayuda">Los alumnos ven todas estas fechas en su página de inicio.</small>
                 </fieldset>
                 <button type="submit">Guardar calendario</button>
             </form>

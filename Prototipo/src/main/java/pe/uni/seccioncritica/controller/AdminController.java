@@ -84,9 +84,9 @@ public class AdminController {
     }
 
     private void estadoMatricula(Model model) {
-        var hoy = LocalDate.now(Movimiento.ZONA);
-        model.addAttribute("matriculaAbierta", calendario.matriculaAbierta(hoy));
-        model.addAttribute("estadoMatricula", calendario.estadoMatricula(hoy));
+        var ahora = java.time.LocalDateTime.now(Movimiento.ZONA);
+        model.addAttribute("matriculaAbierta", calendario.matriculaAbierta(ahora));
+        model.addAttribute("estadoMatricula", calendario.estadoMatricula(ahora));
     }
 
     @GetMapping("/secciones/{id}")
@@ -323,9 +323,12 @@ public class AdminController {
                                     @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate matriculaFin,
                                     @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate retiroLimite,
                                     @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate clasesInicio,
+                                    @RequestParam(required = false) @DateTimeFormat(iso = ISO.TIME) java.time.LocalTime horaApertura,
+                                    @RequestParam(required = false) @DateTimeFormat(iso = ISO.TIME) java.time.LocalTime horaCierre,
                                     RedirectAttributes flash) {
         return guardar(() -> calendario.guardar(new ConfiguracionCalendario(modo, matriculaInicio, matriculaFin,
-                retiroLimite, clasesInicio)), "Calendario de matrícula guardado.", "/admin/calendario", flash);
+                retiroLimite, clasesInicio, horaApertura, horaCierre)), "Calendario de matrícula guardado.",
+                "/admin/calendario", flash);
     }
 
     /**

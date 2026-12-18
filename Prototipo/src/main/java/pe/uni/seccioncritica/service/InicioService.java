@@ -14,6 +14,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.model.Aviso;
+import pe.uni.seccioncritica.model.ConfiguracionCalendario;
 import pe.uni.seccioncritica.model.BloqueHorario;
 import pe.uni.seccioncritica.model.EventoAgenda;
 import pe.uni.seccioncritica.model.Inicio;
@@ -60,7 +61,7 @@ public class InicioService {
 
         return new Inicio(estudiante, creditos, capitalizar(ahora.format(FECHA)), minuto,
                 matricula.inscripciones(estudianteId), clasesHoy, proxima, cuando,
-                calendario.estadoMatricula(fecha), calendario.matriculaAbierta(fecha),
+                calendario.estadoMatricula(ahora.toLocalDateTime()), calendario.matriculaAbierta(ahora.toLocalDateTime()),
                 avisos(estudianteId, estudiante.maxCreditos() - creditos, creditos, ahora, historial),
                 calendario.fechas(fecha), historial.stream().limit(4).toList());
     }
@@ -84,7 +85,12 @@ public class InicioService {
     private List<Aviso> avisos(long estudianteId, int libres, int creditos, ZonedDateTime ahora,
                                List<Movimiento> historial) {
         var avisos = new ArrayList<Aviso>();
-        var hoy = ahora.toLocalDate();
+        var hoy = ahora.toLocalDateTime();
+        calendario.proximaApertura(hoy).ifPresent(apertura -> avisos.add(new Aviso("info",
+                "La matrícula abre el " + apertura.format(CalendarioAcademico.MOMENTO),
+                "Desde esa hora podrás matricularte en la oferta del período " + calendario.periodo()
+                        + ". Mientras tanto puedes revisar los cursos y sus horarios.",
+                "/oferta", "Ver oferta")));
         if (calendario.matriculaAbierta(hoy) && creditos == 0)
             avisos.add(new Aviso("alerta", "Aún no te has matriculado", "La matrícula del período " + calendario.periodo()
                     + cierreMatricula(hoy).map(c -> " cierra el " + c + ".").orElse(" está abierta."),
@@ -126,11 +132,13 @@ public class InicioService {
                 .toList();
     }
 
-    /** "11 de diciembre (en 14 días)", o vacío si no hay una fecha de cierre por delante. */
-    private Optional<String> cierreMatricula(LocalDate hoy) {
-        return calendario.cierre(hoy).map(fin -> {
-            long dias = ChronoUnit.DAYS.between(hoy, fin);
-            return fin.format(FECHA_CORTA) + (dias == 0 ? " (hoy)" : dias == 1 ? " (mañana)" : " (en " + dias + " días)");
+    /** "11 de diciembre (en 14 días)", o vacío si no hay un cierre por delante. Con hora si no es a las 23:59. */
+    private Optional<String> cierreMatricula(java.time.LocalDateTime ahora) {
+        return calendario.cierre(ahora).map(fin -> {
+            long dias = ChronoUnit.DAYS.between(ahora.toLocalDate(), fin.toLocalDate());
+            var hora = fin.toLocalTime().equals(ConfiguracionCalendario.CIERRE_POR_DEFECTO) ? "" : " a las " + fin.toLocalTime();
+            return fin.format(FECHA_CORTA) + hora
+                    + (dias == 0 ? " (hoy)" : dias == 1 ? " (mañana)" : " (en " + dias + " días)");
         });
     }
 

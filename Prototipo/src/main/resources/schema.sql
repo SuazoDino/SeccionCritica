@@ -144,6 +144,10 @@ CREATE TABLE IF NOT EXISTS calendario (
     CHECK (matricula_fin >= matricula_inicio)
 );
 
+-- Hora exacta de apertura y cierre (hora de Lima). Bases anteriores: abre 00:00 y cierra 23:59, como antes.
+ALTER TABLE calendario ADD COLUMN IF NOT EXISTS hora_apertura TIME NOT NULL DEFAULT '00:00:00';
+ALTER TABLE calendario ADD COLUMN IF NOT EXISTS hora_cierre TIME NOT NULL DEFAULT '23:59:00';
+
 -- Bitácora de la coordinación: quién cambió qué y cuándo. Se escribe en la misma transacción que el cambio.
 -- objeto: CURSO, SECCION, ALUMNO, MATRICULA o CALENDARIO (para filtrar).
 CREATE TABLE IF NOT EXISTS bitacora (

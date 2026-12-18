@@ -57,7 +57,7 @@ Fuente de la consigna: [`docs/ordenes/`](ordenes/) (Etapa II, sección 12, y rú
 |---|---|---|
 | Plazo de matrícula | `APLICAR_PLAZO_MATRICULA` | Activa o desactiva la regla `DentroDelPlazo` sin recompilar. |
 | Despliegue gradual (Strangler Fig) | `VERIFICACION_ACADEMICA_PORCENTAJE` (0–100) | Porcentaje de alumnos que van al sistema académico real. Es un *percentage rollout*. |
-| Modo de matrícula (en caliente) | Admin → Calendario (`ModoMatricula`) | La coordinación abre o cierra la matrícula sin redesplegar. |
+| Modo de matrícula (en caliente) | Admin → Calendario (`ModoMatricula`) | La coordinación abre o cierra la matrícula sin redesplegar. Con "Según el calendario" abre y cierra sola **a la hora exacta** configurada (por ejemplo, el 19/12 a las 10:00, hora de Lima). |
 | Proveedor de correo | `CORREO_PROVEEDOR` (`registro` / `brevo`) | Cambia de implementación de `Notificador` por configuración. |
 | Modo del servicio externo simulado | `VERIFICACION_ACADEMICA_MODO`, `…_LATENCIA` | Inyecta fallas y latencia para probar la resiliencia. |
 

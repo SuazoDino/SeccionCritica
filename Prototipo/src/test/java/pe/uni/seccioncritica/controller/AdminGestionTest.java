@@ -353,7 +353,7 @@ class AdminGestionTest {
                 .andExpect(content().string(containsString("Matrícula abierta")));
         admin(post("/admin/calendario").param("modo", "CERRADA").param("matriculaInicio", "2026-11-16")
                         .param("matriculaFin", "2026-11-01").param("retiroLimite", "2026-12-18").param("clasesInicio", "2027-01-11"))
-                .andExpect(flash().attribute("error", containsString("no puede ser antes de su inicio")));
+                .andExpect(flash().attribute("error", containsString("debe ser después de su apertura")));
         admin(post("/admin/calendario").param("modo", "CERRADA").param("matriculaInicio", "2026-11-16"))
                 .andExpect(flash().attribute("error", containsString("Completa todas las fechas")));
         admin(post("/admin/calendario").param("modo", "CERRADA").param("matriculaInicio", "2026-11-16")
@@ -403,5 +403,41 @@ class AdminGestionTest {
                 .andExpect(flash().attribute("exito", containsString("guardado")));
         estudiante(1, 4).andExpect(flash().attribute("exito", containsString("Matrícula confirmada")));
         admin(post("/admin/calendario").param("modo", "OTRO")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void laMatriculaAbreALaHoraIndicada() throws Exception {
+        var hoy = LocalDate.now(Movimiento.ZONA);
+        admin(get("/admin/calendario"))
+                .andExpect(content().string(containsString("name=\"horaApertura\"")))
+                .andExpect(content().string(containsString("23:59 (fin del día)")));
+        // Mañana a las 10:00: todavía no abre, y el alumno ve cuándo.
+        admin(post("/admin/calendario").param("modo", "SEGUN_CALENDARIO")
+                        .param("matriculaInicio", hoy.plusDays(1).toString()).param("horaApertura", "10:00")
+                        .param("matriculaFin", hoy.plusDays(10).toString()).param("horaCierre", "18:30")
+                        .param("retiroLimite", hoy.plusDays(12).toString()).param("clasesInicio", hoy.plusDays(20).toString()))
+                .andExpect(flash().attribute("exito", containsString("guardado")));
+        mvc.perform(get("/inicio").with(PaginasTest.sesion(1)))
+                .andExpect(content().string(containsString("Matrícula próxima")))
+                .andExpect(content().string(containsString("a las 10:00")))
+                .andExpect(content().string(containsString("Inicio de matrícula · 10:00")))
+                .andExpect(content().string(containsString("Cierre de matrícula · 18:30")));
+        estudiante(1, 5).andExpect(flash().attribute("error", containsString("a las 10:00")));
+        admin(get("/admin/calendario")).andExpect(content().string(containsString("<option value=\"10:00\" selected")));
+
+        // Abrió ayer a las 23:30: ya se puede.
+        admin(post("/admin/calendario").param("modo", "SEGUN_CALENDARIO")
+                        .param("matriculaInicio", hoy.minusDays(1).toString()).param("horaApertura", "23:30")
+                        .param("matriculaFin", hoy.plusDays(10).toString()).param("horaCierre", "23:59")
+                        .param("retiroLimite", hoy.plusDays(12).toString()).param("clasesInicio", hoy.plusDays(20).toString()))
+                .andExpect(flash().attribute("exito", containsString("guardado")));
+        estudiante(1, 5).andExpect(flash().attribute("exito", containsString("Matrícula confirmada")));
+
+        // El mismo día, el cierre debe ser después de la apertura.
+        admin(post("/admin/calendario").param("modo", "SEGUN_CALENDARIO")
+                        .param("matriculaInicio", hoy.plusDays(1).toString()).param("horaApertura", "10:00")
+                        .param("matriculaFin", hoy.plusDays(1).toString()).param("horaCierre", "09:00")
+                        .param("retiroLimite", hoy.plusDays(12).toString()).param("clasesInicio", hoy.plusDays(20).toString()))
+                .andExpect(flash().attribute("error", containsString("debe ser después de su apertura")));
     }
 }
