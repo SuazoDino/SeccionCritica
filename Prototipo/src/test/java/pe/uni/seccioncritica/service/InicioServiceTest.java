@@ -95,6 +95,31 @@ class InicioServiceTest {
     }
 
     @Test
+    void laMatriculaAbreYCierraAlMinutoIndicado() {
+        // Abre el sábado 19 de diciembre a las 10:00 y cierra el lunes 21 a las 18:30.
+        db.update("""
+                INSERT INTO calendario (id, modo, matricula_inicio, matricula_fin, retiro_limite, clases_inicio,
+                                        hora_apertura, hora_cierre)
+                VALUES (1, 'SEGUN_CALENDARIO', DATE '2026-12-19', DATE '2026-12-21', DATE '2026-12-28', DATE '2027-01-11',
+                        TIME '10:00:00', TIME '18:30:00')""");
+        var antes = inicios.inicio(1, ZonedDateTime.of(2026, 12, 19, 9, 59, 0, 0, Movimiento.ZONA));
+        assertEquals("Matrícula próxima", antes.estadoMatricula());
+        assertEquals("La matrícula abre el sábado 19 de diciembre a las 10:00", antes.avisos().get(0).titulo());
+        assertEquals("Inicio de matrícula · 10:00", antes.calendario().get(0).nombre());
+
+        var abierta = inicios.inicio(1, ZonedDateTime.of(2026, 12, 19, 10, 0, 0, 0, Movimiento.ZONA));
+        assertEquals("Matrícula abierta", abierta.estadoMatricula());
+        assertTrue(abierta.avisos().get(0).texto().contains("21 de diciembre a las 18:30 (en 2 días)"),
+                abierta.avisos().get(0).texto());
+
+        var ultimoMinuto = inicios.inicio(1, ZonedDateTime.of(2026, 12, 21, 18, 30, 30, 0, Movimiento.ZONA));
+        assertEquals("Matrícula abierta", ultimoMinuto.estadoMatricula());
+        var cerrada = inicios.inicio(1, ZonedDateTime.of(2026, 12, 21, 18, 31, 0, 0, Movimiento.ZONA));
+        assertEquals("Matrícula cerrada", cerrada.estadoMatricula());
+        assertTrue(cerrada.avisos().isEmpty());
+    }
+
+    @Test
     void laPaginaDeInicioYElPerfilSeRenderizan() throws Exception {
         mvc.perform(get("/inicio").with(PaginasTestApoyo.sesion(1)))
                 .andExpect(status().isOk())

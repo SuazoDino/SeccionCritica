@@ -138,5 +138,8 @@ class ModeloTest {
         assertEquals(dia.plusDays(5).atTime(23, 59, 59), c.cierre());
         var sinHoras = new ConfiguracionCalendario(ModoMatricula.ABIERTA, dia, dia, dia, dia);
         assertEquals(dia.atStartOfDay(), sinHoras.apertura());
+        var sinFechas = new ConfiguracionCalendario(ModoMatricula.ABIERTA, null, null, null, null);
+        assertNull(sinFechas.apertura());
+        assertNull(sinFechas.cierre());
     }
 }
