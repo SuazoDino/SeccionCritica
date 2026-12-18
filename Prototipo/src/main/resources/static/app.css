@@ -109,7 +109,6 @@ h3 {
 
 .nota {
     margin-top: 44px;
-    border-left: 3px solid #a8be78;
     padding: 6px 22px;
     max-width: 440px;
 }
@@ -342,11 +341,6 @@ button:disabled {
 .error {
     background: var(--rojo-suave);
     color: var(--rojo);
-    border-left: 3px solid var(--rojo);
-}
-
-.alerta.exito {
-    border-left: 3px solid #3c7a2a;
 }
 
 .vacio {

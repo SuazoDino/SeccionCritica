@@ -38,9 +38,6 @@
     .intro {
         color: #93a59c;
     }
-    .nota {
-        border-left: 3px solid #7d9648;
-    }
     .nota p, small {
         color: #8d9e95;
     }
@@ -111,10 +108,6 @@
     .error {
         background: var(--rojo-suave);
         color: var(--rojo);
-        border-left: 3px solid var(--rojo);
-    }
-    .alerta.exito {
-        border-left: 3px solid #94d481;
     }
     .vacio {
         border: 1px dashed #455746;

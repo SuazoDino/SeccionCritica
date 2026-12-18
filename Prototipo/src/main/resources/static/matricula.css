@@ -1384,7 +1384,6 @@ button.filtro.activo span {
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    border-left: 4px solid var(--color);
     border-radius: 8px;
     background: #f6f8f3;
 }
@@ -1459,7 +1458,7 @@ button.filtro.activo span {
 
 .aviso {
     padding: 12px 14px 12px 16px;
-    border-left: 4px solid;
+    border: 1px solid;
     border-radius: 8px;
     font-size: 13px;
 }
@@ -2584,7 +2583,6 @@ a.etiqueta-estado:hover {
     padding: 18px 20px;
     background: #fff;
     border: 1px solid var(--linea);
-    border-left: 3px solid var(--rojo-borde);
     border-radius: 8px;
 }
 
@@ -2853,7 +2851,7 @@ a.etiqueta-estado:hover {
 }
 
 .zona-eliminar {
-    border-left-color: var(--rojo);
+    border-color: var(--rojo-borde);
     margin-top: 12px;
 }
 
@@ -3109,24 +3107,11 @@ button.peligro-solido:focus-visible {
     justify-content: space-between;
     align-items: flex-start;
     gap: 12px;
-    padding: 10px 0 10px 12px;
-    border-left: 3px solid #dfe5e1;
+    padding: 10px 0;
 }
 
 .grupo-avance li + li {
     margin-top: 6px;
-}
-
-.grupo-avance li.aprobado {
-    border-left-color: var(--verde);
-}
-
-.grupo-avance li.en-curso {
-    border-left-color: #8cc5ae;
-}
-
-.grupo-avance li.bloqueado {
-    border-left-color: #f5dca3;
 }
 
 .grupo-avance .nombre-curso {
