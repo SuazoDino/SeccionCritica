@@ -3,6 +3,7 @@
 // los avisos del servidor y el confirm() del navegador.
 // ---------------------------------------------------------------------------
 const Dialogo = window.Swal ? Swal.mixin({
+  theme: 'auto', // claro u oscuro según el sistema, igual que la página
   buttonsStyling: false,
   reverseButtons: true,
   focusCancel: false,
@@ -17,6 +18,7 @@ const Dialogo = window.Swal ? Swal.mixin({
 }) : null;
 
 const Aviso = window.Swal ? Swal.mixin({
+  theme: 'auto',
   toast: true,
   position: 'top-end',
   showConfirmButton: false,

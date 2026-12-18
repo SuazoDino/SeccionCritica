@@ -1,0 +1,16 @@
+/* Modo oscuro: retoques a mano sobre lo que genera herramientas/modo_oscuro.py. Se carga al final. */
+@media (prefers-color-scheme: dark) {
+    :root {
+        /* La página va más oscura que las tarjetas (en claro es al revés: fondo gris y tarjetas blancas). */
+        --fondo: #0f1413;
+        /* El verde invertido (#97e6d6) encandila en botones grandes: un tono más sereno, igual de legible. */
+        --verde: #6cc5ad;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    /* Velo detrás de los diálogos: invertido saldría claro; debe oscurecer la página. */
+    .swal2-container.swal2-backdrop-show {
+        background: #000000a8;
+    }
+}
