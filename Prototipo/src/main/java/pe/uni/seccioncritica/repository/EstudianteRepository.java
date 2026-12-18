@@ -71,13 +71,16 @@ public class EstudianteRepository {
         return db.sql("""
                 SELECT (SELECT COUNT(*) FROM matricula WHERE estudiante_id = :e)
                      + (SELECT COUNT(*) FROM lista_espera WHERE estudiante_id = :e)
-                     + (SELECT COUNT(*) FROM historial WHERE estudiante_id = :e)
-                     + (SELECT COUNT(*) FROM aprobado WHERE estudiante_id = :e)""")
+                     + (SELECT COUNT(*) FROM historial WHERE estudiante_id = :e)""")
                 .param("e", id).query(Integer.class).single() > 0;
     }
 
-    /** Borra al alumno con su cuenta y sus enlaces. Solo para alumnos sin historia. */
+    /**
+     * Borra al alumno con su cuenta, sus enlaces y los cursos que se le dieron por aprobados al registrarlo.
+     * Solo para alumnos sin matrículas, lista de espera ni historial.
+     */
     public void eliminar(long id) {
+        db.sql("DELETE FROM aprobado WHERE estudiante_id = ?").param(id).update();
         db.sql("DELETE FROM recuperacion WHERE estudiante_id = ?").param(id).update();
         db.sql("DELETE FROM cuenta WHERE estudiante_id = ?").param(id).update();
         db.sql("DELETE FROM estudiante WHERE id = ?").param(id).update();

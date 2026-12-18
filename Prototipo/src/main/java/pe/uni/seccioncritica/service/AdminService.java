@@ -349,7 +349,7 @@ public class AdminService {
     public void eliminarAlumno(long id) {
         estudiantes.bloquear(id).orElseThrow(() -> new RecursoNoEncontradoException("el estudiante", id));
         if (estudiantes.tieneHistoria(id))
-            throw new DatosInvalidosException("No se puede eliminar: tiene matrículas, historial o cursos aprobados. Desactívalo.");
+            throw new DatosInvalidosException("No se puede eliminar: tiene matrículas, lista de espera o historial. Desactívalo.");
         var nombre = nombreAlumno(id);
         estudiantes.eliminar(id);
         bitacora.registrar(Objeto.ALUMNO, "Alumno eliminado", nombre);

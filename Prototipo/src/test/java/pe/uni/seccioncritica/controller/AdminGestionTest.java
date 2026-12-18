@@ -291,7 +291,17 @@ class AdminGestionTest {
                 .andExpect(flash().attribute("exito", "Alumno eliminado."));
         assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM cuenta WHERE correo = 'equivocado@uni.pe'", Integer.class));
 
-        // Ana aprobó CC101: tiene historia académica.
+        // Registrado en 3.er ciclo: se le dan por aprobados los ciclos 1 y 2, y aun así se puede borrar.
+        admin(post("/admin/alumnos").param("codigo", "20999902U").param("nombre", "Otro, Alumno")
+                .param("correo", "otro@uni.pe").param("maxCreditos", "20").param("carrera", "Ingeniería de Software")
+                .param("ciclo", "3"));
+        long otro = db.queryForObject("SELECT id FROM estudiante WHERE codigo = '20999902U'", Long.class);
+        db.update("INSERT INTO aprobado (estudiante_id, curso_id) VALUES (?, 1)", otro);
+        admin(post("/admin/alumnos/" + otro + "/eliminar")).andExpect(flash().attribute("exito", "Alumno eliminado."));
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM aprobado WHERE estudiante_id = ?", Integer.class, otro));
+
+        // Con una matrícula ya tiene historia: solo se puede desactivar.
+        estudiante(1, 4).andExpect(flash().attribute("exito", containsString("Matrícula confirmada")));
         admin(get("/admin/alumnos/1")).andExpect(content().string(not(containsString("Eliminar alumno"))));
         admin(post("/admin/alumnos/1/eliminar")).andExpect(redirectedUrl("/admin/alumnos/1"))
                 .andExpect(flash().attribute("error", containsString("No se puede eliminar")));

@@ -586,7 +586,7 @@
                     </div>
                     <div class="accion-cuenta" th:if="${eliminable}">
                         <div><strong>Eliminar alumno</strong>
-                            <small>No tiene matrículas, historial ni cursos aprobados: se borra con su cuenta. No se puede deshacer.</small></div>
+                            <small>No tiene matrículas, lista de espera ni historial: se borra con su cuenta. No se puede deshacer.</small></div>
                         <form method="post" th:action="@{/admin/alumnos/{id}/eliminar(id=${a.id})}" data-peligro
                               data-confirmar-titulo="¿Eliminar al alumno?" data-confirmar-boton="Sí, eliminar"
                               th:attr="data-confirmar='Se borrará a ' + ${a.nombre} + ' (' + ${a.codigo} + ') y su cuenta. No se puede deshacer.'">
