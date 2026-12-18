@@ -104,6 +104,10 @@
                                         <span class="tipo-sesion" th:classappend="${h.tipo.name() == 'PRACTICA'} ? 'practica'" th:text="${h.tipo.etiqueta}"></span>
                                         <span th:text="${h.horario}"></span>
                                     </div>
+                                    <div class="sesion-linea" th:if="${s.tieneDocente()}">
+                                        <span class="tipo-sesion docente">Docente</span>
+                                        <span th:text="${s.docente}"></span>
+                                    </div>
                                 </td>
                                 <td>
                                     <div class="medidor" th:classappend="${!o.abierta()} ? 'lleno' : (${o.pocasVacantes()} ? 'pocas' : '')">
@@ -210,7 +214,7 @@
                                 th:data-dia="${diaStat.count}" th:text="${dia}"></strong>
                     </div>
                     <div class="cuerpo-agenda">
-                        <div class="horas"><span th:each="hora : ${#numbers.sequence(7, 21)}" th:text="${hora} + ':00'"></span></div>
+                        <div class="horas"><span th:each="hora : ${#numbers.sequence(7, 21)}" th:text="${hora % 12 == 0 ? 12 : hora % 12} + (${hora < 12} ? ' a. m.' : ' p. m.')"></span></div>
                         <div class="columna-dia" th:each="dia : ${#numbers.sequence(1, 7)}" th:data-dia="${dia}">
                             <!-- 1.2 px por minuto desde las 07:00 (420). -->
                             <article class="evento" th:each="h : ${agenda}" th:if="${h.dia == dia}"
@@ -238,6 +242,8 @@
                     <span class="codigo" th:text="${i.codigo} + ' · Sección ' + ${i.seccion}"></span>
                     <h3 th:text="${i.curso}"></h3>
                     <small th:text="${i.creditos} + ' créditos · Teoría y práctica confirmadas'"></small>
+                    <small class="docente-inscrito" th:if="${i.docente != null and !#strings.isEmpty(i.docente)}"
+                           th:text="'Docente: ' + ${i.docente}"></small>
                 </div>
                 <form method="post" th:action="@{/retirar}" data-peligro
                       data-confirmar-titulo="¿Retirarte de este curso?" data-confirmar-boton="Sí, retirarme"

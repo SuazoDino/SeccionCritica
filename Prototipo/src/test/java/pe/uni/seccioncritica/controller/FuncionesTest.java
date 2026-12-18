@@ -162,12 +162,26 @@ class FuncionesTest {
         mvc.perform(post("/admin/secciones").with(ADMIN).with(csrf()).param("cursoId", String.valueOf(curso))
                         .param("nombre", "a").param("cupo", "30")
                         .param("teoriaDia", "6").param("teoriaInicio", "06:00").param("teoriaFin", "08:00"))
-                .andExpect(flash().attribute("error", containsString("entre las 07:00 y las 22:00")));
+                .andExpect(flash().attribute("error", containsString("entre las 7:00 a. m. y las 10:00 p. m.")));
         mvc.perform(post("/admin/secciones").with(ADMIN).with(csrf()).param("cursoId", String.valueOf(curso))
                         .param("nombre", "a").param("cupo", "30")
                         .param("teoriaDia", "6").param("teoriaInicio", "08:00").param("teoriaFin", "10:00")
-                        .param("practicaDia", "6").param("practicaInicio", "10:00").param("practicaFin", "12:00"))
+                        .param("practicaDia", "6").param("practicaInicio", "10:00").param("practicaFin", "12:00")
+                        .param("docente", "Mg. ab"))
                 .andExpect(flash().attribute("exito", containsString("Sección creada")));
+        mvc.perform(post("/admin/secciones").with(ADMIN).with(csrf()).param("cursoId", String.valueOf(curso))
+                        .param("nombre", "B").param("cupo", "30").param("docente", " x ")
+                        .param("teoriaDia", "2").param("teoriaInicio", "08:00").param("teoriaFin", "10:00"))
+                .andExpect(flash().attribute("error", containsString("docente debe tener entre 3 y 120")));
+        long nueva = db.queryForObject("SELECT s.id FROM seccion s WHERE s.curso_id = ? AND s.nombre = 'A'", Long.class, curso);
+        // El docente se corrige aunque la sección tenga alumnos; vacío la deja sin docente.
+        mvc.perform(post("/admin/secciones/" + nueva).with(ADMIN).with(csrf()).param("nombre", "A")
+                        .param("docente", "  Dra.   Lucía   Paredes ")
+                        .param("teoriaDia", "6").param("teoriaInicio", "08:00").param("teoriaFin", "10:00")
+                        .param("practicaDia", "6").param("practicaInicio", "10:00").param("practicaFin", "12:00"))
+                .andExpect(flash().attribute("exito", containsString("Sección actualizada")));
+        mvc.perform(get("/admin/secciones/" + nueva).with(ADMIN))
+                .andExpect(content().string(containsString("Dra. Lucía Paredes")));
         mvc.perform(post("/admin/secciones").with(ADMIN).with(csrf()).param("cursoId", String.valueOf(curso))
                         .param("nombre", "A").param("cupo", "30")
                         .param("teoriaDia", "1").param("teoriaInicio", "08:00").param("teoriaFin", "10:00"))
@@ -175,7 +189,8 @@ class FuncionesTest {
 
         mvc.perform(get("/oferta").with(PaginasTest.sesion(1)))
                 .andExpect(content().string(containsString("Inteligencia artificial")))
-                .andExpect(content().string(containsString("Sábado · 10:00–12:00")));
+                .andExpect(content().string(containsString("Sábado · 10:00 a. m.–12:00 p. m.")))
+                .andExpect(content().string(containsString("Dra. Lucía Paredes")));
         mvc.perform(get("/admin/oferta").with(ADMIN)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("IA401")));
     }
@@ -212,11 +227,11 @@ class FuncionesTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
             0 | ''    | 08:00 | 8 | 10:00 | ''    | La teoría necesita hora de inicio y de fin.
-            0 | 06:30 | 06:00 | 8 | 10:00 | ''    | La teoría debe estar entre las 07:00 y las 22:00.
+            0 | 06:30 | 06:00 | 8 | 10:00 | ''    | La teoría debe estar entre las 7:00 a. m. y las 10:00 p. m.
             0 | 09:00 | 08:00 | 8 | 10:00 | ''    | La teoría debe terminar después de empezar.
             0 | 07:00 | 08:00 | 8 | 10:00 | ''    | La teoría necesita un día.
             1 | 07:00 | 08:00 | 5 | 10:00 | ''    | La práctica necesita hora de inicio y de fin.
-            1 | 07:00 | 08:00 | 8 | 20:00 | 22:01 | La práctica debe estar entre las 07:00 y las 22:00.
+            1 | 07:00 | 08:00 | 8 | 20:00 | 22:01 | La práctica debe estar entre las 7:00 a. m. y las 10:00 p. m.
             1 | 07:00 | 08:00 | 8 | 11:00 | 11:00 | La práctica debe terminar después de empezar.
             1 | 07:00 | 08:00 | 8 | 11:00 | 12:00 | La práctica necesita un día.
             """)

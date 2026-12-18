@@ -12,6 +12,8 @@ import org.springframework.security.web.session.InvalidSessionStrategy;
  *   <li>Si solo estaba abriendo una página pública (login, activar, recuperar), se le muestra tal cual,
  *       sin avisos: no perdió nada.</li>
  *   <li>Si estaba usando el portal o enviando un formulario, vuelve al login con el aviso de sesión expirada.</li>
+ *   <li>Si la sesión sigue viva (solo faltaba el token CSRF de un formulario viejo), vuelve a la página con un
+ *       aviso para reintentar.</li>
  * </ul>
  */
 class SesionVencida implements InvalidSessionStrategy {
@@ -19,6 +21,12 @@ class SesionVencida implements InvalidSessionStrategy {
 
     @Override
     public void onInvalidSessionDetected(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        // Spring también llega aquí si falta el token CSRF; con la sesión viva no venció nada: la página era vieja
+        // (p. ej. se inició sesión en otra pestaña después de abrirla).
+        if (request.getRequestedSessionId() != null && request.isRequestedSessionIdValid()) {
+            PaginaDesactualizada.volver(request, response);
+            return;
+        }
         request.getSession(true);   // sesión nueva: la siguiente solicitud ya no se considera vencida
         String ruta = request.getRequestURI().substring(request.getContextPath().length());
         boolean paginaPublica = "GET".equals(request.getMethod()) && PUBLICAS.contains(ruta);

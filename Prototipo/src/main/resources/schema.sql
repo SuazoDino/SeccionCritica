@@ -158,3 +158,13 @@ CREATE TABLE IF NOT EXISTS bitacora (
     accion  VARCHAR(60)              NOT NULL,
     detalle VARCHAR(300)             NOT NULL
 );
+
+-- Docente a cargo de la sección. Solo informativo: se muestra al alumno, no hay cuentas de docente.
+ALTER TABLE seccion ADD COLUMN IF NOT EXISTS docente VARCHAR(120);
+
+-- Catálogos que ya se cargaron una vez (data-plan-software.sql). Después de la primera carga el script no vuelve a
+-- insertar nada: lo que la coordinación borre o cambie desde el panel se queda así aunque el servidor se reinicie.
+CREATE TABLE IF NOT EXISTS semilla (
+    nombre  VARCHAR(60) PRIMARY KEY,
+    cargada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

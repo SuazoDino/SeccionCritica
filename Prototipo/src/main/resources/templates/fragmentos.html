@@ -18,6 +18,7 @@
     <th:block th:if="${panel}">
         <link rel="stylesheet" th:href="@{/matricula.css}">
         <link rel="stylesheet" th:href="@{/oscuro-matricula.css}">
+        <script th:src="@{/avisos.js}"></script>
         <script th:src="@{/vendor/sweetalert2/sweetalert2.all.min.js}" defer></script>
         <script th:src="@{/matricula.js}" defer></script>
     </th:block>
@@ -110,18 +111,47 @@
     </div>
 </section>
 
-<!-- Opciones de una lista de horas (24 h, cada 30 min). "desde" y "hasta" van en medias horas: 14 = 07:00,
-     44 = 22:00, 47 = 23:30; 48 agrega además 23:59 (fin del día). "elegida" (texto HH:mm) queda seleccionada; si
-     no cae en la lista (ej. 10:15) se agrega igual para no perderla. "vacio": texto de la opción sin hora. -->
+<!-- Opciones de una lista de horas cada 30 min. El valor va en 24 h (HH:mm) y el texto en 12 h ("8:30 a. m.").
+     "desde" y "hasta" van en medias horas: 14 = 07:00, 44 = 22:00, 47 = 23:30; 48 agrega además 23:59 (fin del
+     día). "elegida" (HH:mm) queda seleccionada; si no cae en la lista (ej. 10:15) se agrega igual para no perderla.
+     "vacio": texto de la opción sin hora. -->
 <th:block th:fragment="opciones-hora(desde, hasta, elegida, vacio)"
           th:with="finDelDia=${hasta >= 48}, enLista=${elegida == null or elegida == '' or elegida.endsWith(':00')
                    or elegida.endsWith(':30') or (hasta >= 48 and elegida == '23:59')}">
     <option th:if="${vacio != null}" value="" th:text="${vacio}" th:selected="${elegida == null or elegida == ''}"></option>
     <option th:unless="${enLista}" th:value="${elegida}" th:text="${elegida}" selected></option>
     <option th:each="m : ${#numbers.sequence(desde, hasta >= 48 ? 47 : hasta)}"
-            th:with="h=${#numbers.formatInteger(m / 2, 2)} + ':' + (${m % 2 == 0} ? '00' : '30')"
-            th:value="${h}" th:text="${h}" th:selected="${h == elegida}"></option>
-    <option th:if="${finDelDia}" value="23:59" th:selected="${elegida == '23:59'}">23:59 (fin del día)</option>
+            th:with="hh=${m / 2}, mm=${m % 2 == 0 ? '00' : '30'}, h=${#numbers.formatInteger(hh, 2)} + ':' + ${mm}"
+            th:value="${h}" th:selected="${h == elegida}"
+            th:text="${hh % 12 == 0 ? 12 : hh % 12} + ':' + ${mm} + (${hh < 12} ? ' a. m.' : ' p. m.')"></option>
+    <option th:if="${finDelDia}" value="23:59" th:selected="${elegida == '23:59'}">11:59 p. m. (fin del día)</option>
 </th:block>
+
+<!-- Horario de una sesión (teoría o práctica): día con botones y horas de 7:00 a. m. a 10:00 p. m.
+     tipo: "teoria" o "practica" (nombre de los campos). opcional: agrega "Sin práctica". bloqueado: la sección tiene
+     alumnos, así que el horario se muestra pero no se puede cambiar (el formulario envía el actual en campos ocultos). -->
+<fieldset th:fragment="horario-sesion(prefijo, tipo, titulo, opcional, dia, inicio, fin, bloqueado)"
+          class="selector-sesion" th:classappend="${opcional} ? 'practica-opcional'" th:disabled="${bloqueado}"
+          data-selector-sesion>
+    <legend th:text="${titulo}"></legend>
+    <div class="dias-semana" role="radiogroup" th:aria-label="'Día de la ' + ${#strings.toLowerCase(titulo)}">
+        <label class="dia-opcion sin-dia" th:if="${opcional}">
+            <input type="radio" th:name="${tipo} + 'Dia'" value="" th:checked="${dia == null}"><span>Sin práctica</span></label>
+        <label class="dia-opcion" th:each="d : ${#numbers.sequence(1, 7)}"
+               th:title="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }">
+            <input type="radio" th:name="${tipo} + 'Dia'" th:value="${d}" th:checked="${dia == d}" th:required="${!opcional}">
+            <span th:text="${ {'Lun','Mar','Mié','Jue','Vie','Sáb','Dom'}[d - 1] }"></span></label>
+    </div>
+    <div class="horas-sesion">
+        <div><label th:for="${prefijo} + '-' + ${tipo} + '-inicio'">Desde</label>
+            <select th:id="${prefijo} + '-' + ${tipo} + '-inicio'" th:name="${tipo} + 'Inicio'" th:required="${!opcional}"
+                    th:insert="~{fragmentos :: opciones-hora(14, 43, ${inicio}, ${opcional} ? '—' : 'Elige la hora')}"></select></div>
+        <span class="flecha-horas" aria-hidden="true">→</span>
+        <div><label th:for="${prefijo} + '-' + ${tipo} + '-fin'">Hasta</label>
+            <select th:id="${prefijo} + '-' + ${tipo} + '-fin'" th:name="${tipo} + 'Fin'" th:required="${!opcional}"
+                    th:insert="~{fragmentos :: opciones-hora(15, 44, ${fin}, ${opcional} ? '—' : 'Elige la hora')}"></select></div>
+    </div>
+    <small class="duracion-sesion" aria-live="polite"></small>
+</fieldset>
 </body>
 </html>

@@ -911,4 +911,66 @@
         color: var(--azul);
         border: 1px solid #1a2f52;
     }
+    select:not([multiple]):not([size]) {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234d5f56' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    }
+    .opcional {
+        color: #87978f;
+    }
+    .dia-opcion span {
+        border: 1px solid #3d4540;
+        background: #1d1d1d;
+        color: #b3c6bc;
+    }
+    .dia-opcion.sin-dia span {
+        color: #8d9e95;
+    }
+    .dia-opcion:hover span {
+        border-color: var(--verde);
+    }
+    .dia-opcion input:checked + span {
+        background: var(--verde);
+        border-color: var(--verde);
+        color: #1d1d1d;
+    }
+    .dia-opcion.sin-dia input:checked + span {
+        background: #292a29;
+        border-color: #49594f;
+        color: #b3c6bc;
+    }
+    .dia-opcion input:focus-visible + span {
+        outline: 3px solid #97e6d640;
+    }
+    .flecha-horas {
+        color: #6d7f75;
+    }
+    .duracion-sesion {
+        color: #9eb0a7;
+    }
+    .duracion-sesion.mal {
+        color: #e7584d;
+    }
+    .tipo-sesion {
+        background: #222836;
+        color: #648dd5;
+    }
+    .tipo-sesion.docente {
+        background: #273d33;
+        color: #8ddec4;
+    }
+    .docente-seccion {
+        color: #9eb0a7;
+    }
+    .tarjeta-personas {
+        background: #1d1d1d;
+        border: 1px solid var(--linea);
+    }
+    .cabecera-personas {
+        border-bottom: 1px solid var(--linea);
+        background: #202121;
+    }
+    .badge.badge-espera {
+        background: #524320;
+        color: #ecba6f;
+    }
 }

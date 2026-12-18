@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -189,6 +191,45 @@ class AccesoTest {
         mvc.perform(post("/login").with(cookieVieja())
                         .param("codigo", "20230001A").param("clave", "Matricula2026").param("_csrf", "token-de-la-sesion-vieja"))
                 .andExpect(unauthenticated()).andExpect(redirectedUrl("/login?expirada"));
+    }
+
+    /** Formulario enviado desde una página que se abrió antes de iniciar sesión en otra pestaña. */
+    private org.springframework.mock.web.MockHttpSession enviarDesde(String referer,
+            org.springframework.test.web.servlet.request.RequestPostProcessor token, String destino) throws Exception {
+        var resultado = mvc.perform(post("/matricular").with(PaginasTest.sesion(1)).with(token)
+                        .header("Referer", referer).param("seccion", "4"))
+                .andExpect(redirectedUrl(destino)).andReturn();
+        return (org.springframework.mock.web.MockHttpSession) resultado.getRequest().getSession();
+    }
+
+    @Test
+    void unFormularioViejoVuelveALaPaginaConUnAvisoEnVezDeNegarElAcceso() throws Exception {
+        var invalido = csrf().useInvalidToken();
+        var matriculas = "SELECT COUNT(*) FROM matricula";
+        int antes = db.queryForObject(matriculas, Integer.class);
+        var sesion = enviarDesde("http://localhost/oferta", invalido, "/oferta");
+        mvc.perform(get("/oferta").session(sesion).with(PaginasTest.sesion(1)))
+                .andExpect(content().string(containsString("La página estaba desactualizada y no se guardó nada")));
+        assertEquals(antes, db.queryForObject(matriculas, Integer.class), "no se guardó nada");
+
+        // Solo se vuelve a páginas de este sitio; lo demás, a la portada del rol.
+        enviarDesde("https://otro.example/oferta", invalido, "/");
+        enviarDesde("http://localhost//otro.example/oferta", invalido, "/");
+        enviarDesde("http://localhost/login", invalido, "/");
+        enviarDesde("http://localhost/%zz", invalido, "/");
+        enviarDesde("http://localhost/oferta?x=<script>", invalido, "/");
+        mvc.perform(post("/matricular").with(PaginasTest.sesion(1)).with(invalido).param("seccion", "4"))
+                .andExpect(redirectedUrl("/"));
+
+        // Sin token en la sesión pero con la sesión viva: tampoco venció nada.
+        enviarDesde("http://localhost/matriculas", r -> {
+            r.setRequestedSessionId("sesion-viva");
+            r.setRequestedSessionIdValid(true);
+            return r;
+        }, "/matriculas");
+
+        // Un acceso realmente prohibido sigue siendo la página 403.
+        mvc.perform(get("/admin").with(PaginasTest.sesion(1))).andExpect(status().isForbidden());
     }
 
     @Test

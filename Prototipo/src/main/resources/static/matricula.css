@@ -3178,3 +3178,294 @@ button.peligro-solido:focus-visible {
     color: var(--azul);
     border: 1px solid #c7dbfb;
 }
+
+/* Los avisos del servidor salen como globo en la esquina (ver avisos.js y matricula.js). */
+.avisos-flotantes .contenido .alerta.exito,
+.avisos-flotantes .contenido .alerta.error {
+    display: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Listas desplegables: flecha propia con aire a la derecha (la del navegador quedaba pegada al borde).
+   --------------------------------------------------------------------------------------------------------------- */
+select:not([multiple]):not([size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 44px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234d5f56' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    background-size: 14px;
+    cursor: pointer;
+    text-overflow: ellipsis;
+}
+
+select:disabled {
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+.opcional {
+    font-weight: 400;
+    color: #6b7c73;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Horario de una sesión (Cursos y secciones): días como botones y rango de horas.
+   --------------------------------------------------------------------------------------------------------------- */
+.selector-sesion {
+    display: grid;
+    gap: 12px;
+}
+
+.dias-semana {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.practica-opcional .dias-semana {
+    grid-template-columns: auto repeat(7, minmax(0, 1fr));
+}
+
+.dia-opcion {
+    position: relative;
+    margin: 0;
+}
+
+.dia-opcion input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+}
+
+.dia-opcion span {
+    display: block;
+    padding: 10px 4px;
+    border: 1px solid #cfd8d3;
+    border-radius: 8px;
+    background: #fff;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #33443b;
+    transition: background .15s, border-color .15s, color .15s;
+}
+
+.dia-opcion.sin-dia span {
+    padding-inline: 12px;
+    font-weight: 500;
+    color: #63746b;
+}
+
+.dia-opcion:hover span {
+    border-color: var(--verde);
+}
+
+.dia-opcion input:checked + span {
+    background: var(--verde);
+    border-color: var(--verde);
+    color: #fff;
+}
+
+.dia-opcion.sin-dia input:checked + span {
+    background: #eef2ef;
+    border-color: #b9c6be;
+    color: #33443b;
+}
+
+.dia-opcion input:focus-visible + span {
+    outline: 3px solid #165c4e40;
+    outline-offset: 1px;
+}
+
+.selector-sesion:disabled .dia-opcion span {
+    cursor: not-allowed;
+    opacity: .7;
+}
+
+.horas-sesion {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: 10px;
+}
+
+.horas-sesion label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.flecha-horas {
+    padding-bottom: 13px;
+    color: #8a9a91;
+}
+
+.selector-sesion.sin-practica .horas-sesion {
+    opacity: .45;
+}
+
+.duracion-sesion {
+    min-height: 18px;
+    font-size: 12px;
+    color: #4d5f56;
+}
+
+.duracion-sesion.mal {
+    color: #b42318;
+    font-weight: 600;
+}
+
+@media (max-width: 560px) {
+    .dias-semana,
+    .practica-opcional .dias-semana {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .dia-opcion.sin-dia {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Etiquetas de sesión y docente: teoría azul, práctica ámbar, docente verde; las tres se distinguen del texto.
+   --------------------------------------------------------------------------------------------------------------- */
+.tipo-sesion {
+    background: #dfe8fb;
+    color: #2a539c;
+}
+
+.tipo-sesion.docente {
+    background: #dcefe6;
+    color: #1f6a52;
+}
+
+.sesion-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.docente-seccion {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 7px 0;
+    font-size: 13px;
+    color: #4d5f56;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Detalle de sección: matriculados y lista de espera como tarjetas.
+   --------------------------------------------------------------------------------------------------------------- */
+.personas-seccion {
+    margin-top: 28px;
+    align-items: start;
+}
+
+.tarjeta-personas {
+    background: #fff;
+    border: 1px solid var(--linea);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.cabecera-personas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--linea);
+    background: #fafcfb;
+}
+
+.tarjeta-personas h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.tarjeta-personas .vacio-corto {
+    margin: 0;
+    padding: 18px 20px;
+}
+
+.tarjeta-personas .lista-personas {
+    margin: 0;
+}
+
+.lista-personas .persona {
+    min-width: 0;
+}
+
+.lista-personas .persona strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.badge.badge-espera {
+    background: #f6e7c4;
+    color: #8a5a12;
+}
+
+/* Títulos con contador: en el celular el contador se queda al lado del título en vez de caer debajo. */
+@media (max-width: 1000px) {
+    .encabezado {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+}
+
+@media (max-width: 560px) {
+    .indicadores {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .indicadores div {
+        padding: 12px;
+    }
+    .indicadores strong {
+        font-size: 22px;
+    }
+    .indicadores small {
+        font-size: 9px;
+        letter-spacing: .5px;
+    }
+    .indicadores div > span:not(.barra-ocupacion) {
+        display: none;
+    }
+    .tarjeta-cupo {
+        grid-template-columns: 1fr;
+    }
+    .titulo-con-estado .exportar {
+        width: 100%;
+        text-align: center;
+    }
+    .horas-sesion {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .flecha-horas {
+        display: none;
+    }
+}
+
+.docente-inscrito {
+    display: block;
+    margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+    select:not([multiple]):not([size]) {
+        padding-right: 30px;
+        background-position: right 10px center;
+        background-size: 12px;
+    }
+    .horas-sesion select {
+        padding-left: 12px;
+    }
+}

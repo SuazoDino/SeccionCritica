@@ -47,6 +47,8 @@ public class SeguridadConfig {
                         .rememberMeParameter("recordarme")
                         .tokenValiditySeconds(7 * 24 * 60 * 60))
                 .sessionManagement(s -> s.invalidSessionStrategy(new SesionVencida()))
+                // Token CSRF viejo (pestaña abierta antes de iniciar sesión): volver a la página, no "sin acceso".
+                .exceptionHandling(e -> e.accessDeniedHandler(new PaginaDesactualizada()))
                 .logout(l -> l.logoutSuccessUrl("/login?salida").deleteCookies("JSESSIONID"))
                 .headers(h -> h
                         // El enlace de recuperación lleva el token en la URL: no debe filtrarse a otros sitios.

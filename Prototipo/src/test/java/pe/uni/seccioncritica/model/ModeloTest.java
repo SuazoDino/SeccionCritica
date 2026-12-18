@@ -30,9 +30,13 @@ class ModeloTest {
 
     @Test
     void elHorarioSeFormateaConDiaYHoras() {
-        assertEquals("Miércoles · 10:00–12:00", PRACTICA_10_12.horario());
-        assertEquals("10:00–12:00", PRACTICA_10_12.horas());
-        assertEquals("Lunes · 07:05–22:00", BloqueHorario.formatear(1, 425, 1320));
+        assertEquals("Miércoles · 10:00 a. m.–12:00 p. m.", PRACTICA_10_12.horario());
+        assertEquals("10:00 a. m.–12:00 p. m.", PRACTICA_10_12.horas());
+        assertEquals("Lunes · 7:05 a. m.–10:00 p. m.", BloqueHorario.formatear(1, 425, 1320));
+        assertEquals("Jueves · 8:00–10:00 a. m.", BloqueHorario.formatear(4, 480, 600));
+        assertEquals("Viernes · 2:00–4:30 p. m.", BloqueHorario.formatear(5, 840, 990));
+        assertEquals("12:00 a. m.", BloqueHorario.doce(0, true));
+        assertEquals("10:00 p. m.–12:00 a. m.", BloqueHorario.rango(1320, 1440));
         assertEquals("Práctica", TipoSesion.PRACTICA.etiqueta());
     }
 

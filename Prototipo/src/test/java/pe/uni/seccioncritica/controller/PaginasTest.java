@@ -57,7 +57,7 @@ class PaginasTest {
         mvc.perform(get("/matriculas").with(sesion(1)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Construcción de software")))
-                .andExpect(content().string(containsString("Miércoles · 14:00–16:00")));
+                .andExpect(content().string(containsString("Miércoles · 2:00–4:00 p. m.")));
 
         mvc.perform(post("/matricular").with(sesion(2)).with(csrf()).param("seccion", "4"))
                 .andExpect(redirectedUrl("/oferta"))
@@ -132,6 +132,12 @@ class PaginasTest {
         mvc.perform(get("/app.css")).andExpect(status().isOk());
         mvc.perform(get("/matricula.css")).andExpect(status().isOk());
         mvc.perform(get("/matricula.js")).andExpect(status().isOk());
+        // Las páginas piden los recursos con la huella de su contenido, y esos se guardan en caché un año.
+        var login = mvc.perform(get("/login")).andReturn().getResponse().getContentAsString();
+        var css = java.util.regex.Pattern.compile("/app-[0-9a-f]{32}\\.css").matcher(login);
+        org.junit.jupiter.api.Assertions.assertTrue(css.find(), "app.css sin versión en el login");
+        mvc.perform(get(css.group())).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("max-age=31536000")));
         mvc.perform(get("/actuator/health")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("UP")));
     }

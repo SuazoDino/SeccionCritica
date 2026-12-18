@@ -23,8 +23,6 @@ const Aviso = window.Swal ? Swal.mixin({
   position: 'top-end',
   showConfirmButton: false,
   showCloseButton: true,
-  timer: 5000,
-  timerProgressBar: true,
   customClass: { popup: 'sc-toast' },
   didOpen: toast => {
     toast.addEventListener('mouseenter', Swal.stopTimer);
@@ -51,13 +49,22 @@ if (errorDialog) {
   }
 }
 
-// Mensajes de éxito y error del servidor (.alerta): se muestran como aviso flotante.
+// Mensajes de éxito y error del servidor (.alerta): globo en la esquina. El de éxito se cierra solo a los
+// 6 segundos (se pausa con el mouse encima); el de error se queda hasta cerrarlo, para que se alcance a leer.
+// avisos.js ya los ocultó antes de pintar la página; sin SweetAlert2 se vuelven a mostrar en la página.
 if (Aviso) {
+  window.avisosMostrados = true;
   document.querySelectorAll('.contenido .alerta.exito, .contenido .alerta.error').forEach(alerta => {
     const exito = alerta.classList.contains('exito');
-    alerta.hidden = true;
-    Aviso.fire({ icon: exito ? 'success' : 'error', title: alerta.textContent.trim(), timer: exito ? 5000 : 8000 });
+    Aviso.fire({
+      icon: exito ? 'success' : 'error',
+      title: alerta.textContent.trim(),
+      timer: exito ? 6000 : undefined,
+      timerProgressBar: exito,
+    });
   });
+} else {
+  document.documentElement.classList.remove('avisos-flotantes');
 }
 
 // Confirmación antes de enviar. Atributos del formulario:
@@ -226,4 +233,45 @@ document.querySelectorAll('.barra-oferta[data-tabla]').forEach(barra => {
 document.querySelectorAll('[data-regresar]').forEach(boton => {
   if (history.length > 1) boton.hidden = false;
   boton.addEventListener('click', () => history.back());
+});
+
+// Horario de una sesión (Cursos y secciones): muestra la duración, sugiere el fin 2 horas después del inicio
+// y atenúa las horas de la práctica cuando se elige "Sin práctica".
+document.querySelectorAll('[data-selector-sesion]').forEach(caja => {
+  const inicio = caja.querySelector('select[name$="Inicio"]');
+  const fin = caja.querySelector('select[name$="Fin"]');
+  const aviso = caja.querySelector('.duracion-sesion');
+  const minutos = valor => { const [h, m] = (valor || '').split(':').map(Number); return h * 60 + m; };
+  const texto = sel => sel.selectedOptions[0]?.textContent.trim() || '';
+  const sinDia = () => caja.querySelector('input[type=radio][value=""]')?.checked;
+
+  function actualizar() {
+    const sinPractica = sinDia();
+    caja.classList.toggle('sin-practica', !!sinPractica);
+    aviso.classList.remove('mal');
+    if (sinPractica) { aviso.textContent = 'La sección no tendrá práctica.'; return; }
+    if (!inicio.value || !fin.value) { aviso.textContent = ''; return; }
+    const duracion = minutos(fin.value) - minutos(inicio.value);
+    if (duracion <= 0) {
+      aviso.textContent = 'La hora de fin debe ser después de la de inicio.';
+      aviso.classList.add('mal');
+      return;
+    }
+    const horas = Math.floor(duracion / 60), resto = duracion % 60;
+    const largo = (horas ? `${horas} ${horas === 1 ? 'hora' : 'horas'}` : '') + (resto ? `${horas ? ' y ' : ''}${resto} min` : '');
+    aviso.textContent = `${largo} · ${texto(inicio)} a ${texto(fin)}`;
+  }
+
+  inicio.addEventListener('change', () => {
+    // Sugerencia: 2 horas después, si el fin está vacío o quedó antes del inicio.
+    if (inicio.value && (!fin.value || minutos(fin.value) <= minutos(inicio.value))) {
+      const sugerido = minutos(inicio.value) + 120;
+      const valor = `${String(Math.floor(sugerido / 60)).padStart(2, '0')}:${String(sugerido % 60).padStart(2, '0')}`;
+      if ([...fin.options].some(o => o.value === valor)) fin.value = valor;
+    }
+    actualizar();
+  });
+  fin.addEventListener('change', actualizar);
+  caja.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', actualizar));
+  actualizar();
 });

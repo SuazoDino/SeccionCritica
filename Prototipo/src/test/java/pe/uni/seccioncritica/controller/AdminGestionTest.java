@@ -410,7 +410,7 @@ class AdminGestionTest {
         var hoy = LocalDate.now(Movimiento.ZONA);
         admin(get("/admin/calendario"))
                 .andExpect(content().string(containsString("name=\"horaApertura\"")))
-                .andExpect(content().string(containsString("23:59 (fin del día)")));
+                .andExpect(content().string(containsString("11:59 p. m. (fin del día)")));
         // Mañana a las 10:00: todavía no abre, y el alumno ve cuándo.
         admin(post("/admin/calendario").param("modo", "SEGUN_CALENDARIO")
                         .param("matriculaInicio", hoy.plusDays(1).toString()).param("horaApertura", "10:00")

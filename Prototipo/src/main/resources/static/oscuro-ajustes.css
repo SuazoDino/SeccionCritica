@@ -14,3 +14,31 @@
         background: #000000a8;
     }
 }
+
+@media (prefers-color-scheme: dark) {
+    /* Flecha de las listas desplegables: es una imagen, el generador no la invierte. */
+    select:not([multiple]):not([size]) {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b9c9c0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    }
+
+    /* Etiquetas de sesión con color propio: invertidas quedaban casi del color de la tarjeta. */
+    .tipo-sesion {
+        background: #1d2f52;
+        color: #a9c4ff;
+    }
+    .tipo-sesion.practica {
+        background: #45321a;
+        color: #f1c98f;
+    }
+    .tipo-sesion.docente {
+        background: #173b30;
+        color: #8fdcc2;
+    }
+
+    /* Día elegido en el horario: verde de la marca con texto oscuro. */
+    .dia-opcion input:checked + span {
+        background: var(--verde);
+        border-color: var(--verde);
+        color: #0f1413;
+    }
+}

@@ -55,16 +55,16 @@ public class SeccionRepository {
                 SELECT s.id AS seccion_id, c.codigo, c.nombre AS curso, s.nombre AS seccion,
                        s.cupo_maximo, s.cupo_disponible,
                        (SELECT COUNT(*) FROM lista_espera e WHERE e.seccion_id = s.id) AS en_espera,
-                       CASE WHEN s.activo AND c.activo THEN TRUE ELSE FALSE END AS activa
+                       CASE WHEN s.activo AND c.activo THEN TRUE ELSE FALSE END AS activa, s.docente
                 FROM seccion s JOIN curso c ON c.id = s.curso_id
                 ORDER BY c.codigo, s.nombre""")
                 .query(OcupacionSeccion.class).list();
     }
 
-    public long crear(long cursoId, String nombre, int cupo) {
+    public long crear(long cursoId, String nombre, int cupo, String docente) {
         long id = db.sql("SELECT nextval('seq_seccion')").query(Long.class).single();
-        db.sql("INSERT INTO seccion (id, curso_id, nombre, cupo_maximo, cupo_disponible) VALUES (?, ?, ?, ?, ?)")
-                .params(id, cursoId, nombre, cupo, cupo).update();
+        db.sql("INSERT INTO seccion (id, curso_id, nombre, cupo_maximo, cupo_disponible, docente) VALUES (?, ?, ?, ?, ?, ?)")
+                .params(id, cursoId, nombre, cupo, cupo, docente).update();
         return id;
     }
 
@@ -116,8 +116,8 @@ public class SeccionRepository {
         db.sql("DELETE FROM seccion WHERE id = ?").param(id).update();
     }
 
-    public void renombrar(long id, String nombre) {
-        db.sql("UPDATE seccion SET nombre = ? WHERE id = ?").params(nombre, id).update();
+    public void renombrar(long id, String nombre, String docente) {
+        db.sql("UPDATE seccion SET nombre = ?, docente = ? WHERE id = ?").params(nombre, docente, id).update();
     }
 
     public void borrarSesiones(long seccionId) {

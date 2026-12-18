@@ -66,6 +66,59 @@ class PlanSoftwareTest {
                 Long.class, curso, nombre);
     }
 
+    /** Vuelve a ejecutar el script del plan, como en cada arranque del servidor. */
+    private void reiniciarServidor() {
+        var script = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                new org.springframework.core.io.ClassPathResource("data-plan-software.sql"));
+        script.setSqlScriptEncoding("UTF-8");
+        script.execute(java.util.Objects.requireNonNull(db.getDataSource()));
+    }
+
+    @Test
+    void loQueLaCoordinacionCambiaNoReviveAlReiniciar() {
+        long borrada = seccion("SW805", "B");
+        long editada = seccion("SW805", "A");
+        // Copia de lo que se toca, para dejar la base como estaba (la comparten las demás pruebas de esta clase).
+        var seccionBorrada = db.queryForMap("SELECT * FROM seccion WHERE id = ?", borrada);
+        var sesiones = db.queryForList("SELECT * FROM sesion WHERE seccion_id IN (?, ?)", borrada, editada);
+        var nombreCurso = db.queryForObject("SELECT nombre FROM curso WHERE codigo = 'SW803'", String.class);
+        try {
+            cambiarYReiniciar(borrada, editada);
+        } finally {
+            db.update("DELETE FROM sesion WHERE seccion_id IN (?, ?)", borrada, editada);
+            db.update("INSERT INTO seccion (id, curso_id, nombre, cupo_maximo, cupo_disponible) VALUES (?, ?, ?, ?, ?)",
+                    seccionBorrada.get("ID"), seccionBorrada.get("CURSO_ID"), seccionBorrada.get("NOMBRE"),
+                    seccionBorrada.get("CUPO_MAXIMO"), seccionBorrada.get("CUPO_DISPONIBLE"));
+            for (var x : sesiones)
+                db.update("INSERT INTO sesion (id, seccion_id, tipo, dia, inicio, fin) VALUES (?, ?, ?, ?, ?, ?)",
+                        x.get("ID"), x.get("SECCION_ID"), x.get("TIPO"), x.get("DIA"), x.get("INICIO"), x.get("FIN"));
+            db.update("UPDATE curso SET nombre = ? WHERE codigo = 'SW803'", nombreCurso);
+        }
+    }
+
+    private void cambiarYReiniciar(long borrada, long editada) {
+        db.update("DELETE FROM sesion WHERE seccion_id = ?", borrada);
+        db.update("DELETE FROM seccion WHERE id = ?", borrada);
+        db.update("DELETE FROM sesion WHERE seccion_id = ?", editada);
+        db.update("INSERT INTO sesion (id, seccion_id, tipo, dia, inicio, fin) VALUES (9901, ?, 'TEORIA', 6, 480, 600)", editada);
+        db.update("UPDATE curso SET nombre = 'Nombre cambiado' WHERE codigo = 'SW803'");
+        int cursos = db.queryForObject("SELECT COUNT(*) FROM curso", Integer.class);
+
+        reiniciarServidor();
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM seccion WHERE id = ?", Integer.class, borrada),
+                "la sección borrada no vuelve");
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM sesion WHERE seccion_id = ?", Integer.class, editada),
+                "el horario editado no se duplica con el original");
+        assertEquals("Nombre cambiado", db.queryForObject("SELECT nombre FROM curso WHERE codigo = 'SW803'", String.class));
+        assertEquals(cursos, db.queryForObject("SELECT COUNT(*) FROM curso", Integer.class));
+
+        // Una base que ya tenía el plan antes de existir la marca (como la de Render): se da por cargada.
+        db.update("DELETE FROM semilla");
+        reiniciarServidor();
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM seccion WHERE id = ?", Integer.class, borrada));
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM semilla WHERE nombre = 'plan-software'", Integer.class));
+    }
+
     @Test
     void elPlanTieneSusDiezCiclosYLosElectivos() {
         assertEquals(63, db.queryForObject("SELECT COUNT(*) FROM curso WHERE ciclo IS NOT NULL", Integer.class));

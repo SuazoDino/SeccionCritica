@@ -103,7 +103,11 @@
             </div>
             <div class="sesiones-chips">
                 <span class="sesion-chip" th:each="h : ${sesiones}" th:classappend="${h.tipo.name() == 'PRACTICA'} ? 'practica'">
-                    <strong th:text="${h.tipo.etiqueta}"></strong> <span th:text="${h.horario}"></span></span>
+                    <span class="tipo-sesion" th:classappend="${h.tipo.name() == 'PRACTICA'} ? 'practica'" th:text="${h.tipo.etiqueta}"></span>
+                    <span th:text="${h.horario}"></span></span>
+                <span class="sesion-chip docente-chip">
+                    <span class="tipo-sesion docente">Docente</span>
+                    <span th:text="${seccion.docente != null and !#strings.isEmpty(seccion.docente)} ? ${seccion.docente} : 'Sin asignar'"></span></span>
             </div>
             <div class="indicadores">
                 <div><small>OCUPADAS</small><strong th:text="${seccion.ocupados()} + ' / ' + ${seccion.cupoMaximo}"></strong>
@@ -124,70 +128,55 @@
                 <small th:text="'Mínimo ' + ${seccion.ocupados() > 0 ? seccion.ocupados() : 1} + ' (matriculados actuales). Si lo aumentas, las vacantes nuevas pasan automáticamente a la lista de espera.'"></small>
             </form>
 
-            <div class="dos-columnas">
-                <div>
-                    <div class="encabezado"><h2 id="matriculados">Matriculados</h2>
-                        <span class="badge" th:text="${#lists.size(matriculados)}"></span></div>
+            <div class="dos-columnas personas-seccion">
+                <section class="tarjeta-personas" aria-labelledby="matriculados">
+                    <div class="cabecera-personas"><h2 id="matriculados">Matriculados</h2>
+                        <span class="badge" th:text="${#lists.size(matriculados)} + ' de ' + ${seccion.cupoMaximo}"></span></div>
                     <p class="vacio-corto" th:if="${#lists.isEmpty(matriculados)}">Nadie se ha matriculado todavía.</p>
                     <ul class="lista-personas" th:unless="${#lists.isEmpty(matriculados)}">
                         <li th:each="e : ${matriculados}"><span class="avatar mini" th:text="${e.iniciales()}"></span>
-                            <span><strong th:text="${e.nombre}"></strong><code th:text="${e.codigo}"></code></span></li>
+                            <span class="persona"><strong th:text="${e.nombre}"></strong><code th:text="${e.codigo}"></code></span></li>
                     </ul>
-                </div>
-                <div>
-                    <div class="encabezado"><h2>Lista de espera</h2>
-                        <span class="badge" th:text="${#lists.size(espera)}"></span></div>
-                    <p class="vacio-corto" th:if="${#lists.isEmpty(espera)}">No hay estudiantes esperando.</p>
+                </section>
+                <section class="tarjeta-personas" aria-labelledby="en-espera">
+                    <div class="cabecera-personas"><h2 id="en-espera">Lista de espera</h2>
+                        <span class="badge" th:classappend="${!#lists.isEmpty(espera)} ? 'badge-espera'" th:text="${#lists.size(espera)}"></span></div>
+                    <p class="vacio-corto" th:if="${#lists.isEmpty(espera)}">No hay estudiantes esperando. Si la sección se llena,
+                        los que quieran entrar aparecerán aquí en orden de llegada.</p>
                     <ol class="lista-personas" th:unless="${#lists.isEmpty(espera)}">
-                        <li th:each="e, st : ${espera}"><span class="avatar mini puesto" th:text="${st.count}"></span>
-                            <span><strong th:text="${e.nombre}"></strong><code th:text="${e.codigo}"></code></span></li>
+                        <li th:each="e, st : ${espera}"><span class="avatar mini puesto" th:text="${st.count} + '.º'"></span>
+                            <span class="persona"><strong th:text="${e.nombre}"></strong><code th:text="${e.codigo}"></code></span></li>
                     </ol>
-                </div>
+                </section>
             </div>
 
             <details class="tarjeta-formulario plegable" th:open="${error != null}"
                      th:with="teo=${#lists.isEmpty(sesiones.?[tipo.name() == 'TEORIA']) ? null : sesiones.?[tipo.name() == 'TEORIA'][0]}, pra=${#lists.isEmpty(sesiones.?[tipo.name() == 'PRACTICA']) ? null : sesiones.?[tipo.name() == 'PRACTICA'][0]}">
-                <summary><h2>Editar sección</h2><span class="boton secundario">Editar nombre u horario</span></summary>
+                <summary><h2>Editar sección</h2><span class="boton secundario">Editar nombre, docente u horario</span></summary>
                 <form class="formulario" method="post" th:action="@{/admin/secciones/{id}(id=${seccion.seccionId})}">
                     <p class="ayuda" th:if="${seccion.ocupados() > 0 or seccion.enEspera > 0}">
-                        La sección tiene alumnos: puedes corregir el nombre, pero no el horario.</p>
+                        La sección tiene alumnos: puedes corregir el nombre y el docente, pero no el horario.</p>
                     <div class="campos-fila">
                         <div><label for="ed-nombre">Sección</label>
                             <input id="ed-nombre" name="nombre" maxlength="30" th:value="${seccion.seccion}" required></div>
+                        <div><label for="ed-docente">Docente <span class="opcional">(opcional)</span></label>
+                            <input id="ed-docente" name="docente" maxlength="120" th:value="${seccion.docente}"
+                                   placeholder="Ej. Mg. Rosa Quispe" autocomplete="off"></div>
                     </div>
-                    <fieldset>
-                        <legend>Teoría</legend>
-                        <div class="campos-fila tres">
-                            <div><label for="ed-teoria-dia">Día</label>
-                                <select id="ed-teoria-dia" name="teoriaDia" required>
-                                    <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}" th:selected="${teo != null and teo.dia == d}"
-                                            th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
-                                </select></div>
-                            <div><label for="ed-teoria-inicio">Desde</label>
-                                <select id="ed-teoria-inicio" name="teoriaInicio" required
-                                        th:insert="~{fragmentos :: opciones-hora(14, 43, ${teo?.inicioTexto()}, 'Elige')}"></select></div>
-                            <div><label for="ed-teoria-fin">Hasta</label>
-                                <select id="ed-teoria-fin" name="teoriaFin" required
-                                        th:insert="~{fragmentos :: opciones-hora(15, 44, ${teo?.finTexto()}, 'Elige')}"></select></div>
-                        </div>
-                    </fieldset>
-                    <fieldset class="practica-opcional">
-                        <legend>Práctica (opcional)</legend>
-                        <div class="campos-fila tres">
-                            <div><label for="ed-practica-dia">Día</label>
-                                <select id="ed-practica-dia" name="practicaDia">
-                                    <option value="">Sin práctica</option>
-                                    <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}" th:selected="${pra != null and pra.dia == d}"
-                                            th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
-                                </select></div>
-                            <div><label for="ed-practica-inicio">Desde</label>
-                                <select id="ed-practica-inicio" name="practicaInicio"
-                                        th:insert="~{fragmentos :: opciones-hora(14, 43, ${pra?.inicioTexto()}, '—')}"></select></div>
-                            <div><label for="ed-practica-fin">Hasta</label>
-                                <select id="ed-practica-fin" name="practicaFin"
-                                        th:insert="~{fragmentos :: opciones-hora(15, 44, ${pra?.finTexto()}, '—')}"></select></div>
-                        </div>
-                    </fieldset>
+                    <th:block th:with="ocupada=${seccion.ocupados() > 0 or seccion.enEspera > 0}">
+                        <th:block th:if="${ocupada}">
+                            <input type="hidden" name="teoriaDia" th:value="${teo?.dia}">
+                            <input type="hidden" name="teoriaInicio" th:value="${teo?.inicioTexto()}">
+                            <input type="hidden" name="teoriaFin" th:value="${teo?.finTexto()}">
+                            <input type="hidden" name="practicaDia" th:value="${pra?.dia}">
+                            <input type="hidden" name="practicaInicio" th:value="${pra?.inicioTexto()}">
+                            <input type="hidden" name="practicaFin" th:value="${pra?.finTexto()}">
+                        </th:block>
+                        <fieldset th:replace="~{fragmentos :: horario-sesion('ed', 'teoria', 'Teoría', false, ${teo?.dia},
+                                  ${teo?.inicioTexto()}, ${teo?.finTexto()}, ${ocupada})}"></fieldset>
+                        <fieldset th:replace="~{fragmentos :: horario-sesion('ed', 'practica', 'Práctica (opcional)', true, ${pra?.dia},
+                                  ${pra?.inicioTexto()}, ${pra?.finTexto()}, ${ocupada})}"></fieldset>
+                    </th:block>
                     <button type="submit">Guardar cambios</button>
                 </form>
             </details>
@@ -258,39 +247,10 @@
                         <div><label for="sec-cupo">Cupo</label>
                             <input id="sec-cupo" name="cupo" type="number" min="1" max="500" placeholder="1 a 500" required></div>
                     </div>
-                    <fieldset>
-                        <legend>Teoría</legend>
-                        <div class="campos-fila tres">
-                            <div><label for="sec-teoria-dia">Día</label>
-                                <select id="sec-teoria-dia" name="teoriaDia" required>
-                                    <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}"
-                                            th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
-                                </select></div>
-                            <div><label for="sec-teoria-inicio">Desde</label>
-                                <select id="sec-teoria-inicio" name="teoriaInicio" required
-                                        th:insert="~{fragmentos :: opciones-hora(14, 43, null, 'Elige')}"></select></div>
-                            <div><label for="sec-teoria-fin">Hasta</label>
-                                <select id="sec-teoria-fin" name="teoriaFin" required
-                                        th:insert="~{fragmentos :: opciones-hora(15, 44, null, 'Elige')}"></select></div>
-                        </div>
-                    </fieldset>
-                    <fieldset class="practica-opcional">
-                        <legend>Práctica (opcional)</legend>
-                        <div class="campos-fila tres">
-                            <div><label for="sec-practica-dia">Día</label>
-                                <select id="sec-practica-dia" name="practicaDia">
-                                    <option value="">Sin práctica</option>
-                                    <option th:each="d : ${#numbers.sequence(1, 7)}" th:value="${d}"
-                                            th:text="${ {'Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'}[d - 1] }"></option>
-                                </select></div>
-                            <div><label for="sec-practica-inicio">Desde</label>
-                                <select id="sec-practica-inicio" name="practicaInicio"
-                                        th:insert="~{fragmentos :: opciones-hora(14, 43, null, '—')}"></select></div>
-                            <div><label for="sec-practica-fin">Hasta</label>
-                                <select id="sec-practica-fin" name="practicaFin"
-                                        th:insert="~{fragmentos :: opciones-hora(15, 44, null, '—')}"></select></div>
-                        </div>
-                    </fieldset>
+                    <label for="sec-docente">Docente <span class="opcional">(opcional)</span></label>
+                    <input id="sec-docente" name="docente" maxlength="120" placeholder="Ej. Mg. Rosa Quispe" autocomplete="off">
+                    <fieldset th:replace="~{fragmentos :: horario-sesion('sec', 'teoria', 'Teoría', false, null, null, null, false)}"></fieldset>
+                    <fieldset th:replace="~{fragmentos :: horario-sesion('sec', 'practica', 'Práctica (opcional)', true, null, null, null, false)}"></fieldset>
                     <button type="submit">Crear sección</button>
                 </form>
             </div>

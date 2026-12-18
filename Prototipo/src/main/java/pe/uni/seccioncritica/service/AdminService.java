@@ -226,7 +226,7 @@ public class AdminService {
         boolean cambiaHorario = !new HashSet<>(actuales).equals(new HashSet<>(nuevas));
         if (cambiaHorario && ocupadas(List.of(id)))
             throw new DatosInvalidosException("La sección tiene alumnos matriculados o en espera: su horario no puede cambiar.");
-        secciones.renombrar(id, nombre);
+        secciones.renombrar(id, nombre, docente(datos.docente()));
         if (cambiaHorario) {
             secciones.borrarSesiones(id);
             secciones.crearSesion(id, TipoSesion.TEORIA, teoria.dia(), teoria.inicio(), teoria.fin());
@@ -235,6 +235,15 @@ public class AdminService {
         }
         bitacora.registrar(Objeto.SECCION, "Sección editada", nombreSeccion(id) + (cambiaHorario ? " · horario cambiado" : ""));
         log.info("evento=seccion_editada seccionId={} horarioCambiado={}", id, cambiaHorario);
+    }
+
+    /** Docente opcional: vacío queda sin docente; si se escribe, de 3 a 120 caracteres. */
+    private static String docente(String texto) {
+        if (texto == null || texto.isBlank()) return null;
+        var limpio = texto.strip().replaceAll("\\s+", " ");
+        if (limpio.length() < 3 || limpio.length() > 120)
+            throw new DatosInvalidosException("El nombre del docente debe tener entre 3 y 120 caracteres.");
+        return limpio;
     }
 
     private static String clave(TipoSesion tipo, BloqueValidado b) { return tipo + ":" + b.dia() + ":" + b.inicio() + ":" + b.fin(); }
@@ -424,7 +433,7 @@ public class AdminService {
         var teoria = bloque(datos.teoriaDia(), datos.teoriaInicio(), datos.teoriaFin(), "La teoría");
         BloqueValidado practica = datos.practicaDia() == null ? null
                 : bloque(datos.practicaDia(), datos.practicaInicio(), datos.practicaFin(), "La práctica");
-        long id = secciones.crear(datos.cursoId(), nombre, cupo);
+        long id = secciones.crear(datos.cursoId(), nombre, cupo, docente(datos.docente()));
         secciones.crearSesion(id, TipoSesion.TEORIA, teoria.dia(), teoria.inicio(), teoria.fin());
         if (practica != null)
             secciones.crearSesion(id, TipoSesion.PRACTICA, practica.dia(), practica.inicio(), practica.fin());
@@ -513,7 +522,7 @@ public class AdminService {
     /** La franja debe caber en la agenda (07:00–22:00) y terminar después de empezar. */
     private static void validarFranja(int desde, int hasta, String sesion) {
         if (desde < PRIMERA_HORA || hasta > ULTIMA_HORA)
-            throw new DatosInvalidosException(sesion + " debe estar entre las 07:00 y las 22:00.");
+            throw new DatosInvalidosException(sesion + " debe estar entre las 7:00 a. m. y las 10:00 p. m.");
         if (hasta <= desde) throw new DatosInvalidosException(sesion + " debe terminar después de empezar.");
     }
 
