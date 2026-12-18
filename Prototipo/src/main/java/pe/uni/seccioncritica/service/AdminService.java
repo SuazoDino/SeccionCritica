@@ -67,7 +67,7 @@ public class AdminService {
     private final CuentaService cuentaService;
     private final Bitacora bitacora;
 
-    /** Dominio obligatorio de los correos de alumnos (por ejemplo uni.pe); vacío acepta cualquiera. */
+    /** Dominios permitidos para los correos de alumnos, separados por comas (por ejemplo uni.pe,gmail.com); vacío acepta cualquiera. */
     private final String dominioCorreo;
 
     public AdminService(SeccionRepository secciones, CursoRepository cursos, EstudianteRepository estudiantes,
@@ -438,7 +438,8 @@ public class AdminService {
      */
     @Transactional
     public void crearAlumno(NuevoAlumno datos) {
-        var codigo = codigo(datos.codigo(), "del alumno").toUpperCase();
+        var codigo = CodigoAlumno.normalizar(datos.codigo())
+                .orElseThrow(() -> new DatosInvalidosException(CodigoAlumno.MENSAJE));
         var nombre = nombre(datos.nombre(), "del alumno");
         int maxCreditos = rango(datos.maxCreditos(), 1, 30, "El máximo de créditos");
         var carrera = texto(datos.carrera(), 3, 80, "La carrera");
@@ -464,8 +465,11 @@ public class AdminService {
         var correo = valor == null ? "" : valor.strip().toLowerCase();
         if (correo.length() > 120 || !CORREO.matcher(correo).matches())
             throw new DatosInvalidosException("Ingresa un correo válido.");
-        if (!dominio.isEmpty() && !correo.endsWith("@" + dominio))
-            throw new DatosInvalidosException("Usa el correo institucional del alumno (@" + dominio + ").");
+        var permitidos = java.util.Arrays.stream(dominio.split(","))
+                .map(d -> d.strip().toLowerCase().replaceFirst("^@", "")).filter(d -> !d.isEmpty()).toList();
+        if (!permitidos.isEmpty() && permitidos.stream().noneMatch(d -> correo.endsWith("@" + d)))
+            throw new DatosInvalidosException("El correo debe ser "
+                    + String.join(" o ", permitidos.stream().map(d -> "@" + d).toList()) + ".");
         return correo;
     }
 

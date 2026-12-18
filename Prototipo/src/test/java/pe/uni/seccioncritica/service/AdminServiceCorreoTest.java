@@ -12,9 +12,17 @@ class AdminServiceCorreoTest {
     void conDominioSoloAceptaElInstitucional() {
         assertEquals("dino.suazo.z@uni.pe", AdminService.correo("  Dino.Suazo.Z@UNI.pe ", "uni.pe"));
         var e = assertThrows(DatosInvalidosException.class, () -> AdminService.correo("dino@gmail.com", "uni.pe"));
-        assertEquals("Usa el correo institucional del alumno (@uni.pe).", e.getMessage());
+        assertEquals("El correo debe ser @uni.pe.", e.getMessage());
         // Un dominio que solo termina parecido no pasa.
         assertThrows(DatosInvalidosException.class, () -> AdminService.correo("dino@falsouni.pe", "uni.pe"));
+    }
+
+    @Test
+    void variosDominiosSeparadosPorComas() {
+        assertEquals("amigo@gmail.com", AdminService.correo("Amigo@Gmail.com", "uni.pe, gmail.com"));
+        assertEquals("dino.suazo.z@uni.pe", AdminService.correo("dino.suazo.z@uni.pe", "uni.pe,gmail.com"));
+        var e = assertThrows(DatosInvalidosException.class, () -> AdminService.correo("x@hotmail.com", "uni.pe,gmail.com"));
+        assertEquals("El correo debe ser @uni.pe o @gmail.com.", e.getMessage());
     }
 
     @Test

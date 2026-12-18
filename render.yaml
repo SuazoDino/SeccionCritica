@@ -1,11 +1,19 @@
-# Blueprint de Render: crea el servicio web desde el Dockerfile de Prototipo/.
-# La base de datos va aparte (Neon) para que no venza a los 30 días como la PostgreSQL gratuita de Render.
+# Blueprint de Render: crea la base PostgreSQL y el servicio web (Dockerfile de Prototipo/) y los conecta solos.
+# Al aplicarlo solo se piden ADMIN_CLAVE, BREVO_API_KEY y CORREO_REMITENTE. La dirección pública la da Render
+# (RENDER_EXTERNAL_URL). La PostgreSQL gratuita de Render vence a los 30 días: para algo permanente, define
+# DB_URL, DB_USER y DB_PASSWORD con una base de Neon (ver "Despliegue" en el README) y tienen prioridad.
+databases:
+  - name: seccion-critica-db
+    plan: free
+    region: virginia
+    databaseName: seccioncritica
+    user: seccion
+
 services:
   - type: web
     name: seccion-critica
     runtime: docker
     plan: free
-    # Misma región que la base en Neon (AWS us-east-1) para que cada consulta no cruce el continente.
     region: virginia
     rootDir: Prototipo
     dockerfilePath: ./Dockerfile
@@ -15,16 +23,18 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: DB_URL
-        sync: false
+      - key: DB_HOST
+        fromDatabase: {name: seccion-critica-db, property: host}
+      - key: DB_PORT
+        fromDatabase: {name: seccion-critica-db, property: port}
+      - key: DB_NAME
+        fromDatabase: {name: seccion-critica-db, property: database}
       - key: DB_USER
-        sync: false
+        fromDatabase: {name: seccion-critica-db, property: user}
       - key: DB_PASSWORD
-        sync: false
-      - key: URL_PUBLICA
-        sync: false
+        fromDatabase: {name: seccion-critica-db, property: password}
       - key: ADMIN_USUARIO
-        sync: false
+        value: coordinacion
       - key: ADMIN_CLAVE
         sync: false
       - key: RECORDARME_CLAVE
@@ -37,5 +47,6 @@ services:
         sync: false
       - key: CORREO_REMITENTE_NOMBRE
         value: Matrícula UNI
+      # Correos de alumnos permitidos, separados por comas.
       - key: CORREO_DOMINIO
-        value: uni.pe
+        value: uni.pe,gmail.com

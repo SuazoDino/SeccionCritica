@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
@@ -36,6 +37,8 @@ public final class NotificadorBrevo implements Notificador {
     private final String remitente;
     private final String nombreRemitente;
 
+    // Hay dos constructores (el otro es para las pruebas): sin @Autowired Spring no sabe cuál usar y la app no arranca.
+    @Autowired
     public NotificadorBrevo(@Value("${seccioncritica.correo.brevo-api-key:}") String clave,
                             @Value("${seccioncritica.correo.remitente:}") String remitente,
                             @Value("${seccioncritica.correo.remitente-nombre:Matrícula}") String nombreRemitente) {
@@ -67,19 +70,23 @@ public final class NotificadorBrevo implements Notificador {
         var vigencia = activacion ? "Vence en " + CuentaService.VIGENCIA_ACTIVACION.toHours() + " horas"
                 : "Vence en " + CuentaService.VIGENCIA_ENLACE.toMinutes() + " minutos";
         var boton = activacion ? "Crear mi contraseña" : "Cambiar mi contraseña";
-        var html = """
-                <div style="font-family:Arial,sans-serif;max-width:520px;color:#1d2b27;line-height:1.5">
-                  <p>Hola, {nombre}:</p>
-                  <p>{intro}</p>
-                  <p style="margin:28px 0"><a href="{enlace}" style="background:#155c4b;color:#ffffff;padding:12px 22px;\
-                border-radius:6px;text-decoration:none;font-weight:bold">{boton}</a></p>
-                  <p>Tu usuario es tu código de alumno: <b>{codigo}</b>.</p>
-                  <p style="color:#5b6b64;font-size:13px">{vigencia} y solo puede usarse una vez. Si el botón no funciona, \
-                copia esta dirección en tu navegador:<br>{enlace}</p>
-                  <p style="color:#5b6b64;font-size:13px">Si no esperabas este correo, ignóralo: tu cuenta no cambia.</p>
-                </div>""".replace("{nombre}", e(primerNombre(cuenta.nombre()))).replace("{intro}", e(intro))
-                .replace("{boton}", e(boton)).replace("{codigo}", e(cuenta.codigo())).replace("{vigencia}", e(vigencia))
-                .replace("{enlace}", e(enlace));
+        var cuerpo = """
+                <p style="margin:0 0 16px">{intro}</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0"><tr>
+                <td style="background:#165c4e;border-radius:8px"><a href="{enlace}" style="display:inline-block;\
+                padding:14px 28px;color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none">{boton}</a></td></tr></table>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f7f2;\
+                border:1px solid #dce2d8;border-radius:8px"><tr><td style="padding:14px 18px">
+                <div style="font-size:12px;color:#5b6b64;text-transform:uppercase;letter-spacing:.06em">Tu usuario</div>
+                <div style="font-size:22px;font-weight:bold;letter-spacing:.08em;color:#142e2c">{codigo}</div>
+                <div style="font-size:13px;color:#5b6b64">Es tu código de alumno.</div></td></tr></table>
+                <p style="margin:22px 0 0;font-size:13px;color:#5b6b64">{vigencia} y solo puede usarse una vez. \
+                Si el botón no funciona, copia esta dirección en tu navegador:</p>
+                <p style="margin:6px 0 0;font-size:12px;word-break:break-all"><a href="{enlace}" \
+                style="color:#165c4e">{enlace}</a></p>""".replace("{intro}", e(intro)).replace("{boton}", e(boton))
+                .replace("{codigo}", e(cuenta.codigo())).replace("{vigencia}", e(vigencia)).replace("{enlace}", e(enlace));
+        var html = marco(asunto, primerNombre(cuenta.nombre()), cuerpo,
+                "Si no esperabas este correo, ignóralo: tu cuenta no cambia.");
         var texto = "Hola, " + primerNombre(cuenta.nombre()) + ":\n\n" + intro + "\n\n" + enlace + "\n\nTu usuario es tu código de alumno: "
                 + cuenta.codigo() + ".\n" + vigencia + " y solo puede usarse una vez.\n\nSi no esperabas este correo, ignóralo.";
         despuesDelCommit(() -> enviar(cuenta, asunto, html, texto, true));
@@ -91,8 +98,10 @@ public final class NotificadorBrevo implements Notificador {
         var texto = "Hola, " + primerNombre(cuenta.nombre()) + ":\n\nLa contraseña de tu cuenta " + cuenta.codigo()
                 + " acaba de cambiar. Si no fuiste tú, usa \"¿Olvidaste tu contraseña?\" en la página de ingreso "
                 + "y avisa a la coordinación académica.";
-        var html = "<div style=\"font-family:Arial,sans-serif;max-width:520px;color:#1d2b27;line-height:1.5\"><p>"
-                + e(texto).replace("\n\n", "</p><p>") + "</p></div>";
+        var cuerpo = "<p style=\"margin:0 0 16px\">La contraseña de tu cuenta <b>" + e(cuenta.codigo())
+                + "</b> acaba de cambiar.</p><p style=\"margin:0\">Si no fuiste tú, usa <b>¿Olvidaste tu contraseña?</b> "
+                + "en la página de ingreso y avisa a la coordinación académica.</p>";
+        var html = marco(asunto, primerNombre(cuenta.nombre()), cuerpo, "Aviso automático de seguridad de tu cuenta.");
         despuesDelCommit(() -> enviar(cuenta, asunto, html, texto, false));
     }
 
@@ -124,6 +133,34 @@ public final class NotificadorBrevo implements Notificador {
                     cuenta.correoOculto(), ex.getMessage());
             if (obligatorio) throw new CorreoNoEnviadoException();
         }
+    }
+
+    /**
+     * Marco común de los correos: tablas y estilos en línea, que es lo que respetan Gmail y Outlook.
+     * El título y el pie son texto fijo; el nombre se escapa aquí y el cuerpo llega ya escapado.
+     */
+    static String marco(String titulo, String nombre, String cuerpo, String pie) {
+        return """
+                <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">\
+                <meta name="viewport" content="width=device-width,initial-scale=1"><title>{titulo}</title></head>
+                <body style="margin:0;padding:0;background:#eef1ea">
+                <div style="display:none;max-height:0;overflow:hidden">{titulo}</div>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1ea;\
+                padding:28px 12px;font-family:'Segoe UI',Arial,sans-serif;color:#142e2c;line-height:1.55"><tr><td align="center">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;\
+                background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #dce2d8">
+                <tr><td style="background:#165c4e;padding:22px 30px">
+                <div style="color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:.02em">Sección Crítica</div>
+                <div style="color:#cfe3dc;font-size:13px">Portal de matrícula · UNI</div></td></tr>
+                <tr><td style="padding:30px 30px 26px;font-size:15px">
+                <h1 style="margin:0 0 18px;font-size:20px;color:#142e2c">{titulo}</h1>
+                <p style="margin:0 0 16px">Hola, <b>{nombre}</b>:</p>
+                {cuerpo}
+                </td></tr>
+                <tr><td style="padding:16px 30px;background:#f6f7f2;border-top:1px solid #dce2d8;font-size:12px;\
+                color:#5b6b64">{pie}<br>Correo automático: no respondas a este mensaje.</td></tr>
+                </table></td></tr></table></body></html>""".replace("{titulo}", e(titulo)).replace("{nombre}", e(nombre))
+                .replace("{pie}", e(pie)).replace("{cuerpo}", cuerpo);
     }
 
     private static String primerNombre(String nombre) {

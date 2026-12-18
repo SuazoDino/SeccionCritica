@@ -136,7 +136,7 @@ class AccesoTest {
 
     @Test
     void codigoInexistenteRecibeLaMismaRespuesta() throws Exception {
-        mvc.perform(post("/recuperar").with(csrf()).param("codigo", "NOEXISTE"))
+        mvc.perform(post("/recuperar").with(csrf()).param("codigo", "20991234Z"))
                 .andExpect(redirectedUrl("/recuperar"))
                 .andExpect(flash().attribute("enviado", true))
                 .andExpect(flash().attributeCount(1));
@@ -283,6 +283,19 @@ class AccesoTest {
                 .andExpect(flash().attribute("enviado", true))
                 .andReturn().getFlashMap();
         return (String) flash.get("enlaceDemo");
+    }
+
+    @Test
+    void activarSoloAceptaCodigosDeOchoDigitosYUnaLetra() throws Exception {
+        for (var malo : new String[]{"admin", "2023000A", "202300011A", "20230001", "20230001AB", "2023-0001A",
+                "20230001 A", "A20230001", "20230001Ñ", "' OR 1=1 --"}) {
+            mvc.perform(post("/activar").with(csrf()).param("codigo", malo))
+                    .andExpect(redirectedUrl("/activar"))
+                    .andExpect(flash().attribute("error", containsString("8 dígitos y una letra")))
+                    .andExpect(flash().attributeCount(1));
+        }
+        // La letra en minúscula y los espacios al borde se aceptan: es la misma cuenta.
+        org.junit.jupiter.api.Assertions.assertNotNull(solicitarEnlace("/activar", "  20230001a "));
     }
 
     @Test

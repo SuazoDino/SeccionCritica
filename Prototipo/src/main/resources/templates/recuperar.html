@@ -33,7 +33,8 @@
                 <form class="formulario" method="post" th:action="@{/{m}(m=${modo})}">
                     <label for="codigo">Código de estudiante</label>
                     <input id="codigo" name="codigo" autocomplete="username" autocapitalize="characters"
-                           spellcheck="false" placeholder="Ej. 20230001A" required autofocus>
+                           spellcheck="false" placeholder="Ej. 20231324K" required autofocus
+                           maxlength="9" pattern="[0-9]{8}[A-Za-z]" title="8 dígitos y una letra, por ejemplo 20231324K">
                     <button type="submit">Enviar enlace</button>
                 </form>
             </th:block>

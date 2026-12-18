@@ -336,12 +336,12 @@
                 <form class="formulario" method="post" th:action="@{/admin/alumnos}">
                     <div class="campos-fila cuatro">
                         <div><label for="al-codigo">Código</label>
-                            <input id="al-codigo" name="codigo" maxlength="20" pattern="[A-Za-z0-9]{3,20}"
-                                   title="De 3 a 20 letras o números, sin espacios" placeholder="Ej. 20240010K" required></div>
+                            <input id="al-codigo" name="codigo" maxlength="9" pattern="[0-9]{8}[A-Za-z]"
+                                   title="8 dígitos y una letra, por ejemplo 20231324K" placeholder="Ej. 20231324K" required></div>
                         <div><label for="al-nombre">Nombre completo</label>
                             <input id="al-nombre" name="nombre" maxlength="120" required></div>
                         <div><label for="al-correo">Correo institucional</label>
-                            <input id="al-correo" name="correo" type="email" maxlength="120" placeholder="nombre@uni.pe" required></div>
+                            <input id="al-correo" name="correo" type="email" maxlength="120" placeholder="nombre@uni.pe o @gmail.com" required></div>
                         <div><label for="al-creditos">Máx. créditos</label>
                             <input id="al-creditos" name="maxCreditos" type="number" min="1" max="30" th:value="${creditosSugeridos}" required></div>
                     </div>

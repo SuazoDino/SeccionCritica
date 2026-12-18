@@ -52,32 +52,32 @@ También se admiten `DB_URL`, `DB_USER`, `PORT`, `URL_PUBLICA` (base de los enla
 4. Con H2 basta reiniciar la aplicación para volver a los datos iniciales. Con PostgreSQL: `docker compose down -v` y volver a levantar.
 5. Sin internet la página funciona igual: solo cambia la tipografía por la del sistema.
 
-## Despliegue (Render + Neon + Brevo, gratis)
+## Despliegue (Render + Brevo, gratis)
 
-Tres servicios gratuitos, ninguno pide tarjeta: **Render** ejecuta la aplicación desde el `Dockerfile`, **Neon** guarda la base PostgreSQL (la de Render vence a los 30 días) y **Brevo** envía los correos por su API HTTP (Render gratis bloquea SMTP: puertos 25, 465 y 587). El `Dockerfile` sirve igual en Railway, Azure Container Apps o cualquier servidor con Docker.
+**Render** ejecuta la aplicación desde el `Dockerfile` y le crea su base PostgreSQL; **Brevo** envía los correos por su API HTTP (Render gratis bloquea SMTP). Ninguno pide tarjeta. El `Dockerfile` sirve igual en Railway, Azure Container Apps o cualquier servidor con Docker.
 
-El perfil `prod` (lo activa el `Dockerfile`) usa PostgreSQL, carga el **plan de estudios de Ingeniería de Software** (`data-plan-software.sql`, sin Ana, Luis ni `admin/Matricula2026`), exige `URL_PUBLICA`, marca la cookie de sesión como `Secure` y respeta el HTTPS del proxy.
+El perfil `prod` (lo activa el `Dockerfile`) usa PostgreSQL, carga el **plan de estudios de Ingeniería de Software** (`data-plan-software.sql`, sin Ana, Luis ni `admin/Matricula2026`), marca la cookie de sesión como `Secure` y respeta el HTTPS del proxy. Toma la dirección pública de `RENDER_EXTERNAL_URL` (la pone Render) o de `URL_PUBLICA`.
 
-1. **Neon** (neon.tech): crea un proyecto en la región *AWS US East (N. Virginia)*. En *Connect* desactiva *Connection pooling* (la aplicación fija `lock_timeout` por conexión) y copia host, usuario y contraseña:
-   `DB_URL=jdbc:postgresql://ep-xxxx.us-east-1.aws.neon.tech/neondb?sslmode=require`
-2. **Brevo** (brevo.com): en *Senders* agrega y verifica el correo remitente (por ejemplo un Gmail tuyo); en *SMTP & API → API keys* genera una clave. El plan gratis envía 300 correos al día.
-3. **Render** (render.com): *New → Blueprint*, elige este repositorio. Lee `render.yaml` y pide las variables marcadas. Tras el primer despliegue copia la dirección (`https://seccion-critica-xxxx.onrender.com`) en `URL_PUBLICA` y vuelve a desplegar.
-4. Entra con `ADMIN_USUARIO` / `ADMIN_CLAVE`, revisa el calendario y registra a los alumnos con su correo `@uni.pe`: a cada uno le llega el enlace para crear su contraseña (vence en 72 horas; si se vence, lo piden otra vez en "Activa tu cuenta" o lo reenvías desde su ficha).
+1. **Brevo** (brevo.com): en *Senders* agrega y verifica el correo remitente (por ejemplo un Gmail tuyo); en *SMTP & API → API keys* genera una clave. El plan gratis envía 300 correos al día.
+2. **Render** (render.com): entra con GitHub, *New → Blueprint* y elige este repositorio. `render.yaml` crea la base y el servicio y los conecta; solo pide tres valores: `ADMIN_CLAVE` (12 caracteres o más), `BREVO_API_KEY` y `CORREO_REMITENTE`. *Apply* y espera unos 10 minutos.
+3. Abre la dirección del servicio, entra con `coordinacion` / tu `ADMIN_CLAVE`, revisa el calendario y registra a los alumnos (código como `20231324K`, correo `@uni.pe` o `@gmail.com`): a cada uno le llega el enlace para crear su contraseña (vence en 72 horas; si se vence, lo piden otra vez en "Activa tu cuenta" o lo reenvías desde su ficha).
+
+**La base gratuita de Render vence a los 30 días.** Para algo permanente crea una base en **Neon** (neon.tech, región *AWS US East*, sin *Connection pooling*) y define en Render `DB_URL=jdbc:postgresql://ep-xxxx.us-east-1.aws.neon.tech/neondb?sslmode=require`, `DB_USER` y `DB_PASSWORD`: tienen prioridad sobre la base de Render.
 
 | Variable | Valor |
 |---|---|
-| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Los de Neon (`DB_URL` en formato `jdbc:postgresql://…?sslmode=require`) |
-| `URL_PUBLICA` | Dirección pública con `https://`, sin `/` final. Sin ella no arranca |
-| `ADMIN_USUARIO`, `ADMIN_CLAVE` | Primer administrador (clave de 12 caracteres o más) |
-| `CORREO_PROVEEDOR` | `brevo` (valor por omisión en `prod`; sin `BREVO_API_KEY` y `CORREO_REMITENTE` la aplicación no arranca) |
-| `BREVO_API_KEY`, `CORREO_REMITENTE` | Clave de Brevo y remitente verificado |
+| `ADMIN_USUARIO`, `ADMIN_CLAVE` | Primer administrador (`coordinacion` por omisión; clave de 12 caracteres o más) |
+| `BREVO_API_KEY`, `CORREO_REMITENTE` | Clave de Brevo y remitente verificado. Sin ellos la aplicación no arranca |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los llena Render desde su base |
+| `DB_URL` | Opcional: base externa completa (Neon), en formato `jdbc:postgresql://…?sslmode=require` |
+| `URL_PUBLICA` | Opcional fuera de Render (o con dominio propio): dirección con `https://`, sin `/` final |
 | `CORREO_REMITENTE_NOMBRE` | Nombre que ve el alumno, por ejemplo `Matrícula UNI` |
-| `CORREO_DOMINIO` | `uni.pe`: el panel rechaza correos de otro dominio |
+| `CORREO_DOMINIO` | `uni.pe,gmail.com`: dominios permitidos para los alumnos, separados por comas; el panel rechaza los demás |
 | `RECORDARME_CLAVE` | La genera Render; mantiene válida "Mantener la sesión iniciada" tras reinicios |
 
 **Antes de entregar las cuentas:** registra primero tu propio alumno y comprueba que el correo llega a tu bandeja `@uni.pe` (revisa *Spam* u *Otros*). El plan gratis de Render **se duerme tras 15 minutos sin visitas** y tarda cerca de un minuto en despertar: ábrelo unos minutos antes de la prueba.
 
-**Si algo falla**, en *Logs* de Render: `Could not resolve placeholder 'URL_PUBLICA'` (falta la variable), `evento=correo_fallido` (clave de Brevo o remitente sin verificar), `Connection refused` o `password authentication failed` (revisa `DB_URL`, `DB_USER`, `DB_PASSWORD`).
+**Si algo falla**, en *Logs* de Render: `Could not resolve placeholder` (falta una variable), `evento=correo_fallido` (clave de Brevo o remitente sin verificar), `Connection refused` o `password authentication failed` (revisa `DB_URL`, `DB_USER`, `DB_PASSWORD`).
 
 Probar la imagen en tu máquina, igual que en Render:
 

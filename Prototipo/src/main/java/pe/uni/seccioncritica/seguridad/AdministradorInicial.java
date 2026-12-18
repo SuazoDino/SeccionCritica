@@ -33,11 +33,11 @@ public class AdministradorInicial {
 
     @EventListener(ApplicationReadyEvent.class)
     public void crearSiFalta() {
-        if (usuario.isEmpty() || clave.isEmpty() || administradores.buscarPorUsuario(usuario).isPresent()) return;
-        if (clave.length() < 12) {
-            log.warn("evento=administrador_no_creado motivo=ADMIN_CLAVE debe tener al menos 12 caracteres");
-            return;
-        }
+        if (usuario.isEmpty() || clave.isEmpty()) return;
+        // Mejor no arrancar que quedar sin administrador: el error se ve en los registros del despliegue.
+        if (clave.length() < 12)
+            throw new IllegalStateException("ADMIN_CLAVE debe tener al menos 12 caracteres.");
+        if (administradores.buscarPorUsuario(usuario).isPresent()) return;
         administradores.crear(usuario, "Administrador", codificador.encode(clave));
         log.info("evento=administrador_creado usuario={}", usuario);
     }

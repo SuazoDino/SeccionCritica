@@ -54,9 +54,9 @@ class AdminGestionTest {
         db.update("DELETE FROM historial");
         db.update("DELETE FROM calendario");
         db.update("DELETE FROM bitacora");
-        db.update("DELETE FROM recuperacion WHERE estudiante_id IN (SELECT id FROM estudiante WHERE codigo = 'TEMP901')");
-        db.update("DELETE FROM cuenta WHERE estudiante_id IN (SELECT id FROM estudiante WHERE codigo = 'TEMP901')");
-        db.update("DELETE FROM estudiante WHERE codigo = 'TEMP901'");
+        db.update("DELETE FROM recuperacion WHERE estudiante_id IN (SELECT id FROM estudiante WHERE codigo = '20999901T')");
+        db.update("DELETE FROM cuenta WHERE estudiante_id IN (SELECT id FROM estudiante WHERE codigo = '20999901T')");
+        db.update("DELETE FROM estudiante WHERE codigo = '20999901T'");
         db.update("DELETE FROM sesion WHERE seccion_id IN (SELECT id FROM seccion WHERE curso_id = 901)");
         db.update("DELETE FROM seccion WHERE curso_id = 901");
         db.update("UPDATE curso SET prerrequisito = NULL WHERE prerrequisito = 901");
@@ -281,10 +281,10 @@ class AdminGestionTest {
 
     @Test
     void eliminarAlumnoRegistradoPorError() throws Exception {
-        admin(post("/admin/alumnos").param("codigo", "TEMP901").param("nombre", "Alumno Equivocado")
+        admin(post("/admin/alumnos").param("codigo", "20999901T").param("nombre", "Alumno Equivocado")
                 .param("correo", "equivocado@uni.pe").param("maxCreditos", "20").param("carrera", "Ingeniería de Software")
                 .param("ciclo", "1"));
-        long id = db.queryForObject("SELECT id FROM estudiante WHERE codigo = 'TEMP901'", Long.class);
+        long id = db.queryForObject("SELECT id FROM estudiante WHERE codigo = '20999901T'", Long.class);
         admin(post("/admin/alumnos/" + id + "/enlace"));
         admin(get("/admin/alumnos/" + id)).andExpect(content().string(containsString("Eliminar alumno")));
         admin(post("/admin/alumnos/" + id + "/eliminar")).andExpect(redirectedUrl("/admin/alumnos"))

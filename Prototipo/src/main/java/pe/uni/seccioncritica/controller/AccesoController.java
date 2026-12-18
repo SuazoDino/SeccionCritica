@@ -62,11 +62,17 @@ public class AccesoController {
             flash.addFlashAttribute("error", "Ingresa tu código de estudiante.");
             return "redirect:/" + modo;
         }
+        var valido = pe.uni.seccioncritica.service.CodigoAlumno.normalizar(codigo);
+        if (valido.isEmpty()) {
+            // Solo revisa la forma del código: no dice nada sobre si existe.
+            flash.addFlashAttribute("error", pe.uni.seccioncritica.service.CodigoAlumno.MENSAJE);
+            return "redirect:/" + modo;
+        }
         // Misma respuesta exista o no la cuenta: la página no confirma qué códigos están registrados.
         // Si el correo no sale se responde igual (no confirma que el código existe); el fallo queda en el registro.
         java.util.Optional<String> enlace;
         try {
-            enlace = cuentas.solicitarRecuperacion(codigo);
+            enlace = cuentas.solicitarRecuperacion(valido.get());
         } catch (CorreoNoEnviadoException e) {
             enlace = java.util.Optional.empty();
         }
