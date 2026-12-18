@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.uni.seccioncritica.exception.RecursoNoEncontradoException;
+import pe.uni.seccioncritica.model.AlumnoResumen;
 import pe.uni.seccioncritica.model.FilaListado;
 import pe.uni.seccioncritica.repository.MatriculaRepository;
 import pe.uni.seccioncritica.repository.SeccionRepository;
@@ -36,6 +37,18 @@ public class ReporteService {
     @Transactional(readOnly = true)
     public byte[] todas() {
         return csv(matriculas.listadoMatriculados(null), matriculas.listadoEspera(null));
+    }
+
+    /** Padrón de alumnos: quién activó su cuenta y cuántos créditos lleva. */
+    public byte[] alumnos(List<AlumnoResumen> alumnos) {
+        var texto = new StringBuilder(BOM)
+                .append("Código;Apellidos y nombres;Correo;Cuenta;Estado;Créditos matriculados;Máximo de créditos\r\n");
+        for (var a : alumnos) {
+            texto.append(String.join(";", celda(a.codigo()), celda(a.nombre()), celda(a.correo()),
+                    a.activa() ? "Activada" : "Sin activar", a.habilitado() ? "Habilitado" : "Desactivado",
+                    String.valueOf(a.creditos()), String.valueOf(a.maxCreditos()))).append("\r\n");
+        }
+        return texto.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     private static byte[] csv(List<FilaListado> matriculados, List<FilaListado> espera) {

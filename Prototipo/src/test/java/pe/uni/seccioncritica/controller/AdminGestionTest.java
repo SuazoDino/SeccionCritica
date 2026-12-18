@@ -331,6 +331,14 @@ class AdminGestionTest {
                 .andExpect(header().string("Content-Disposition", containsString("matriculas-2026-II.csv")))
                 .andExpect(content().string(containsString("Ana Torres")));
         admin(get("/admin/secciones/999999/lista.csv")).andExpect(status().isNotFound());
+
+        var alumnos = admin(get("/admin/alumnos.csv")).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("alumnos-2026-II.csv")))
+                .andReturn().getResponse();
+        var padron = new String(alumnos.getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(padron.startsWith("\uFEFFCódigo;Apellidos y nombres;Correo;Cuenta;Estado;Créditos matriculados;Máximo de créditos\r\n"), padron);
+        assertTrue(padron.contains("20230001A;Ana Torres;ana.torres@uni.pe;Activada;Habilitado;"), padron);
+        assertTrue(padron.contains("Sin activar"), padron);
     }
 
     @Test

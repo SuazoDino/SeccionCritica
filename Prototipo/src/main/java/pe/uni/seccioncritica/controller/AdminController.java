@@ -124,6 +124,11 @@ public class AdminController {
         return csv(reportes.todas(), "matriculas-" + calendario.periodo() + ".csv");
     }
 
+    @GetMapping("/alumnos.csv")
+    public ResponseEntity<byte[]> listaAlumnos() {
+        return csv(reportes.alumnos(admin.alumnos()), "alumnos-" + calendario.periodo() + ".csv");
+    }
+
     private static ResponseEntity<byte[]> csv(byte[] contenido, String archivo) {
         // Solo letras, números, guion y punto: el nombre sale de datos que escribe el administrador.
         var nombre = archivo.replaceAll("[^A-Za-z0-9.-]", "_");

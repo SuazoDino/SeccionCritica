@@ -297,7 +297,9 @@
         <!-- Alumnos -->
         <section th:if="${vista == 'alumnos'}"
                  th:with="activas=${#lists.size(alumnos.?[activa])}, desactivados=${#lists.size(alumnos.?[!habilitado])}">
-            <h1>Alumnos</h1>
+            <div class="encabezado"><h1>Alumnos</h1>
+                <span class="acciones-encabezado">
+                    <a class="boton secundario" th:href="@{/admin/alumnos.csv}" download>Exportar alumnos (CSV)</a></span></div>
             <p class="intro">Al registrar un alumno le llega a su correo un enlace para crear su contraseña (vence en 72 horas). Si lo pierde, puede pedir otro desde "Activa tu cuenta" o puedes reenviarlo desde su ficha. Como alumno regular, se le dan por aprobados los cursos obligatorios de los ciclos anteriores al que indiques.</p>
 
             <div class="indicadores">
