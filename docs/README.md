@@ -2,6 +2,10 @@
 
 Toda la documentación del proyecto vive en esta carpeta. El código está en [`../Prototipo/`](../Prototipo/) y su guía de ejecución en [`../Prototipo/README.md`](../Prototipo/README.md).
 
+## Examen final
+
+- [**`examen-final.md`**](examen-final.md): cumplimiento de la Etapa II, criterio por criterio de la rúbrica ([consigna](ordenes/)).
+
 ## [`semana-15/`](semana-15/)
 
 | Documento | Contenido |
@@ -20,6 +24,7 @@ Toda la documentación del proyecto vive en esta carpeta. El código está en [`
 
 | Documento | Contenido |
 |---|---|
+| [`rendimiento.md`](informes/rendimiento.md) | Examen final: baseline, profiling con JFR, cuello de botella (render de Thymeleaf), optimización y nueva medición |
 | [`semana-14-ci-cd.md`](informes/semana-14-ci-cd.md) | Semana 14: CI, puertas de calidad y entrega |
 | [`semana-14-dependency-check.md`](informes/semana-14-dependency-check.md) | Semana 14: puerta de seguridad de dependencias con OWASP Dependency-Check (código, remediación y evidencia en GitHub) |
 | [`semanas-12-13-calidad-y-verificacion.md`](informes/semanas-12-13-calidad-y-verificacion.md) | **v1.1**: Semanas 12 y 13 consolidadas — refactorizaciones con impacto real, McCabe/MI, deuda técnica, Strangler Fig, pirámide de pruebas, dobles, TDD y pruebas de mutación (PIT) |

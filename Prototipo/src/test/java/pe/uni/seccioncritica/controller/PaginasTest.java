@@ -135,4 +135,22 @@ class PaginasTest {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("UP")));
     }
+
+    @Test
+    void lasMetricasSoloLasVeElAdministrador() throws Exception {
+        mvc.perform(get("/actuator/metrics")).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/actuator/metrics").with(sesion(1))).andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/metrics").with(FuncionesTest.ADMIN)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("jvm.memory.used")))
+                .andExpect(content().string(containsString("hikaricp.connections")));
+    }
+
+    @Test
+    void laMatriculaPublicaSuMetrica() throws Exception {
+        mvc.perform(post("/matricular").with(sesion(1)).with(csrf()).param("seccion", "4"));
+        mvc.perform(get("/actuator/metrics/seccioncritica.matricula").with(FuncionesTest.ADMIN))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"resultado\"")))
+                .andExpect(content().string(containsString("COUNT")));
+    }
 }

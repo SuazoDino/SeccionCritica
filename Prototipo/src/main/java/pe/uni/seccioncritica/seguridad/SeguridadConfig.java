@@ -33,7 +33,7 @@ public class SeguridadConfig {
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/login", "/recuperar", "/activar", "/restablecer", "/error",
                                 "/*.css", "/*.js", "/img/**", "/vendor/**", "/actuator/health/**").permitAll()
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/admin/**", "/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/").authenticated()
                         .anyRequest().hasRole("ESTUDIANTE"))
                 .formLogin(f -> f

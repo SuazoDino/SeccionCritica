@@ -191,7 +191,7 @@ Los identificadores de lo que crea el administrador salen de secuencias (`seq_*`
 
 - **Acceso:** contraseñas con BCrypt; la cuenta se bloquea 15 minutos tras 5 intentos fallidos; enlaces de activación y recuperación de un solo uso, guardados como hash (72 horas y 30 minutos); "olvidé mi contraseña" responde igual exista o no el código. Roles separados (`/admin` solo `ADMIN`).
 - **Navegador:** CSRF en todos los formularios; cookie de sesión `HttpOnly`, `SameSite=Lax` y `Secure` en producción; Content-Security-Policy sin scripts inline ni `eval` (`script-src 'self'`), `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin` (el token de recuperación no sale del sitio), `Permissions-Policy` y `Cross-Origin-Opener-Policy`. Ninguna página muestra trazas ni mensajes internos.
-- **Datos:** SQL siempre parametrizado; HTML escapado por Thymeleaf; CSV protegido contra inyección de fórmulas; el correo escapa nombre y enlace. Solo se expone `/actuator/health`.
+- **Datos:** SQL siempre parametrizado; HTML escapado por Thymeleaf; CSV protegido contra inyección de fórmulas; el correo escapa nombre y enlace. Público solo `/actuator/health`; `/actuator/metrics` exige rol de administrador.
 - **Producción:** sin cuentas de prueba; el administrador sale de variables de entorno (12 caracteres o más); la aplicación no arranca sin `URL_PUBLICA`; la imagen corre sin privilegios (UID 10001) y sus imágenes base están fijadas por digest.
 - **Cadena de suministro (CI):** acciones de GitHub fijadas por SHA y checkout sin credenciales persistidas; OWASP Dependency-Check (falla con CVSS ≥ 7), SpotBugs con Find Security Bugs, SonarCloud, CodeQL (Java, Python y workflows) y Dependabot semanal para Maven, pip, Docker y acciones.
 

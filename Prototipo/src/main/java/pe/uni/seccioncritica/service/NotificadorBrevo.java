@@ -126,9 +126,11 @@ public final class NotificadorBrevo implements Notificador {
         try {
             http.post().uri("/v3/smtp/email").contentType(MediaType.APPLICATION_JSON).body(cuerpo)
                     .retrieve().toBodilessEntity();
+            Metricas.correo("enviado");
             log.info("evento=correo_enviado estudianteId={} para={} asunto=\"{}\"", cuenta.estudianteId(),
                     cuenta.correoOculto(), asunto);
         } catch (RestClientException ex) {
+            Metricas.correo("fallido");
             log.error("evento=correo_fallido estudianteId={} para={} motivo={}", cuenta.estudianteId(),
                     cuenta.correoOculto(), ex.getMessage());
             if (obligatorio) throw new CorreoNoEnviadoException();

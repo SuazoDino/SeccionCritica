@@ -16,7 +16,9 @@ RUN useradd --system --uid 10001 seccion
 WORKDIR /app
 COPY --from=construccion /app/app.jar app.jar
 USER seccion
+# Sin -XX:TieredStopAtLevel=1: con solo el compilador C1, /oferta rendía ~35 peticiones/s; con C2 y SpEL
+# compilado, ~82 (ver Prototipo/rendimiento). Cuesta ~70 MB más de memoria (~290 MB de 512 MB bajo carga).
 ENV SPRING_PROFILES_ACTIVE=prod \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -Xss512k"
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

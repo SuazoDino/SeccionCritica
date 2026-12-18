@@ -1,5 +1,6 @@
 package pe.uni.seccioncritica.seguridad;
 
+import io.micrometer.core.instrument.Metrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +37,7 @@ public class ControlIntentos {
     public void fallo(AuthenticationFailureBadCredentialsEvent evento) {
         var codigo = evento.getAuthentication().getName().strip();
         log.warn("evento=inicio_sesion_fallido codigo={}", codigo);
+        Metrics.counter("seccioncritica.login.fallido").increment();
         // Solo una de las dos tablas tiene ese usuario; en la otra la sentencia no modifica nada.
         cuentas.registrarFallo(codigo, intentosMaximos, minutosBloqueo);
         administradores.registrarFallo(codigo, intentosMaximos, minutosBloqueo);

@@ -2,6 +2,7 @@ package pe.uni.seccioncritica.service;
 
 import static java.util.stream.Collectors.groupingBy;
 
+import io.micrometer.core.instrument.Timer;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -149,14 +150,17 @@ public class MatriculaService {
     public void matricular(long estudianteId, long seccionId) {
         requerirId("el estudiante", estudianteId);
         requerirId("la sección", seccionId);
+        var cronometro = Timer.start();
         try {
             verificacion.verificar(estudianteId);
             comandos.matricular(estudianteId, seccionId);
         } catch (MatriculaRechazadaException e) {
+            cronometro.stop(Metricas.matricula("rechazada", e.getClass().getSimpleName()));
             log.warn("evento=matricula_rechazada estudianteId={} seccionId={} regla={} motivo={}",
                     estudianteId, seccionId, e.getClass().getSimpleName(), e.getMessage());
             throw e;
         }
+        cronometro.stop(Metricas.matricula("confirmada", "ninguno"));
         log.info("evento=matricula_confirmada estudianteId={} seccionId={}", estudianteId, seccionId);
     }
 
