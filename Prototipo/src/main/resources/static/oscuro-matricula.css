@@ -1,975 +1,974 @@
 /* GENERADO por herramientas/modo_oscuro.py a partir de matricula.css: no editar a mano.
-   Los retoques manuales van en oscuro-ajustes.css. */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --curso-1: #8ddcd0;
-        --curso-2: #7562b0;
-        --curso-3: #d79658;
-        --curso-4: #5d92ce;
-        --curso-5: #be6083;
-    }
-    .curso-fila {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-        box-shadow: 0 6px 22px #00000009;
-    }
-    .curso-icono {
-        background: #2e322a;
-        color: var(--verde);
-    }
-    .datos-curso {
-        color: #8b9b90;
-    }
-    .secciones th, .tabla th {
-        background: #252624;
-        color: #8d9c8e;
-    }
-    .secciones td, .tabla td {
+   Los retoques manuales van en oscuro-ajustes.css. Sin @media: el <link> lleva media="(prefers-color-scheme:
+   dark)" y tema.js lo cambia a "all" o "not all" cuando el usuario elige claro u oscuro. */
+:root {
+    --curso-1: #8ddcd0;
+    --curso-2: #7562b0;
+    --curso-3: #d79658;
+    --curso-4: #5d92ce;
+    --curso-5: #be6083;
+}
+.curso-fila {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+    box-shadow: 0 6px 22px #00000009;
+}
+.curso-icono {
+    background: #2e322a;
+    color: var(--verde);
+}
+.datos-curso {
+    color: #8b9b90;
+}
+.secciones th, .tabla th {
+    background: #252624;
+    color: #8d9c8e;
+}
+.secciones td, .tabla td {
+    border-top: 1px solid #2d2f2a;
+}
+.letra-seccion {
+    border: 1px solid var(--linea);
+}
+.tipo-sesion {
+    background: #28292b;
+    color: #678bc8;
+}
+.tipo-sesion.practica {
+    background: #382d1e;
+    color: #dab074;
+}
+dialog {
+    border: 0;
+    color: var(--tinta);
+    box-shadow: 0 24px 100px #0000008d;
+}
+dialog::backdrop {
+    background: #cedad999;
+}
+dialog p:not(.eyebrow) {
+    color: #8d9e95;
+}
+.icono-error {
+    background: #37271e;
+    color: #d27655;
+}
+.agenda-scroll {
+    border: 1px solid var(--linea);
+    background: #1d1d1d;
+}
+.cabecera-agenda {
+    background: #2a2b28;
+}
+.cabecera-agenda>* {
+    border-right: 1px solid var(--linea);
+}
+.horas {
+    background: #222321;
+}
+.horas span {
+    color: #89978c;
+}
+.columna-dia {
+    border-left: 1px solid #353b2c;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 71px, #343a2a 71px, #343a2a 72px);
+}
+.evento {
+    background: color-mix(in srgb, var(--color) 12%, #1d1d1d);
+    color: var(--color);
+    border-left: 3px solid var(--color);
+}
+.evento-practica {
+    border: 1px dashed var(--color);
+    border-left: 4px solid var(--color);
+    background: color-mix(in srgb, var(--color) 6%, #1d1d1d);
+}
+@media (max-width:900px) {
+    .secciones tr {
         border-top: 1px solid #2d2f2a;
     }
-    .letra-seccion {
-        border: 1px solid var(--linea);
-    }
-    .tipo-sesion {
-        background: #28292b;
-        color: #678bc8;
-    }
-    .tipo-sesion.practica {
-        background: #382d1e;
-        color: #dab074;
-    }
-    dialog {
+    .secciones td {
         border: 0;
-        color: var(--tinta);
-        box-shadow: 0 24px 100px #0000008d;
     }
-    dialog::backdrop {
-        background: #cedad999;
+    .secciones td:nth-child(3)::before {
+        color: #8d9c8e;
     }
-    dialog p:not(.eyebrow) {
-        color: #8d9e95;
-    }
-    .icono-error {
-        background: #37271e;
-        color: #d27655;
-    }
-    .agenda-scroll {
+}
+@media (max-width:700px) {
+    .selector-dia select {
         border: 1px solid var(--linea);
         background: #1d1d1d;
     }
-    .cabecera-agenda {
-        background: #2a2b28;
-    }
-    .cabecera-agenda>* {
-        border-right: 1px solid var(--linea);
-    }
-    .horas {
-        background: #222321;
-    }
-    .horas span {
-        color: #89978c;
-    }
-    .columna-dia {
-        border-left: 1px solid #353b2c;
-        background: repeating-linear-gradient(to bottom, transparent 0, transparent 71px, #343a2a 71px, #343a2a 72px);
-    }
-    .evento {
-        background: color-mix(in srgb, var(--color) 12%, #1d1d1d);
-        color: var(--color);
-        border-left: 3px solid var(--color);
-    }
-    .evento-practica {
-        border: 1px dashed var(--color);
-        border-left: 4px solid var(--color);
-        background: color-mix(in srgb, var(--color) 6%, #1d1d1d);
-    }
-    @media (max-width:900px) {
-        .secciones tr {
-            border-top: 1px solid #2d2f2a;
-        }
-        .secciones td {
-            border: 0;
-        }
-        .secciones td:nth-child(3)::before {
-            color: #8d9c8e;
-        }
-    }
-    @media (max-width:700px) {
-        .selector-dia select {
-            border: 1px solid var(--linea);
-            background: #1d1d1d;
-        }
-    }
-    .en-espera {
-        color: #8d9e95;
-    }
-    .estado-espera {
-        color: #ecc97c;
-    }
-    .estado-espera span {
-        background: #3b3628;
-    }
-    button.enlace {
-        background: none;
-        color: var(--verde);
-    }
-    button.enlace:hover {
-        background: none;
-        color: var(--tinta);
-    }
-    .movimiento.retiro, .movimiento.descartada {
-        color: #d3816d;
-    }
-    .movimiento.asignada {
-        color: var(--verde);
-    }
-    .detalle {
-        color: #8d9e95;
-    }
-    .indicadores div {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .indicadores small {
-        color: #8d9e95;
-    }
-    .tarjeta-tabla {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .tarjeta-formulario {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .tarjeta-formulario select, .tarjeta-formulario input, .fila-formulario input {
-        border: 1px solid var(--linea);
-        background: #1d1d1d;
-    }
-    .tarjeta-formulario fieldset {
-        border: 1px solid var(--linea);
-    }
-    .fila-formulario small {
-        color: #8d9e95;
-    }
-    .lista-personas {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .vacio-corto {
-        color: #8d9e95;
-    }
-    .tile {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-        color: #8d9e95;
-    }
-    .tile p {
-        color: var(--tinta);
-    }
-    .tile p span {
-        color: #8d9e95;
-    }
-    .tile a {
-        color: var(--verde);
-    }
-    .tile-creditos {
-        background: #31352c;
-        border-color: transparent;
-    }
-    .tile-espera {
-        background: #332e21;
-        border-color: #574b28;
-    }
-    .actualizar {
-        color: var(--verde);
-    }
-    .buscador input {
-        border: 1px solid var(--linea);
-        background: #1d1d1d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2363746b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") no-repeat 14px center;
-    }
-    .buscador input:focus {
-        outline: 2px solid var(--verde);
-    }
-    button.filtro {
-        background: #1d1d1d;
-        color: var(--tinta);
-        border: 1px solid var(--linea);
-    }
-    button.filtro span {
-        background: var(--suave);
-    }
-    button.filtro:hover {
-        background: var(--suave);
-    }
-    button.filtro.activo {
-        background: var(--tinta);
-        border-color: var(--tinta);
-        color: #1d1d1d;
-    }
-    button.filtro.activo span {
-        background: #1d1d1d26;
-    }
-    .sin-resultados {
-        color: #8d9e95;
-        background: #1d1d1d;
-        border: 1px dashed var(--linea);
-    }
-    .curso-fila .curso-icono {
-        background: color-mix(in srgb, var(--color) 12%, #1d1d1d);
-        color: var(--color);
-    }
-    .estado-curso.matriculado {
-        background: #334027;
-        color: #b0de9e;
-    }
-    .estado-curso.espera {
-        background: #3b3628;
-        color: #ecc97c;
-    }
-    .estado-curso.disponible {
-        background: #25272a;
-        color: #6d93d0;
-    }
-    .estado-curso.no-disponible {
-        background: #2a2b29;
-        color: #89948c;
-    }
-    .medidor-texto {
-        color: #b6e092;
-    }
-    .medidor-barra {
-        background: #2d2f2a;
-    }
-    .medidor-barra span {
-        background: #8cb56a;
-    }
-    .medidor.pocas .medidor-texto {
-        color: #ebaa62;
-    }
-    .medidor.pocas .medidor-barra span {
-        background: #d59238;
-    }
-    .medidor.lleno .medidor-texto {
-        color: #d3816d;
-    }
-    .medidor.lleno .medidor-barra span {
-        background: #c35e45;
-    }
-    .aviso-vacantes {
-        color: #ebaa62;
-    }
-    .fila-mia td {
-        background: #262825;
-    }
-    .tu-seccion {
-        color: #b0de9e;
-    }
-    .tu-seccion a {
-        color: var(--verde);
-    }
-    .motivo {
-        color: #8d9e95;
-    }
-    .motivo strong {
-        color: #d3816d;
-    }
-    .barra {
-        background: #1d1d1d;
-    }
-    .periodo-chip {
-        background: var(--suave);
-        color: var(--verde);
-    }
-    .usuario-chip {
-        border: 1px solid var(--linea);
-    }
-    .usuario-chip:hover {
-        background: var(--suave);
-    }
-    .avatar {
-        background: linear-gradient(135deg, #7fdfc5, #97e6d6);
-        color: #1d1d1d;
-    }
-    .icono {
-        fill: none;
-        stroke: currentColor;
-    }
+}
+.en-espera {
+    color: #8d9e95;
+}
+.estado-espera {
+    color: #ecc97c;
+}
+.estado-espera span {
+    background: #3b3628;
+}
+button.enlace {
+    background: none;
+    color: var(--verde);
+}
+button.enlace:hover {
+    background: none;
+    color: var(--tinta);
+}
+.movimiento.retiro, .movimiento.descartada {
+    color: #d3816d;
+}
+.movimiento.asignada {
+    color: var(--verde);
+}
+.detalle {
+    color: #8d9e95;
+}
+.indicadores div {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.indicadores small {
+    color: #8d9e95;
+}
+.tarjeta-tabla {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.tarjeta-formulario {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.tarjeta-formulario select, .tarjeta-formulario input, .fila-formulario input {
+    border: 1px solid var(--linea);
+    background: #1d1d1d;
+}
+.tarjeta-formulario fieldset {
+    border: 1px solid var(--linea);
+}
+.fila-formulario small {
+    color: #8d9e95;
+}
+.lista-personas {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.vacio-corto {
+    color: #8d9e95;
+}
+.tile {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+    color: #8d9e95;
+}
+.tile p {
+    color: var(--tinta);
+}
+.tile p span {
+    color: #8d9e95;
+}
+.tile a {
+    color: var(--verde);
+}
+.tile-creditos {
+    background: #31352c;
+    border-color: transparent;
+}
+.tile-espera {
+    background: #332e21;
+    border-color: #574b28;
+}
+.actualizar {
+    color: var(--verde);
+}
+.buscador input {
+    border: 1px solid var(--linea);
+    background: #1d1d1d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2363746b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") no-repeat 14px center;
+}
+.buscador input:focus {
+    outline: 2px solid var(--verde);
+}
+button.filtro {
+    background: #1d1d1d;
+    color: var(--tinta);
+    border: 1px solid var(--linea);
+}
+button.filtro span {
+    background: var(--suave);
+}
+button.filtro:hover {
+    background: var(--suave);
+}
+button.filtro.activo {
+    background: var(--tinta);
+    border-color: var(--tinta);
+    color: #1d1d1d;
+}
+button.filtro.activo span {
+    background: #1d1d1d26;
+}
+.sin-resultados {
+    color: #8d9e95;
+    background: #1d1d1d;
+    border: 1px dashed var(--linea);
+}
+.curso-fila .curso-icono {
+    background: color-mix(in srgb, var(--color) 12%, #1d1d1d);
+    color: var(--color);
+}
+.estado-curso.matriculado {
+    background: #334027;
+    color: #b0de9e;
+}
+.estado-curso.espera {
+    background: #3b3628;
+    color: #ecc97c;
+}
+.estado-curso.disponible {
+    background: #25272a;
+    color: #6d93d0;
+}
+.estado-curso.no-disponible {
+    background: #2a2b29;
+    color: #89948c;
+}
+.medidor-texto {
+    color: #b6e092;
+}
+.medidor-barra {
+    background: #2d2f2a;
+}
+.medidor-barra span {
+    background: #8cb56a;
+}
+.medidor.pocas .medidor-texto {
+    color: #ebaa62;
+}
+.medidor.pocas .medidor-barra span {
+    background: #d59238;
+}
+.medidor.lleno .medidor-texto {
+    color: #d3816d;
+}
+.medidor.lleno .medidor-barra span {
+    background: #c35e45;
+}
+.aviso-vacantes {
+    color: #ebaa62;
+}
+.fila-mia td {
+    background: #262825;
+}
+.tu-seccion {
+    color: #b0de9e;
+}
+.tu-seccion a {
+    color: var(--verde);
+}
+.motivo {
+    color: #8d9e95;
+}
+.motivo strong {
+    color: #d3816d;
+}
+.barra {
+    background: #1d1d1d;
+}
+.periodo-chip {
+    background: var(--suave);
+    color: var(--verde);
+}
+.usuario-chip {
+    border: 1px solid var(--linea);
+}
+.usuario-chip:hover {
+    background: var(--suave);
+}
+.avatar {
+    background: linear-gradient(135deg, #7fdfc5, #97e6d6);
+    color: #1d1d1d;
+}
+.icono {
+    fill: none;
+    stroke: currentColor;
+}
+.portal .menu {
+    border-right: 1px solid var(--linea);
+    background: #212220;
+}
+.menu-titulo {
+    color: #7b8a80;
+}
+.portal .menu nav a {
+    color: #aac0b7;
+}
+.portal .menu nav a:hover {
+    background: var(--suave);
+}
+.portal .menu nav a.activo {
+    background: var(--verde);
+    color: #1d1d1d;
+}
+.menu-pie {
+    border-top: 1px solid var(--linea);
+}
+.bienvenida {
+    background: linear-gradient(120deg, #a2e9da, #8be3cd 55%, #7bdbc4);
+    color: #1d1d1d;
+}
+.bienvenida::after {
+    background: #1d1d1d0d;
+}
+.bienvenida .avatar.grande {
+    background: #1d1d1d21;
+    border: 2px solid #1d1d1d59;
+}
+.fecha-hoy {
+    color: #30463d;
+}
+.contenido .bienvenida h1 {
+    color: #1d1d1d;
+}
+.datos-alumno {
+    color: #2a342f;
+}
+.bienvenida-matricula {
+    border: 1px solid #1d1d1d26;
+    background: #1d1d1d12;
+}
+.bienvenida-matricula p {
+    color: #2a342f;
+}
+.bienvenida .boton {
+    background: #1d1d1d;
+    color: var(--verde);
+}
+.bienvenida .boton:hover {
+    background: #282a28;
+}
+.anillo {
+    --p: 0;
+    background: conic-gradient(#467a28 calc(var(--p) * 1%), #1d1d1d2e 0);
+}
+.anillo span {
+    background: #8de2ce;
+}
+.anillo small {
+    color: #30463d;
+}
+.estado-matricula {
+    background: #1d1d1d26;
+}
+.estado-matricula.abierta::before {
+    color: #467a28;
+}
+.tarjeta {
+    border: 1px solid var(--linea);
+    background: #1d1d1d;
+}
+.tarjeta-cabecera a, .tarjeta-pie a {
+    color: var(--verde);
+}
+.contador {
+    background: var(--suave);
+}
+.vacio-tarjeta {
+    border: 1px dashed var(--linea);
+    color: #8d9e95;
+}
+.tarjeta-pie {
+    border-top: 1px solid #2c2e29;
+}
+.clases-hoy li {
+    background: #252624;
+}
+.clases-hoy li.en-curso {
+    background: #292b28;
+    box-shadow: 0 0 0 1px #000000;
+}
+.estado-clase {
+    background: #344428;
+    color: #b0de9e;
+}
+.estado-clase.hecha {
+    background: #2d2e2b;
+    color: #89948c;
+}
+.proxima {
+    border: 1px solid color-mix(in srgb, var(--color) 25%, #1d1d1d);
+    background: color-mix(in srgb, var(--color) 8%, #1d1d1d);
+}
+.proxima small {
+    color: var(--color);
+}
+.proxima span {
+    color: #9fb2aa;
+}
+.aviso {
+    border: 1px solid;
+}
+.aviso.tono-info {
+    background: #242528;
+    border-color: #406cb1;
+}
+.aviso.tono-alerta {
+    background: #332d21;
+    border-color: #d0942f;
+}
+.aviso.tono-exito {
+    background: #2b3227;
+    border-color: #80bb68;
+}
+.aviso p {
+    color: #9fb2aa;
+}
+.aviso a {
+    color: var(--verde);
+}
+.mis-cursos li {
+    border: 1px solid #2c2e29;
+}
+.curso-sigla {
+    background: color-mix(in srgb, var(--color) 14%, #1d1d1d);
+    color: var(--color);
+}
+.creditos-curso {
+    color: #9fb2aa;
+}
+.fecha-bloque {
+    background: var(--suave);
+}
+.fecha-cuando {
+    color: #8d9e95;
+}
+.fechas li.pronto .fecha-bloque {
+    background: #3a3323;
+    color: #ecba6f;
+}
+.fechas li.pronto .fecha-cuando {
+    color: #ecba6f;
+}
+.accesos a {
+    border: 1px solid #2c2e29;
+}
+.accesos a:hover {
+    background: var(--suave);
+}
+.acceso-icono {
+    background: #2b312b;
+    color: var(--verde);
+}
+.actividad li {
+    background: #232422;
+}
+.punto {
+    background: var(--verde);
+}
+.punto.retiro, .punto.descartada {
+    background: #c35e45;
+}
+.punto.espera, .punto.salida_espera {
+    background: #d0942f;
+}
+.perfil-cabecera {
+    border: 1px solid var(--linea);
+    background: #1d1d1d;
+}
+.perfil-cabecera .datos-alumno {
+    color: #9fb2aa;
+}
+.estado-cuenta {
+    background: #334027;
+    color: #b0de9e;
+}
+.ficha dt {
+    color: #8d9e95;
+}
+.ayuda-tarjeta {
+    color: #8d9e95;
+}
+@media (max-width: 900px) {
     .portal .menu {
-        border-right: 1px solid var(--linea);
-        background: #212220;
-    }
-    .menu-titulo {
-        color: #7b8a80;
-    }
-    .portal .menu nav a {
-        color: #aac0b7;
-    }
-    .portal .menu nav a:hover {
-        background: var(--suave);
+        border-right: 0;
+        border-bottom: 0;
+        border-top: 1px solid var(--linea);
+        background: #1d1d1d;
+        box-shadow: 0 -4px 16px #0000001d;
     }
     .portal .menu nav a.activo {
-        background: var(--verde);
-        color: #1d1d1d;
-    }
-    .menu-pie {
-        border-top: 1px solid var(--linea);
-    }
-    .bienvenida {
-        background: linear-gradient(120deg, #a2e9da, #8be3cd 55%, #7bdbc4);
-        color: #1d1d1d;
-    }
-    .bienvenida::after {
-        background: #1d1d1d0d;
-    }
-    .bienvenida .avatar.grande {
-        background: #1d1d1d21;
-        border: 2px solid #1d1d1d59;
-    }
-    .fecha-hoy {
-        color: #30463d;
-    }
-    .contenido .bienvenida h1 {
-        color: #1d1d1d;
-    }
-    .datos-alumno {
-        color: #2a342f;
-    }
-    .bienvenida-matricula {
-        border: 1px solid #1d1d1d26;
-        background: #1d1d1d12;
-    }
-    .bienvenida-matricula p {
-        color: #2a342f;
-    }
-    .bienvenida .boton {
-        background: #1d1d1d;
-        color: var(--verde);
-    }
-    .bienvenida .boton:hover {
-        background: #282a28;
-    }
-    .anillo {
-        --p: 0;
-        background: conic-gradient(#467a28 calc(var(--p) * 1%), #1d1d1d2e 0);
-    }
-    .anillo span {
-        background: #8de2ce;
-    }
-    .anillo small {
-        color: #30463d;
-    }
-    .estado-matricula {
-        background: #1d1d1d26;
-    }
-    .estado-matricula.abierta::before {
-        color: #467a28;
-    }
-    .tarjeta {
-        border: 1px solid var(--linea);
-        background: #1d1d1d;
-    }
-    .tarjeta-cabecera a, .tarjeta-pie a {
-        color: var(--verde);
-    }
-    .contador {
-        background: var(--suave);
-    }
-    .vacio-tarjeta {
-        border: 1px dashed var(--linea);
-        color: #8d9e95;
-    }
-    .tarjeta-pie {
-        border-top: 1px solid #2c2e29;
-    }
-    .clases-hoy li {
-        background: #252624;
-    }
-    .clases-hoy li.en-curso {
-        background: #292b28;
-        box-shadow: 0 0 0 1px #000000;
-    }
-    .estado-clase {
-        background: #344428;
-        color: #b0de9e;
-    }
-    .estado-clase.hecha {
-        background: #2d2e2b;
-        color: #89948c;
-    }
-    .proxima {
-        border: 1px solid color-mix(in srgb, var(--color) 25%, #1d1d1d);
-        background: color-mix(in srgb, var(--color) 8%, #1d1d1d);
-    }
-    .proxima small {
-        color: var(--color);
-    }
-    .proxima span {
-        color: #9fb2aa;
-    }
-    .aviso {
-        border: 1px solid;
-    }
-    .aviso.tono-info {
-        background: #242528;
-        border-color: #406cb1;
-    }
-    .aviso.tono-alerta {
-        background: #332d21;
-        border-color: #d0942f;
-    }
-    .aviso.tono-exito {
-        background: #2b3227;
-        border-color: #80bb68;
-    }
-    .aviso p {
-        color: #9fb2aa;
-    }
-    .aviso a {
-        color: var(--verde);
-    }
-    .mis-cursos li {
-        border: 1px solid #2c2e29;
-    }
-    .curso-sigla {
-        background: color-mix(in srgb, var(--color) 14%, #1d1d1d);
-        color: var(--color);
-    }
-    .creditos-curso {
-        color: #9fb2aa;
-    }
-    .fecha-bloque {
-        background: var(--suave);
-    }
-    .fecha-cuando {
-        color: #8d9e95;
-    }
-    .fechas li.pronto .fecha-bloque {
-        background: #3a3323;
-        color: #ecba6f;
-    }
-    .fechas li.pronto .fecha-cuando {
-        color: #ecba6f;
-    }
-    .accesos a {
-        border: 1px solid #2c2e29;
-    }
-    .accesos a:hover {
-        background: var(--suave);
-    }
-    .acceso-icono {
-        background: #2b312b;
-        color: var(--verde);
-    }
-    .actividad li {
-        background: #232422;
-    }
-    .punto {
-        background: var(--verde);
-    }
-    .punto.retiro, .punto.descartada {
-        background: #c35e45;
-    }
-    .punto.espera, .punto.salida_espera {
-        background: #d0942f;
-    }
-    .perfil-cabecera {
-        border: 1px solid var(--linea);
-        background: #1d1d1d;
-    }
-    .perfil-cabecera .datos-alumno {
-        color: #9fb2aa;
-    }
-    .estado-cuenta {
-        background: #334027;
-        color: #b0de9e;
-    }
-    .ficha dt {
-        color: #8d9e95;
-    }
-    .ayuda-tarjeta {
-        color: #8d9e95;
-    }
-    @media (max-width: 900px) {
-        .portal .menu {
-            border-right: 0;
-            border-bottom: 0;
-            border-top: 1px solid var(--linea);
-            background: #1d1d1d;
-            box-shadow: 0 -4px 16px #0000001d;
-        }
-        .portal .menu nav a.activo {
-            background: none;
-            color: var(--verde);
-        }
-    }
-    .avatar.admin .icono {
-        stroke: #1d1d1d;
-    }
-    .usuario-chip:not(a):hover {
         background: none;
-    }
-    .indicadores div > a, .indicadores div > span:not(.barra-ocupacion) {
-        color: #8d9e95;
-    }
-    .indicadores div > a {
         color: var(--verde);
     }
-    .indicadores .indicador-alerta {
-        border-color: #55382f;
-        background: #262221;
-    }
-    .indicadores .indicador-alerta strong {
-        color: #d3816d;
-    }
-    .indicadores .indicador-espera {
-        border-color: #5c4e2d;
-        background: #282622;
-    }
-    .indicadores .indicador-espera strong {
-        color: #ecba6f;
-    }
-    .barra-ocupacion {
-        background: var(--suave);
-    }
-    .barra-ocupacion > span {
-        background: var(--verde);
-    }
-    .barra-ocupacion.alta > span {
-        background: #d39e46;
-    }
-    .barra-ocupacion.llena > span {
-        background: #d17350;
-    }
-    .pildora-espera {
-        background: var(--suave);
-        color: #8d9e95;
-    }
-    .pildora-espera.activa {
-        background: #524320;
-        color: #ecba6f;
-    }
-    .sesion-chip {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .sesion-chip strong {
-        color: var(--verde);
-    }
-    .sesion-chip.practica strong {
-        color: #7562b0;
-    }
-    .tarjeta-cupo {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .lista-personas li + li {
-        border-top: 1px solid var(--suave);
-    }
-    .lista-personas code {
-        color: #8d9e95;
-    }
-    .avatar.mini.puesto {
-        background: #524320;
-        color: #ecba6f;
-    }
-    .seccion-enlace {
-        background: var(--suave);
-        color: var(--verde);
-    }
-    .seccion-enlace:hover {
-        background: var(--verde);
-        color: #1d1d1d;
-    }
-    .seccion-enlace.llena {
-        background: #332824;
-        color: #d3816d;
-    }
-    .tenue {
-        color: #68776d;
-    }
-    .error-tarjeta {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-        box-shadow: 0 12px 40px #0000001d;
-    }
-    .error-tarjeta .error-codigo {
-        color: var(--verde);
-    }
-    .error-tarjeta p {
-        color: #8d9e95;
-    }
-    .contenido .intro {
-        color: #93a59c;
-    }
-    .resumen-linea {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-        color: #a0b3aa;
-    }
-    .resumen-linea strong {
-        color: var(--tinta);
-    }
-    .resumen-linea a:hover {
-        color: var(--verde);
-    }
-    .resumen-creditos small {
-        color: #8d9e95;
-    }
-    .encabezado-inicio {
-        border-bottom: 1px solid var(--linea);
-    }
-    .encabezado-inicio .datos-alumno {
-        color: #93a59c;
-    }
-    .etiqueta-estado.abierta {
-        background: #334027;
-        color: #b0de9e;
-    }
-    .etiqueta-estado.cerrada {
-        background: var(--ambar-suave);
-        color: var(--ambar);
-        border: 1px solid #805d0e;
-    }
-    .estado-curso.disponible {
-        background: var(--azul-suave);
-        color: var(--azul);
-    }
-    .estado-curso.espera {
-        background: var(--ambar-suave);
-        color: var(--ambar);
-    }
-    .medidor.lleno .medidor-texto {
-        color: var(--rojo);
-    }
-    .medidor.lleno .medidor-barra span {
-        background: var(--rojo);
-    }
-    .motivo strong {
-        color: var(--rojo);
-    }
-    #error-matricula .icono-error {
-        background: var(--rojo-suave);
-        color: var(--rojo);
-    }
-    .vacio-tarjeta {
-        border: 0 !important;
-        background: none !important;
-        color: #8d9e95;
-    }
-    .swal2-container.swal2-backdrop-show {
-        background: #d0dcd966;
-    }
-    .sc-popup {
-        color: var(--tinta);
-    }
-    .sc-titulo {
-        color: var(--tinta);
-    }
-    .sc-texto {
-        color: #a0b3aa;
-    }
-    .sc-acciones .boton:focus-visible {
-        outline: 2px solid var(--verde);
-    }
-    .boton.boton-peligro {
-        background: var(--rojo);
-    }
-    .boton.boton-peligro:hover {
-        background: #e6726a;
-    }
-    .sc-popup .swal2-icon.swal2-success {
-        border-color: #94d481;
-        color: #94d481;
-    }
-    .sc-popup .swal2-icon.swal2-success [class^='swal2-success-line'] {
-        background-color: #94d481;
-    }
-    .sc-popup .swal2-icon.swal2-success .swal2-success-ring {
-        border-color: #94d4814d;
-    }
-    .sc-popup .swal2-icon.swal2-question {
-        border-color: var(--azul);
-        color: var(--azul);
-    }
-    .sc-popup .swal2-icon.swal2-warning {
-        border-color: #d39221;
-        color: var(--ambar);
-    }
-    .sc-toast {
-        border: 1px solid var(--linea);
-        box-shadow: 0 10px 30px #00000054 !important;
-    }
-    .sc-toast .swal2-title {
-        color: var(--tinta) !important;
-    }
-    .sc-toast .swal2-timer-progress-bar {
-        background: #94d48166;
-    }
-    .sc-toast.swal2-icon-error .swal2-timer-progress-bar {
-        background: #e7584d66;
-    }
-    .sc-acciones .boton.boton-peligro:focus-visible {
-        outline-color: var(--rojo);
-    }
-    .etiqueta-inactiva, .etiqueta-bloqueada {
-        background: #2a2b2a;
-        color: #a2b0aa;
-        border: 1px solid #383d3a;
-    }
-    .etiqueta-bloqueada {
-        background: var(--rojo-suave);
-        color: var(--rojo);
-        border-color: var(--rojo-borde);
-    }
-    .fila-inactiva td, .lista-secciones li.fila-inactiva {
-        color: #86948d;
-    }
-    .fila-inactiva strong, .fila-inactiva .enlace-fila {
-        color: #9aa8a1;
-    }
-    .seccion-enlace.inactiva {
-        color: #86948d;
-        background: #282828;
-        border-color: #343836;
-    }
-    .enlace-fila {
-        color: var(--tinta);
-    }
-    .enlace-fila:hover {
-        color: var(--verde);
-    }
-    .zona-estado {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .zona-estado p {
-        color: #9aa8a1;
-    }
-    .lista-secciones {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .lista-secciones li + li {
+}
+.avatar.admin .icono {
+    stroke: #1d1d1d;
+}
+.usuario-chip:not(a):hover {
+    background: none;
+}
+.indicadores div > a, .indicadores div > span:not(.barra-ocupacion) {
+    color: #8d9e95;
+}
+.indicadores div > a {
+    color: var(--verde);
+}
+.indicadores .indicador-alerta {
+    border-color: #55382f;
+    background: #262221;
+}
+.indicadores .indicador-alerta strong {
+    color: #d3816d;
+}
+.indicadores .indicador-espera {
+    border-color: #5c4e2d;
+    background: #282622;
+}
+.indicadores .indicador-espera strong {
+    color: #ecba6f;
+}
+.barra-ocupacion {
+    background: var(--suave);
+}
+.barra-ocupacion > span {
+    background: var(--verde);
+}
+.barra-ocupacion.alta > span {
+    background: #d39e46;
+}
+.barra-ocupacion.llena > span {
+    background: #d17350;
+}
+.pildora-espera {
+    background: var(--suave);
+    color: #8d9e95;
+}
+.pildora-espera.activa {
+    background: #524320;
+    color: #ecba6f;
+}
+.sesion-chip {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.sesion-chip strong {
+    color: var(--verde);
+}
+.sesion-chip.practica strong {
+    color: #7562b0;
+}
+.tarjeta-cupo {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.lista-personas li + li {
+    border-top: 1px solid var(--suave);
+}
+.lista-personas code {
+    color: #8d9e95;
+}
+.avatar.mini.puesto {
+    background: #524320;
+    color: #ecba6f;
+}
+.seccion-enlace {
+    background: var(--suave);
+    color: var(--verde);
+}
+.seccion-enlace:hover {
+    background: var(--verde);
+    color: #1d1d1d;
+}
+.seccion-enlace.llena {
+    background: #332824;
+    color: #d3816d;
+}
+.tenue {
+    color: #68776d;
+}
+.error-tarjeta {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+    box-shadow: 0 12px 40px #0000001d;
+}
+.error-tarjeta .error-codigo {
+    color: var(--verde);
+}
+.error-tarjeta p {
+    color: #8d9e95;
+}
+.contenido .intro {
+    color: #93a59c;
+}
+.resumen-linea {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+    color: #a0b3aa;
+}
+.resumen-linea strong {
+    color: var(--tinta);
+}
+.resumen-linea a:hover {
+    color: var(--verde);
+}
+.resumen-creditos small {
+    color: #8d9e95;
+}
+.encabezado-inicio {
+    border-bottom: 1px solid var(--linea);
+}
+.encabezado-inicio .datos-alumno {
+    color: #93a59c;
+}
+.etiqueta-estado.abierta {
+    background: #334027;
+    color: #b0de9e;
+}
+.etiqueta-estado.cerrada {
+    background: var(--ambar-suave);
+    color: var(--ambar);
+    border: 1px solid #805d0e;
+}
+.estado-curso.disponible {
+    background: var(--azul-suave);
+    color: var(--azul);
+}
+.estado-curso.espera {
+    background: var(--ambar-suave);
+    color: var(--ambar);
+}
+.medidor.lleno .medidor-texto {
+    color: var(--rojo);
+}
+.medidor.lleno .medidor-barra span {
+    background: var(--rojo);
+}
+.motivo strong {
+    color: var(--rojo);
+}
+#error-matricula .icono-error {
+    background: var(--rojo-suave);
+    color: var(--rojo);
+}
+.vacio-tarjeta {
+    border: 0 !important;
+    background: none !important;
+    color: #8d9e95;
+}
+.swal2-container.swal2-backdrop-show {
+    background: #d0dcd966;
+}
+.sc-popup {
+    color: var(--tinta);
+}
+.sc-titulo {
+    color: var(--tinta);
+}
+.sc-texto {
+    color: #a0b3aa;
+}
+.sc-acciones .boton:focus-visible {
+    outline: 2px solid var(--verde);
+}
+.boton.boton-peligro {
+    background: var(--rojo);
+}
+.boton.boton-peligro:hover {
+    background: #e6726a;
+}
+.sc-popup .swal2-icon.swal2-success {
+    border-color: #94d481;
+    color: #94d481;
+}
+.sc-popup .swal2-icon.swal2-success [class^='swal2-success-line'] {
+    background-color: #94d481;
+}
+.sc-popup .swal2-icon.swal2-success .swal2-success-ring {
+    border-color: #94d4814d;
+}
+.sc-popup .swal2-icon.swal2-question {
+    border-color: var(--azul);
+    color: var(--azul);
+}
+.sc-popup .swal2-icon.swal2-warning {
+    border-color: #d39221;
+    color: var(--ambar);
+}
+.sc-toast {
+    border: 1px solid var(--linea);
+    box-shadow: 0 10px 30px #00000054 !important;
+}
+.sc-toast .swal2-title {
+    color: var(--tinta) !important;
+}
+.sc-toast .swal2-timer-progress-bar {
+    background: #94d48166;
+}
+.sc-toast.swal2-icon-error .swal2-timer-progress-bar {
+    background: #e7584d66;
+}
+.sc-acciones .boton.boton-peligro:focus-visible {
+    outline-color: var(--rojo);
+}
+.etiqueta-inactiva, .etiqueta-bloqueada {
+    background: #2a2b2a;
+    color: #a2b0aa;
+    border: 1px solid #383d3a;
+}
+.etiqueta-bloqueada {
+    background: var(--rojo-suave);
+    color: var(--rojo);
+    border-color: var(--rojo-borde);
+}
+.fila-inactiva td, .lista-secciones li.fila-inactiva {
+    color: #86948d;
+}
+.fila-inactiva strong, .fila-inactiva .enlace-fila {
+    color: #9aa8a1;
+}
+.seccion-enlace.inactiva {
+    color: #86948d;
+    background: #282828;
+    border-color: #343836;
+}
+.enlace-fila {
+    color: var(--tinta);
+}
+.enlace-fila:hover {
+    color: var(--verde);
+}
+.zona-estado {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.zona-estado p {
+    color: #9aa8a1;
+}
+.lista-secciones {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.lista-secciones li + li {
+    border-top: 1px solid var(--linea);
+}
+.lista-secciones small {
+    color: #8d9e95;
+}
+.tarjeta-matricula {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.accion-cuenta + .accion-cuenta {
+    border-top: 1px solid var(--linea);
+}
+.accion-cuenta small {
+    color: #8d9e95;
+}
+.opcion-modo {
+    border: 1px solid var(--linea);
+    background: #1d1d1d;
+}
+.tarjeta-formulario .opcion-modo input {
+    accent-color: var(--verde);
+}
+.opcion-modo small {
+    color: #9aa8a1;
+}
+.opcion-modo:has(input:checked) {
+    border-color: var(--verde);
+    background: #242725;
+    box-shadow: inset 0 0 0 1px var(--verde);
+}
+.opcion-modo.CERRADA:has(input:checked) {
+    border-color: var(--rojo);
+    background: var(--rojo-suave);
+    box-shadow: inset 0 0 0 1px var(--rojo);
+}
+.nota-calendario {
+    color: #9aa8a1;
+}
+.tarjeta-matricula select {
+    border: 1px solid #3d4540;
+    background: #1d1d1d;
+    color: var(--tinta);
+}
+.tarjeta-formulario input:disabled {
+    background: #262726;
+    color: #9aa8a1;
+}
+.zona-eliminar {
+    border-color: var(--rojo-borde);
+}
+button.peligro-solido {
+    background: var(--rojo);
+    color: #1d1d1d;
+    border: 1px solid var(--rojo);
+}
+button.peligro-solido:hover {
+    background: #e6726a;
+    border-color: #e6726a;
+}
+button.peligro-solido:focus-visible {
+    outline: 3px solid var(--rojo-borde);
+}
+.nota-eliminar {
+    color: #8d9e95;
+}
+.tipo-bitacora {
+    background: #2a2b2a;
+    color: #a2b0aa;
+}
+.tipo-bitacora.curso {
+    background: var(--azul-suave);
+    color: var(--azul);
+}
+.tipo-bitacora.seccion {
+    background: #334027;
+    color: #b0de9e;
+}
+.tipo-bitacora.alumno {
+    background: #272429;
+    color: #8e63c2;
+}
+.tipo-bitacora.matricula {
+    background: var(--ambar-suave);
+    color: var(--ambar);
+}
+.tipo-bitacora.calendario {
+    background: var(--rojo-suave);
+    color: var(--rojo);
+}
+@media (max-width: 700px) {
+    #tabla-bitacora tr + tr {
         border-top: 1px solid var(--linea);
     }
-    .lista-secciones small {
+    #tabla-bitacora td {
+        border: 0;
+    }
+    #tabla-bitacora td:nth-child(1), #tabla-bitacora td:nth-child(2) {
         color: #8d9e95;
     }
-    .tarjeta-matricula {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .accion-cuenta + .accion-cuenta {
-        border-top: 1px solid var(--linea);
-    }
-    .accion-cuenta small {
-        color: #8d9e95;
-    }
-    .opcion-modo {
-        border: 1px solid var(--linea);
-        background: #1d1d1d;
-    }
-    .tarjeta-formulario .opcion-modo input {
-        accent-color: var(--verde);
-    }
-    .opcion-modo small {
-        color: #9aa8a1;
-    }
-    .opcion-modo:has(input:checked) {
-        border-color: var(--verde);
-        background: #242725;
-        box-shadow: inset 0 0 0 1px var(--verde);
-    }
-    .opcion-modo.CERRADA:has(input:checked) {
-        border-color: var(--rojo);
-        background: var(--rojo-suave);
-        box-shadow: inset 0 0 0 1px var(--rojo);
-    }
-    .nota-calendario {
-        color: #9aa8a1;
-    }
-    .tarjeta-matricula select {
-        border: 1px solid #3d4540;
-        background: #1d1d1d;
-        color: var(--tinta);
-    }
-    .tarjeta-formulario input:disabled {
-        background: #262726;
-        color: #9aa8a1;
-    }
-    .zona-eliminar {
-        border-color: var(--rojo-borde);
-    }
-    button.peligro-solido {
-        background: var(--rojo);
-        color: #1d1d1d;
-        border: 1px solid var(--rojo);
-    }
-    button.peligro-solido:hover {
-        background: #e6726a;
-        border-color: #e6726a;
-    }
-    button.peligro-solido:focus-visible {
-        outline: 3px solid var(--rojo-borde);
-    }
-    .nota-eliminar {
-        color: #8d9e95;
-    }
-    .tipo-bitacora {
-        background: #2a2b2a;
-        color: #a2b0aa;
-    }
-    .tipo-bitacora.curso {
-        background: var(--azul-suave);
-        color: var(--azul);
-    }
-    .tipo-bitacora.seccion {
-        background: #334027;
-        color: #b0de9e;
-    }
-    .tipo-bitacora.alumno {
-        background: #272429;
-        color: #8e63c2;
-    }
-    .tipo-bitacora.matricula {
-        background: var(--ambar-suave);
-        color: var(--ambar);
-    }
-    .tipo-bitacora.calendario {
-        background: var(--rojo-suave);
-        color: var(--rojo);
-    }
-    @media (max-width: 700px) {
-        #tabla-bitacora tr + tr {
-            border-top: 1px solid var(--linea);
-        }
-        #tabla-bitacora td {
-            border: 0;
-        }
-        #tabla-bitacora td:nth-child(1), #tabla-bitacora td:nth-child(2) {
-            color: #8d9e95;
-        }
-    }
-    .lista-no-habilitados {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .lista-no-habilitados li {
-        color: #a2b0aa;
-    }
-    .lista-no-habilitados li + li {
-        border-top: 1px solid var(--linea);
-    }
-    .requisito {
-        color: var(--ambar);
-    }
-    .requisito.libre {
-        color: var(--verde);
-    }
-    .resumen-avance {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .barra-avance {
-        background: #2c302d;
-    }
-    .barra-avance .aprobado, .punto.aprobado {
-        background: var(--verde);
-    }
-    .barra-avance .en-curso, .punto.en-curso {
-        background: #43856a;
-    }
-    .leyenda-avance {
-        color: #9aa8a1;
-    }
-    .grupo-avance {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .grupo-avance .nombre-curso small {
-        color: #8d9e95;
-    }
-    .grupo-avance .datos-curso {
-        color: #8d9e95;
-    }
-    .estado-curso.cambio {
-        background: var(--azul-suave);
-        color: var(--azul);
-        border: 1px solid #1a2f52;
-    }
-    select:not([multiple]):not([size]) {
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234d5f56' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
-    }
-    .opcional {
-        color: #87978f;
-    }
-    .dia-opcion span {
-        border: 1px solid #3d4540;
-        background: #1d1d1d;
-        color: #b3c6bc;
-    }
-    .dia-opcion.sin-dia span {
-        color: #8d9e95;
-    }
-    .dia-opcion:hover span {
-        border-color: var(--verde);
-    }
-    .dia-opcion input:checked + span {
-        background: var(--verde);
-        border-color: var(--verde);
-        color: #1d1d1d;
-    }
-    .dia-opcion.sin-dia input:checked + span {
-        background: #292a29;
-        border-color: #49594f;
-        color: #b3c6bc;
-    }
-    .dia-opcion input:focus-visible + span {
-        outline: 3px solid #97e6d640;
-    }
-    .flecha-horas {
-        color: #6d7f75;
-    }
-    .duracion-sesion {
-        color: #9eb0a7;
-    }
-    .duracion-sesion.mal {
-        color: #e7584d;
-    }
-    .tipo-sesion {
-        background: #222836;
-        color: #648dd5;
-    }
-    .tipo-sesion.docente {
-        background: #273d33;
-        color: #8ddec4;
-    }
-    .docente-seccion {
-        color: #9eb0a7;
-    }
-    .tarjeta-personas {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .cabecera-personas {
-        border-bottom: 1px solid var(--linea);
-        background: #202121;
-    }
-    .badge.badge-espera {
-        background: #524320;
-        color: #ecba6f;
-    }
-    .ciclo-avance {
-        border-top: 1px solid var(--linea);
-    }
-    .ciclo-avance summary::after {
-        border-right: 2px solid #8d9e95;
-        border-bottom: 2px solid #8d9e95;
-    }
-    .ciclo-avance summary small {
-        color: #8d9e95;
-    }
-    .ciclo-avance li + li {
-        border-top: 1px dashed var(--linea);
-    }
+}
+.lista-no-habilitados {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.lista-no-habilitados li {
+    color: #a2b0aa;
+}
+.lista-no-habilitados li + li {
+    border-top: 1px solid var(--linea);
+}
+.requisito {
+    color: var(--ambar);
+}
+.requisito.libre {
+    color: var(--verde);
+}
+.resumen-avance {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.barra-avance {
+    background: #2c302d;
+}
+.barra-avance .aprobado, .punto.aprobado {
+    background: var(--verde);
+}
+.barra-avance .en-curso, .punto.en-curso {
+    background: #43856a;
+}
+.leyenda-avance {
+    color: #9aa8a1;
+}
+.grupo-avance {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.grupo-avance .nombre-curso small {
+    color: #8d9e95;
+}
+.grupo-avance .datos-curso {
+    color: #8d9e95;
+}
+.estado-curso.cambio {
+    background: var(--azul-suave);
+    color: var(--azul);
+    border: 1px solid #1a2f52;
+}
+select:not([multiple]):not([size]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234d5f56' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+.opcional {
+    color: #87978f;
+}
+.dia-opcion span {
+    border: 1px solid #3d4540;
+    background: #1d1d1d;
+    color: #b3c6bc;
+}
+.dia-opcion.sin-dia span {
+    color: #8d9e95;
+}
+.dia-opcion:hover span {
+    border-color: var(--verde);
+}
+.dia-opcion input:checked + span {
+    background: var(--verde);
+    border-color: var(--verde);
+    color: #1d1d1d;
+}
+.dia-opcion.sin-dia input:checked + span {
+    background: #292a29;
+    border-color: #49594f;
+    color: #b3c6bc;
+}
+.dia-opcion input:focus-visible + span {
+    outline: 3px solid #97e6d640;
+}
+.flecha-horas {
+    color: #6d7f75;
+}
+.duracion-sesion {
+    color: #9eb0a7;
+}
+.duracion-sesion.mal {
+    color: #e7584d;
+}
+.tipo-sesion {
+    background: #222836;
+    color: #648dd5;
+}
+.tipo-sesion.docente {
+    background: #273d33;
+    color: #8ddec4;
+}
+.docente-seccion {
+    color: #9eb0a7;
+}
+.tarjeta-personas {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.cabecera-personas {
+    border-bottom: 1px solid var(--linea);
+    background: #202121;
+}
+.badge.badge-espera {
+    background: #524320;
+    color: #ecba6f;
+}
+.ciclo-avance {
+    border-top: 1px solid var(--linea);
+}
+.ciclo-avance summary::after {
+    border-right: 2px solid #8d9e95;
+    border-bottom: 2px solid #8d9e95;
+}
+.ciclo-avance summary small {
+    color: #8d9e95;
+}
+.ciclo-avance li + li {
+    border-top: 1px dashed var(--linea);
 }

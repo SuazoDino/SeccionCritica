@@ -2,8 +2,10 @@
 // Diálogos con SweetAlert2. Si la librería no cargó, todo sigue funcionando con
 // los avisos del servidor y el confirm() del navegador.
 // ---------------------------------------------------------------------------
-const Dialogo = window.Swal ? Swal.mixin({
-  theme: 'auto', // claro u oscuro según el sistema, igual que la página
+// Mismo tema que la página (sistema o el elegido con el botón de tema.js), leído al abrir cada diálogo.
+const temaDialogo = () => ({ theme: document.documentElement.dataset.tema === 'oscuro' ? 'dark' : 'light' });
+
+const MixinDialogo = window.Swal ? Swal.mixin({
   buttonsStyling: false,
   reverseButtons: true,
   focusCancel: false,
@@ -17,8 +19,7 @@ const Dialogo = window.Swal ? Swal.mixin({
   },
 }) : null;
 
-const Aviso = window.Swal ? Swal.mixin({
-  theme: 'auto',
+const MixinAviso = window.Swal ? Swal.mixin({
   toast: true,
   position: 'top-end',
   showConfirmButton: false,
@@ -29,6 +30,8 @@ const Aviso = window.Swal ? Swal.mixin({
     toast.addEventListener('mouseleave', Swal.resumeTimer);
   },
 }) : null;
+const Dialogo = MixinDialogo && { fire: opciones => MixinDialogo.fire({ ...temaDialogo(), ...opciones }) };
+const Aviso = MixinAviso && { fire: opciones => MixinAviso.fire({ ...temaDialogo(), ...opciones }) };
 
 // Error de una operación: modal claro, en vez del <dialog> del servidor.
 const errorDialog = document.getElementById('error-matricula');

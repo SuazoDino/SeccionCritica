@@ -133,8 +133,9 @@ def main():
         salida = ESTATICOS / f"oscuro-{nombre}"
         salida.write_text(
             f"/* GENERADO por herramientas/modo_oscuro.py a partir de {nombre}: no editar a mano.\n"
-            "   Los retoques manuales van en oscuro-ajustes.css. */\n"
-            "@media (prefers-color-scheme: dark) {\n" + procesar(css) + "}\n", encoding="utf-8")
+            "   Los retoques manuales van en oscuro-ajustes.css. Sin @media: el <link> lleva media=\"(prefers-color-scheme:\n"
+            "   dark)\" y tema.js lo cambia a \"all\" o \"not all\" cuando el usuario elige claro u oscuro. */\n"
+            + procesar(css, sangria=""), encoding="utf-8")
         print(f"{salida.name}: {salida.stat().st_size} bytes")
 
 

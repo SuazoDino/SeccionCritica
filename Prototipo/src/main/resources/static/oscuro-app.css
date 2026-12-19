@@ -1,200 +1,203 @@
 /* GENERADO por herramientas/modo_oscuro.py a partir de app.css: no editar a mano.
-   Los retoques manuales van en oscuro-ajustes.css. */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --tinta: #cdd8d7;
-        --verde: #97e6d6;
-        --fondo: #262725;
-        --linea: #383e34;
-        --suave: #2f322c;
-        --rojo: #e7584d;
-        --rojo-suave: #262120;
-        --rojo-borde: #542822;
-        --ambar: #f8b15a;
-        --ambar-suave: #292722;
-        --azul: #3376e9;
-        --azul-suave: #202327;
-    }
-    body {
-        background: var(--fondo);
-        color: var(--tinta);
-    }
-    a {
-        color: inherit;
-    }
-    header {
-        border-bottom: 1px solid var(--linea);
-        background: #1d1d1d;
-    }
-    .marca span {
-        border-left: 1px solid var(--linea);
-    }
-    .badge {
-        background: var(--suave);
-    }
-    .eyebrow {
-        color: var(--verde);
-    }
-    .intro {
-        color: #93a59c;
-    }
-    .nota p, small {
-        color: #8d9e95;
-    }
+   Los retoques manuales van en oscuro-ajustes.css. Sin @media: el <link> lleva media="(prefers-color-scheme:
+   dark)" y tema.js lo cambia a "all" o "not all" cuando el usuario elige claro u oscuro. */
+:root {
+    --tinta: #cdd8d7;
+    --verde: #97e6d6;
+    --fondo: #262725;
+    --linea: #383e34;
+    --suave: #2f322c;
+    --rojo: #e7584d;
+    --rojo-suave: #262120;
+    --rojo-borde: #542822;
+    --ambar: #f8b15a;
+    --ambar-suave: #292722;
+    --azul: #3376e9;
+    --azul-suave: #202327;
+}
+body {
+    background: var(--fondo);
+    color: var(--tinta);
+}
+a {
+    color: inherit;
+}
+header {
+    border-bottom: 1px solid var(--linea);
+    background: #1d1d1d;
+}
+.marca span {
+    border-left: 1px solid var(--linea);
+}
+.badge {
+    background: var(--suave);
+}
+.eyebrow {
+    color: var(--verde);
+}
+.intro {
+    color: #93a59c;
+}
+.nota p, small {
+    color: #8d9e95;
+}
+aside {
+    border-right: 1px solid var(--linea);
+}
+nav a.activo {
+    background: var(--verde);
+    color: #1d1d1d;
+}
+.carga {
+    background: #31352c;
+}
+.carga span {
+    color: #8d9e95;
+}
+progress {
+    accent-color: var(--verde);
+}
+.ayuda {
+    color: #8d9e95;
+}
+.actualizacion {
+    color: #8d9e95;
+}
+.curso {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+.vacantes {
+    background: #323629;
+    color: #b6e092;
+}
+.agotado {
+    background: #332824;
+    color: #d3816d;
+}
+.curso p, .inscrita p {
+    color: #8d9e95;
+}
+.horario {
+    border-top: 1px solid var(--linea);
+}
+button, .boton {
+    border: none;
+    background: var(--verde);
+    color: #1d1d1d;
+}
+button:hover, .boton:hover {
+    background: #c4d6d3;
+}
+button:disabled {
+    background: #323330;
+    color: #838f84;
+}
+.secundario {
+    background: transparent;
+    border: 1px solid #485a4e;
+    color: var(--tinta);
+}
+.secundario:hover {
+    background: #2f322c;
+}
+.exito {
+    background: #334027;
+    color: #b0de9e;
+}
+.error {
+    background: var(--rojo-suave);
+    color: var(--rojo);
+}
+.vacio {
+    border: 1px dashed #455746;
+}
+.vacio p {
+    color: #8d9e95;
+}
+.inscrita {
+    background: #1d1d1d;
+    border: 1px solid var(--linea);
+}
+:focus-visible {
+    outline: 3px solid #daba51;
+}
+@media (max-width:900px) {
     aside {
-        border-right: 1px solid var(--linea);
+        border-right: 0;
+        border-bottom: 1px solid var(--linea);
     }
-    nav a.activo {
-        background: var(--verde);
-        color: #1d1d1d;
-    }
-    .carga {
-        background: #31352c;
-    }
-    .carga span {
-        color: #8d9e95;
-    }
-    progress {
-        accent-color: var(--verde);
-    }
-    .ayuda {
-        color: #8d9e95;
-    }
-    .actualizacion {
-        color: #8d9e95;
-    }
-    .curso {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    .vacantes {
-        background: #323629;
-        color: #b6e092;
-    }
-    .agotado {
-        background: #332824;
-        color: #d3816d;
-    }
-    .curso p, .inscrita p {
-        color: #8d9e95;
-    }
-    .horario {
-        border-top: 1px solid var(--linea);
-    }
-    button, .boton {
-        border: none;
-        background: var(--verde);
-        color: #1d1d1d;
-    }
-    button:hover, .boton:hover {
-        background: #c4d6d3;
-    }
-    button:disabled {
-        background: #323330;
-        color: #838f84;
-    }
-    .secundario {
-        background: transparent;
-        border: 1px solid #485a4e;
-        color: var(--tinta);
-    }
-    .secundario:hover {
-        background: #2f322c;
-    }
-    .exito {
-        background: #334027;
-        color: #b0de9e;
-    }
-    .error {
-        background: var(--rojo-suave);
-        color: var(--rojo);
-    }
-    .vacio {
-        border: 1px dashed #455746;
-    }
-    .vacio p {
-        color: #8d9e95;
-    }
-    .inscrita {
-        background: #1d1d1d;
-        border: 1px solid var(--linea);
-    }
-    :focus-visible {
-        outline: 3px solid #daba51;
-    }
-    @media (max-width:900px) {
-        aside {
-            border-right: 0;
-            border-bottom: 1px solid var(--linea);
-        }
-    }
-    .acceso-panel {
-        background: #1d1d1d;
-        box-shadow: 0 20px 60px #0000007b;
-    }
-    .acceso-intro {
-        color: #93a59c;
-    }
-    .acceso-intro a, .etiqueta-fila a, .volver {
-        color: var(--verde);
-    }
-    .formulario input:not([type="checkbox"]) {
-        color: var(--tinta);
-        background: #1d1d1d;
-        border: 1px solid #424f43;
-    }
-    .formulario input:not([type="checkbox"]):focus {
-        border-color: var(--verde);
-        outline: 3px solid #97e6d626;
-    }
-    .ver-clave {
-        background: transparent;
-        color: var(--verde);
-    }
-    .ver-clave:hover {
-        background: var(--suave);
-    }
-    .aviso-mayus {
-        color: #d3816d;
-    }
-    .casilla input {
-        accent-color: var(--verde);
-    }
-    .acceso-tarjeta .nota ul {
-        color: #8d9e95;
-    }
-    code {
-        background: var(--suave);
-        color: var(--tinta);
-    }
-    .datos-cuenta dt {
-        color: #93a59c;
-    }
-    .alerta a {
-        color: inherit;
-    }
-    .primer-acceso {
-        border-top: 1px solid var(--linea);
-        color: #93a59c;
-    }
-    .primer-acceso a {
-        color: var(--verde);
-    }
-    .secundario.peligro, button.enlace.peligro {
-        color: var(--rojo);
-        border-color: var(--rojo-borde);
-    }
-    .secundario.peligro:hover {
-        background: var(--rojo-suave);
-        border-color: var(--rojo);
-    }
-    button.enlace.peligro:hover {
-        background: none;
-    }
-    .meta {
-        color: #8d9e95;
-    }
-    .texto-aviso, .texto-aviso strong {
-        color: var(--ambar) !important;
-    }
+}
+.acceso-panel {
+    background: #1d1d1d;
+    box-shadow: 0 20px 60px #0000007b;
+}
+.acceso-intro {
+    color: #93a59c;
+}
+.acceso-intro a, .etiqueta-fila a, .volver {
+    color: var(--verde);
+}
+.formulario input:not([type="checkbox"]) {
+    color: var(--tinta);
+    background: #1d1d1d;
+    border: 1px solid #424f43;
+}
+.formulario input:not([type="checkbox"]):focus {
+    border-color: var(--verde);
+    outline: 3px solid #97e6d626;
+}
+.ver-clave {
+    background: transparent;
+    color: var(--verde);
+}
+.ver-clave:hover {
+    background: var(--suave);
+}
+.aviso-mayus {
+    color: #d3816d;
+}
+.casilla input {
+    accent-color: var(--verde);
+}
+.acceso-tarjeta .nota ul {
+    color: #8d9e95;
+}
+code {
+    background: var(--suave);
+    color: var(--tinta);
+}
+.datos-cuenta dt {
+    color: #93a59c;
+}
+.alerta a {
+    color: inherit;
+}
+.primer-acceso {
+    border-top: 1px solid var(--linea);
+    color: #93a59c;
+}
+.primer-acceso a {
+    color: var(--verde);
+}
+.secundario.peligro, button.enlace.peligro {
+    color: var(--rojo);
+    border-color: var(--rojo-borde);
+}
+.secundario.peligro:hover {
+    background: var(--rojo-suave);
+    border-color: var(--rojo);
+}
+button.enlace.peligro:hover {
+    background: none;
+}
+.meta {
+    color: #8d9e95;
+}
+.texto-aviso, .texto-aviso strong {
+    color: var(--ambar) !important;
+}
+.cambiar-tema.flotante {
+    background: #1d1d1d;
+    box-shadow: 0 4px 14px #00000044;
 }

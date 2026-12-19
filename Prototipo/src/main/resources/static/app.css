@@ -847,3 +847,22 @@ button.enlace.peligro:hover {
 .texto-aviso strong {
     color: var(--ambar) !important;
 }
+
+/* Botón de tema claro / oscuro (lo crea tema.js). En la barra va junto al usuario; sin barra, flota abajo. */
+.cambiar-tema {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 8px;
+}
+
+.cambiar-tema.flotante {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 20;
+    background: #fff;
+    box-shadow: 0 4px 14px #0000001f;
+}

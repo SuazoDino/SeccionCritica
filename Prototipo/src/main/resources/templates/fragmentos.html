@@ -10,29 +10,31 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&display=swap">
     <link rel="icon" type="image/png" th:href="@{/img/favicon.png}">
     <link rel="apple-touch-icon" th:href="@{/img/apple-touch-icon.png}">
-    <!-- Modo oscuro automático según el sistema (Windows, macOS, Linux, Android, iOS): los oscuro-*.css solo
-         actúan con prefers-color-scheme: dark. Se generan con herramientas/modo_oscuro.py. -->
+    <!-- Modo oscuro: por defecto sigue al sistema (media del <link>); el botón de tema.js permite fijar claro u
+         oscuro y se recuerda en el navegador. Los oscuro-*.css se generan con herramientas/modo_oscuro.py. -->
     <meta name="color-scheme" content="light dark">
     <link rel="stylesheet" th:href="@{/app.css}">
-    <link rel="stylesheet" th:href="@{/oscuro-app.css}">
+    <link rel="stylesheet" th:href="@{/oscuro-app.css}" media="(prefers-color-scheme: dark)" data-oscuro>
     <th:block th:if="${panel}">
         <link rel="stylesheet" th:href="@{/matricula.css}">
-        <link rel="stylesheet" th:href="@{/oscuro-matricula.css}">
+        <link rel="stylesheet" th:href="@{/oscuro-matricula.css}" media="(prefers-color-scheme: dark)" data-oscuro>
         <script th:src="@{/avisos.js}"></script>
         <script th:src="@{/vendor/sweetalert2/sweetalert2.all.min.js}" defer></script>
         <script th:src="@{/matricula.js}" defer></script>
     </th:block>
-    <link rel="stylesheet" th:href="@{/oscuro-ajustes.css}">
+    <link rel="stylesheet" th:href="@{/oscuro-ajustes.css}" media="(prefers-color-scheme: dark)" data-oscuro>
+    <!-- Sin defer: aplica el tema guardado antes de pintar, para que no parpadee. -->
+    <script th:src="@{/tema.js}"></script>
     <script th:src="@{/acceso.js}" defer></script>
 </head>
 <body>
 <header th:fragment="marca">
-    <a class="marca" th:href="@{/}"><picture><source srcset="/img/logo-blanco.webp" th:srcset="@{/img/logo-blanco.webp}" media="(prefers-color-scheme: dark)"><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"></picture><span>Sección Crítica</span></a>
+    <a class="marca" th:href="@{/}"><picture><source srcset="/img/logo-blanco.webp" th:srcset="@{/img/logo-blanco.webp}" media="(prefers-color-scheme: dark)" data-oscuro><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"></picture><span>Sección Crítica</span></a>
 </header>
 
 <!-- Portal del estudiante: barra superior y menú. Requieren "estudiante", "vista" y "periodo" en el modelo. -->
 <header th:fragment="barra-estudiante" class="barra">
-    <a class="marca" th:href="@{/inicio}"><picture><source srcset="/img/logo-blanco.webp" th:srcset="@{/img/logo-blanco.webp}" media="(prefers-color-scheme: dark)"><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"></picture><span>Sección Crítica</span></a>
+    <a class="marca" th:href="@{/inicio}"><picture><source srcset="/img/logo-blanco.webp" th:srcset="@{/img/logo-blanco.webp}" media="(prefers-color-scheme: dark)" data-oscuro><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"></picture><span>Sección Crítica</span></a>
     <div class="barra-derecha">
         <span class="periodo-chip" th:text="'Período ' + ${periodo}"></span>
         <a class="usuario-chip" th:href="@{/cuenta}" title="Mi perfil">
@@ -69,7 +71,7 @@
 
 <!-- Panel de administración: barra superior y menú. Requieren "administrador", "vista" y "periodo" en el modelo. -->
 <header th:fragment="barra-admin" class="barra">
-    <a class="marca" th:href="@{/admin}"><picture><source srcset="/img/logo-blanco.webp" th:srcset="@{/img/logo-blanco.webp}" media="(prefers-color-scheme: dark)"><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"></picture><span>Sección Crítica</span></a>
+    <a class="marca" th:href="@{/admin}"><picture><source srcset="/img/logo-blanco.webp" th:srcset="@{/img/logo-blanco.webp}" media="(prefers-color-scheme: dark)" data-oscuro><img class="logo" th:src="@{/img/logo.webp}" alt="" width="36" height="48"></picture><span>Sección Crítica</span></a>
     <div class="barra-derecha">
         <span class="periodo-chip" th:text="'Período ' + ${periodo}"></span>
         <span class="usuario-chip">
